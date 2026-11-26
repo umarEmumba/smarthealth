@@ -646,7 +646,7 @@ disappears (`tests/docs/test_phase21_traceability.py` enforces the mapping and t
 | **C4** | Provider reads own appointments; patient reads own profile | `GET /api/appointments` for a provider; `GET /api/patients/me` | 2, 5 |
 | **C5** | Paginated lists | `libs.pagination`, `limit`/`offset`, `X-Total-Count` on patients, providers, clinics | 5 |
 | **D1** | Quantified NFRs | NFR-01..08 in the PRD and [`nfr.md`](./nfr.md), single-sourced in `loadtest/nfr.json` | 9 |
-| **D2** | A load test | k6 profiles and a seed script in `loadtest/`, `scripts/loadtest_seed.py` (targets not yet measured) | 7, 9 |
+| **D2** | A load test | k6 profiles and a seed script in `loadtest/`, `scripts/loadtest_seed.py` (measured 2026-11-26: NFR-07 met, NFR-01 to NFR-05 not met on the local stack) | 7, 9 |
 
 ---
 
@@ -795,16 +795,13 @@ Phase 2 — interim mechanisms and gaps:
   priority and no notification to the matched patient.
 - Audit (Mongo) is written after the Postgres commit and is not atomic with it (WR-04).
 - Not verified: a viewer inspecting workflow traces end-to-end in Jaeger.
-- **Load and NFRs are targets, not results.** NFR-01..08 and a runnable k6 load test exist
-  ([`nfr.md`](./nfr.md), `loadtest/README.md`), but the targets are **not yet measured**: the full
-  profiles `sustained` and `burst` have never run, and the `smoke` profile (5 requests per second for 30 s)
-  crossed its latency thresholds in both runs against the real stack in plan 02.1-13 (booking accept p95 2.0
-  to 6.0 s against 300 ms, saga completion p95 16.7 to 28.5 s against 5 s; every accepted booking still
-  confirmed; two uncontrolled runs on a heavily loaded laptop with no Jaeger collector). After Phase 3 the
-  `smoke` profile passed every threshold in three runs on the Phase 3 stack (accept p95 21.8, 29.3 and 49.1
-  ms; see [`nfr.md`](./nfr.md)), and `sustained`, `burst` and `contention` were not run (deferred by the user),
-  so NFR-01 to NFR-08 are still targets that are not yet measured. The local single-instance stack is not
-  claimed to meet NFR-01 or NFR-02. The concurrency suites and the live demo are the only load evidence today.
+- **Load: measured 2026-11-26, mostly not met on the local stack.** NFR-01..08 and a runnable k6 load test exist
+  ([`nfr.md`](./nfr.md), `loadtest/README.md`). The full profiles ran once, on a laptop already at load
+  average 22: `contention` passed (NFR-07 met), `sustained` (accept p95 10.8 s, 8.8 percent not accepted) and
+  `burst` (69 percent not accepted) crossed every threshold, so NFR-01..05 are not met on this single-instance
+  stack. The bottleneck was not isolated and NFR-06 and the NFR-08 RTO are not yet measured. The run also showed a
+  gateway-to-Identity recovery gap after saturation and the Jaeger in-memory store running out of memory (see
+  `nfr.md`).
 
 Phase 2.1 — what is interim and what is open:
 
@@ -864,7 +861,7 @@ Carried from Phase 1.1 (`.planning/phases/01.1-microservice-re-architecture/defe
 | Tracing | OpenTelemetry SDK → OTLP → Jaeger | Connected traces, `trace_id` in logs |
 | Metrics | Prometheus + Grafana 13 (provisioned from files) | 20 scrape targets (APIs, workers, consumers, Celery, RabbitMQ); four dashboards: booking/NFR, events, notifications, operations |
 | Workflows | Temporal (`temporalio` 1.34.0; `auto-setup` 1.29.7 server for local dev) | Booking/cancel/reschedule/waitlist/visit-completion sagas, schedule-change and reconciler workflows, retries, Schedules |
-| Load test | k6 (`grafana/k6:1.8.2`, Docker image only) | `loadtest/`: smoke, sustained, burst and contention profiles; targets not yet measured |
+| Load test | k6 (`grafana/k6:1.8.2`, Docker image only) | `loadtest/`: smoke, sustained, burst and contention profiles; measured 2026-11-26 (NFR-07 met, NFR-01..05 not met on the local stack) |
 | Event backbone (Phase 3) | Kafka `cp-kafka:7.6.13` (KRaft) + Schema Registry `cp-schema-registry:7.6.13`, Avro (`confluent-kafka` 2.15.0, `fastavro`); Debezium on `quay.io/debezium/connect:3.7.1.Final` | Transactional outbox relayed by CDC; one topic per aggregate; the Connect image deliberately differs from the Confluent line (10.8) |
 | Background work (Phase 3) | Celery 5.6.3 + kombu 5.6.2 on RabbitMQ 4.3 (threads pool); Temporal timers for reminders | Notification delivery through a fake provider; reminders and follow-ups |
 | Analytics (Phase 3) | Own `analytics_db` projections, five SQL views, read API behind the gateway | The five operational metrics, also read by Grafana as `grafana_ro` |
@@ -1578,8 +1575,8 @@ each stays because events do not subsume it:
   multiprocess rollout** (12 November); the saga stayed at about 0.5 s (0.53 s from k6, about 0.45 s from
   Prometheus). The host was not equally busy in the four runs and no A/B run isolates the mmap cost of
   multiprocess metrics, so the honest reading is "no p95 change visible, p99 within the noise of one outlier";
-  accept latency is the number to watch (`docs/nfr.md`). `sustained`, `burst` and `contention` were **not run**:
-  the user deferred them until after Phase 3, so NFR-01..08 remain targets that are not yet measured.
+  accept latency is the number to watch (`docs/nfr.md`). the full
+  profiles were run later, on 2026-11-26 (`nfr.md`): NFR-07 met, NFR-01..05 not met on this stack.
 - **Proof level of the dead-letter fix (CR-01).** The classification is proven at the real `_handle_message`
   path at unit level, with real asyncpg exception classes (`TooManyConnectionsError`, `CannotConnectNowError`,
   `DeadlockDetectedError`, raw and wrapped like the dialect wraps them) and a recording stand-in for the Kafka

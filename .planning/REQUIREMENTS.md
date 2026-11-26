@@ -30,26 +30,26 @@ Requirements for the Part A milestone (core operational platform). Each maps to 
 ### Appointment Scheduling (SCHED)
 
 - [x] **SCHED-01**: Patient/front-desk can book an appointment against an available provider slot
-- [ ] **SCHED-02**: Booking runs as a durable Temporal workflow (validate eligibility → reserve slot → prevent conflicts → schedule notifications → billing pre-check → confirm); appointment is marked confirmed only after successful processing
-- [ ] **SCHED-03**: Concurrent booking attempts for the same slot cannot double-book (enforced at the data layer, not only in application code)
-- [ ] **SCHED-04**: Booking is idempotent — a retried/duplicate booking request does not create a second appointment
+- [x] **SCHED-02**: Booking runs as a durable Temporal workflow (validate eligibility → reserve slot → prevent conflicts → schedule notifications → billing pre-check → confirm); appointment is marked confirmed only after successful processing
+- [x] **SCHED-03**: Concurrent booking attempts for the same slot cannot double-book (enforced at the data layer, not only in application code)
+- [x] **SCHED-04**: Booking is idempotent — a retried/duplicate booking request does not create a second appointment
 - [x] **SCHED-05**: Patient/front-desk can reschedule an appointment, releasing the old slot and reserving the new one atomically
-- [ ] **SCHED-06**: Patient/front-desk can cancel an appointment, which releases the slot and triggers billing/refund updates
-- [ ] **SCHED-07**: On a freed slot, the waitlist advances and matches the next appropriate patient
-- [ ] **SCHED-08**: A partial failure mid-booking leaves no corrupted state (compensation/rollback of forward steps)
+- [x] **SCHED-06**: Patient/front-desk can cancel an appointment, which releases the slot and triggers billing/refund updates
+- [x] **SCHED-07**: On a freed slot, the waitlist advances and matches the next appropriate patient
+- [x] **SCHED-08**: A partial failure mid-booking leaves no corrupted state (compensation/rollback of forward steps)
 
 ### Visit & Service Lifecycle (VISIT)
 
-- [ ] **VISIT-01**: Front-desk can record patient check-in for a confirmed appointment
-- [ ] **VISIT-02**: Provider/front-desk can advance a visit through states (checked-in → in-progress → complete)
-- [ ] **VISIT-03**: Visit state transitions are idempotent and duplicate-safe
-- [ ] **VISIT-04**: Completing a visit triggers downstream workflows (billing, follow-up scheduling, analytics) without blocking the transition
-- [ ] **VISIT-05**: Current visit status is queryable in real time for ops staff
+- [x] **VISIT-01**: Front-desk can record patient check-in for a confirmed appointment
+- [x] **VISIT-02**: Provider/front-desk can advance a visit through states (checked-in → in-progress → complete)
+- [x] **VISIT-03**: Visit state transitions are idempotent and duplicate-safe
+- [x] **VISIT-04**: Completing a visit triggers downstream workflows (billing, follow-up scheduling, analytics) without blocking the transition
+- [x] **VISIT-05**: Current visit status is queryable in real time for ops staff
 
 ### Billing Pre-Check (BILL)
 
-- [ ] **BILL-01**: Booking initiates a billing pre-check that records an eligibility/status result (pending → verified/failed) — modeled internally, no live payment gateway
-- [ ] **BILL-02**: Cancellation/reschedule updates the associated billing/refund state
+- [x] **BILL-01**: Booking initiates a billing pre-check that records an eligibility/status result (pending → verified/failed) — modeled internally, no live payment gateway
+- [x] **BILL-02**: Cancellation/reschedule updates the associated billing/refund state
 
 ### Notifications (NOTIF)
 
@@ -99,7 +99,7 @@ Quantified targets added in Phase 2.1 (mentor review D1) so "reliable and consis
 - [ ] **NFR-04**: Read latency under NFR-01 load: `GET /api/appointments/{id}` and `GET /api/slots` p95 <= 200 ms and p99 <= 500 ms. Justification: single-row and indexed-range reads; clients poll the first one while a booking confirms
 - [ ] **NFR-05**: Saga completion under NFR-01 load: 202 to a terminal status p95 <= 5 s and p99 <= 15 s; every accepted booking is terminal within 15 minutes even across a worker restart. Justification: the saga is five short activities (the worst case is bounded by their timeouts) and workflows are durable, so a restart delays but does not lose a booking
 - [ ] **NFR-06**: Availability: booking API 99.9 percent per month (at most 43.8 minutes of downtime); a Temporal outage still accepts bookings and recovers them within 5 minutes of recovery; a Billing outage compensates cleanly with no stuck state. Justification: acceptance depends only on the gateway, Scheduling and Postgres, and the pending-booking starter (a Temporal Schedule) recovers accepted work after an outage
-- [ ] **NFR-07**: Correctness under contention: 200 concurrent requests for one slot produce exactly one active appointment, and no duplicate side effect under retry. Justification: arbitrated in PostgreSQL (partial unique index plus exclusion constraints) and by `Idempotency-Key`, so it holds at any request rate
+- [x] **NFR-07**: Correctness under contention: 200 concurrent requests for one slot produce exactly one active appointment, and no duplicate side effect under retry. Justification: arbitrated in PostgreSQL (partial unique index plus exclusion constraints) and by `Idempotency-Key`, so it holds at any request rate
 - [ ] **NFR-08**: Durability: RPO 0 for an accepted appointment (committed to PostgreSQL before the 202 is sent), RTO at most 15 minutes. Justification: a 202 is only returned after the commit; 15 minutes bounds the saga, reaper and starter windows
 
 **Demand model.** The project constraint is "tens of thousands of appointment requests, concurrent provider schedule updates, peak booking windows, and multi-clinic operations". Taking 50,000 booking requests per day with 60 percent of them inside a 2-hour peak gives 30,000 / 7,200 s, about 4.2 requests per second. A 5x peak minute is about 21 per second, rounded up to 25 for margin (NFR-01). An opening-time spike of 100 requests per second for one minute (NFR-02) covers a clinic network releasing a day's slots at once. Reads are bounded the same way because every booking is followed by status polls.
@@ -164,20 +164,20 @@ Explicitly excluded to prevent scope creep.
 | DASH-01 | Phase 1 | Complete |
 | DASH-02 | Phase 1 | Complete |
 | SCHED-01 | Phase 2 | Complete |
-| SCHED-02 | Phase 2 | Pending |
-| SCHED-03 | Phase 2 | Pending |
-| SCHED-04 | Phase 2 | Pending |
+| SCHED-02 | Phase 2 | Complete |
+| SCHED-03 | Phase 2 | Complete |
+| SCHED-04 | Phase 2 | Complete |
 | SCHED-05 | Phase 2 | Complete |
-| SCHED-06 | Phase 2 | Pending |
-| SCHED-07 | Phase 2 | Pending |
-| SCHED-08 | Phase 2 | Pending |
-| VISIT-01 | Phase 2 | Pending |
-| VISIT-02 | Phase 2 | Pending |
-| VISIT-03 | Phase 2 | Pending |
-| VISIT-04 | Phase 2 | Pending |
-| VISIT-05 | Phase 2 | Pending |
-| BILL-01 | Phase 2 | Pending |
-| BILL-02 | Phase 2 | Pending |
+| SCHED-06 | Phase 2 | Complete |
+| SCHED-07 | Phase 2 | Complete |
+| SCHED-08 | Phase 2 | Complete |
+| VISIT-01 | Phase 2 | Complete |
+| VISIT-02 | Phase 2 | Complete |
+| VISIT-03 | Phase 2 | Complete |
+| VISIT-04 | Phase 2 | Complete |
+| VISIT-05 | Phase 2 | Complete |
+| BILL-01 | Phase 2 | Complete |
+| BILL-02 | Phase 2 | Complete |
 | EVENT-01 | Phase 3 | Complete |
 | EVENT-02 | Phase 3 | Complete |
 | EVENT-03 | Phase 3 | Complete |
@@ -198,14 +198,14 @@ Explicitly excluded to prevent scope creep.
 | OBS-03 | Phase 3 | Complete |
 | DASH-03 | Phase 3 | Complete |
 | DASH-04 | Phase 3 | Complete |
-| NFR-01 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-02 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-03 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-04 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-05 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-06 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-07 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-08 | Phase 2.1 | Targets defined; measurement Phase 3 |
+| NFR-01 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
+| NFR-02 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
+| NFR-03 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
+| NFR-04 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
+| NFR-05 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
+| NFR-06 | Phase 2.1 | Targets defined; availability not measured |
+| NFR-07 | Phase 2.1 | Complete (measured 2026-11-26) |
+| NFR-08 | Phase 2.1 | Targets defined; RTO not measured |
 
 **Coverage:**
 

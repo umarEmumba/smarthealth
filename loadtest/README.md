@@ -2,7 +2,7 @@
 
 A runnable load test for the booking path (mentor review D2). It applies the quantified non-functional requirements (NFR-01 to NFR-08, see [`docs/nfr.md`](../docs/nfr.md) and `.planning/REQUIREMENTS.md`) to the gateway and fails with a non-zero exit code when a target is crossed.
 
-**What this is and is not.** The numbers are *targets*. This directory delivers the test that applies them. Phase 3 built the observability that reads a run (Prometheus histograms and the Grafana dashboard `smarthealth-booking-nfr`, see "Reading a run in Grafana" below); bottleneck analysis and sizing wait for the full profiles. The local Compose stack (one instance of each service) is not claimed to meet any profile: `smoke` crossed the latency thresholds twice (plan 02.1-13) and then passed every threshold in three runs (see the dated notes at the end), while `sustained`, `burst` and `contention` have **not been run** (deferred by the user until after Phase 3). See "What is verified and what is only a target" in `docs/nfr.md`.
+**What this is and is not.** The numbers are *targets*. This directory delivers the test that applies them. Phase 3 built the observability that reads a run (Prometheus histograms and the Grafana dashboard `smarthealth-booking-nfr`, see "Reading a run in Grafana" below); bottleneck analysis and sizing wait for the full profiles. The local Compose stack (one instance of each service) is not claimed to meet any profile: `smoke` crossed the latency thresholds twice (plan 02.1-13) and then passed every threshold in three runs (see the dated notes at the end), while `sustained`, `burst` and `contention` were run once on 2026-11-26 (`contention` passed; `sustained` and `burst` crossed every threshold on a host already at load average 22, see the last section). See "What is verified and what is only a target" in `docs/nfr.md`.
 
 **Local stack only.** The profiles send thousands of requests and need the gateway rate budget raised. Never run them against a shared or production environment, and never raise the gateway budget there. The runner targets only the URL you give it.
 
@@ -109,3 +109,32 @@ Two more runs of the `smoke` profile, with the same small seeded world (`--provi
 ## Smoke result on the corrected metrics stack (2026-11-12)
 
 One run of the `smoke` profile after plan 03-25 put all nine APIs in Prometheus multiprocess mode (two gunicorn workers each, every scrape is the sum over both; this closes the CR-02 gap where HTTP counters reset). Same small seeded world (`--providers 2 --patients 250 --days 2`), gateway budgets raised, quiet host (load average 2.7 / 4.3 / 4.4). **k6 exit 0: every threshold passed**, 151 iterations, 0 dropped, 0 failed accepts, 0 confirm timeouts. Accept p95 41.85 ms / p99 245.49 ms (max 789.5 ms), confirm time p95 0.533 s / p99 0.543 s, read appointment p95 15.6 ms, read slots p95 14.7 ms. The reset count from Prometheus over the run window was 0 for each of the nine API jobs, so this is the first smoke whose Prometheus figures come from correct counters. As an accept-path overhead check for multiprocess mode: p95 is between the two earlier Phase 3 runs (29.3 and 49.1 ms) and the p99 is the highest of the three (245.5 against 170.0 and 200.8 ms) but rests on one 789.5 ms outlier among 151 samples; no measurable change can be claimed or excluded without an A/B run. `sustained`, `burst` and `contention` were **not run** (deferred by the user until after Phase 3); NFR-01 to NFR-08 stay targets that are not yet measured.
+
+## Full-profile run (2026-11-26)
+
+The first run of `sustained`, `burst` and `contention` (they had been deferred until after Phase 3). Result: **NFR-07 holds; NFR-01 to NFR-05 were not met on this stack.** These are measurements of one local, single-instance Compose stack on a busy laptop, not a statement about the design's ceiling.
+
+**Conditions.** One instance of each of about 27 containers on an 8-core laptop with a 7.65 GiB Docker VM. The host load average was **22.5 / 21.4 / 17.0 before the first request**, so the machine was already saturated. Seed: 5 providers, 600 booking patients plus 200 for contention, 28 days (26,880 slots, a 26,389-entry plan). Gateway budgets raised for the run and restored afterwards. k6 1.8.2 in Docker, each profile its own run.
+
+| Profile | Applied | Outcome (k6 exit code) |
+|---------|---------|------------------------|
+| `sustained` | 25 req/s for 600 s | All seven thresholds crossed (99) |
+| `burst` | 100 req/s for 60 s | All seven thresholds crossed (99) |
+| `contention` | 200 concurrent requests, one slot | Passed (0), on the third attempt (see below) |
+
+**Sustained (NFR-01, 03, 04, 05).** 13,546 iterations completed, 1,444 dropped (k6 could not start them at the target rate). Booking accepted (202): 91.2 percent (12,362 of 13,557), a failure share of **8.81 percent against under 1 percent**. Booking accept p95 **10.79 s** / p99 13.2 s (targets 300 / 800 ms). Appointment read p95 4.97 s / p99 9.66 s and slot list p95 6.06 s / p99 10.43 s (targets 200 / 500 ms). Saga completion: **1,201 sampled bookings were still pending after 30 s** (the sampled confirm time is capped at 30 s, so its p95 reads 30 s; target p95 5 s).
+
+**Burst (NFR-02).** 2,394 iterations completed, 3,586 dropped. k6's failed-request share for booking (any non-202, timeouts included) was **69.3 percent against a 1 percent limit**; the 5xx share alone was not separated out. Booking accept p95 56.5 s, 55 sampled bookings timed out waiting to confirm. The stack saturated and shed load rather than corrupting anything, but it did not meet the target.
+
+**Contention (NFR-07).** 200 concurrent requests for one slot with distinct patients and distinct idempotency keys: exactly **one** was accepted, every other request was refused with 409, the same-key retry returned the same appointment, and the teardown check found exactly one active appointment on the slot. The first two attempts did not reach the test: `setup()` got a 504 on the front-desk login. The first was right after the burst while the stack was saturated; the second was still a 504 with the host load down to about 6, and Identity itself answered a direct login in 0.2 s. Recreating the gateway container cleared it (see "What the run exposed"), and the third attempt passed. The 0 violations printed by the two aborted attempts are not a result: no booking request was sent.
+
+**What the run exposed.**
+
+- The host, not only the code, was the limit: the machine was already at load 22 before the run, and Docker had under 8 GiB for the whole stack. Do not read these numbers as the design's ceiling. A quiet host, more memory and more replicas are the first things to change before a re-run, and the bottleneck was **not** isolated here (the Grafana booking dashboard was not analysed).
+- The in-memory Jaeger was OOM-killed during the run (exit 137) and had to be restarted.
+- After the burst, the gateway's calls to Identity's login route kept timing out (504 after the 10 s upstream timeout) while Identity answered the same login directly in 0.2 s, until the gateway container was recreated. Likely cause: stuck connections to Identity after saturation. It is a recovery gap worth investigating; it was not root-caused here.
+- During seeding, a burst of concurrent requests against a service with a cold signing-key cache got `503 authentication keys unavailable`: `libs/auth/jwks_client.py` refuses concurrent requests while the first fetch is in flight. Rerunning the seed once the keys were cached passed. Not fixed.
+
+**Status.** NFR-07 is met. NFR-01 to NFR-05 are measured and **not met on this stack**. NFR-06 (availability) and the RTO half of NFR-08 are still unmeasured.
+
+To repeat a run: reseed (the plan entries are consumed), start from a quiet host, raise the gateway budgets with shell variables (not by editing `infra/.env`) and recreate the gateway afterwards to restore them. Warm the signing-key caches with one authenticated request per service before seeding.
