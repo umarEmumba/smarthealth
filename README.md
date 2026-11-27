@@ -467,6 +467,7 @@ mode 0600, delivered as Compose secrets, never environment values).
 | `NOTIFICATION_METRICS_PORT` / `NOTIFICATION_CONSUMER_HEARTBEAT_PATH` / `NOTIFICATION_TEMPORAL_HEARTBEAT_PATH` | `.env` (optional) | `9100` / `/tmp/notification-consumer.alive` / `/tmp/notification-temporal-worker.alive` | Metrics port (internal only) and healthcheck files |
 | `DB_POOL_SIZE` | `.env` (optional); Compose sets `5` (APIs and Temporal workers) and `2` (the visit and analytics consumers) | `5` | Connections kept open per process by the shared async engine; part of the Compose connection budget (241 of 297, see `docs/architecture.md` 10.9) |
 | `DB_MAX_OVERFLOW` | `.env` (optional); Compose sets `5` (APIs and Temporal workers) and `2` (the two consumers) | `10` | Extra connections a process may open above `DB_POOL_SIZE` under load |
+| `REDIS_CONNECT_TIMEOUT_SECONDS` / `REDIS_SOCKET_TIMEOUT_SECONDS` | `.env` (optional) | `2.0` / `2.0` | Connect and read timeouts of the per-request Redis client (the denylist check fails closed with `503` on a timeout) |
 | `WORKER_METRICS_PORT` / `TEMPORAL_SDK_METRICS_BIND` | `.env` (optional) | `9100` / `0.0.0.0:9464` | Application and Temporal SDK metrics of each Temporal worker (internal only; Prometheus scrapes both) |
 
 Retired in Phase 1.1 and no longer read by any service: a shared `DATABASE_URL`, any shared
@@ -477,6 +478,7 @@ Host ports (defaults in `infra/docker-compose.yml`, overridable through `infra/.
 gateway 8000, PostgreSQL 5433, MongoDB 27017, Redis 6379, RabbitMQ 5672 / UI 15672,
 Kafka 9092, Schema Registry 8081, Temporal 7233 / UI 8080, Jaeger UI 16686,
 Prometheus 9090, Grafana 3000.
+Every infrastructure port listed is published on 127.0.0.1 only; the gateway is the one port on all interfaces.
 
 ## Technology stack
 
@@ -647,3 +649,25 @@ Carried from Phase 1.1 (details in
 - The `scripts/bootstrap_admin.py` admin-creation branch (new admin row plus the `user.bootstrap`
   audit entry) is untested: the test harness always has an admin in `identity_db`, so only the
   no-op and missing-input paths are covered. Run it once against a fresh `identity_db` to confirm.
+
+Pre-close review (2026-11-27, Part A v1.0) — fixed, and not fixed:
+
+- **Fixed.** CR-02, WR-05, WR-08 and WR-14, plus the provider specialty order gap. CR-02's real scope:
+  the shared database engine hides bound statement parameters, and Patient's create and update routes no
+  longer re-raise raw database errors (a generic 500, only the exception class name logged). No per-service
+  catch-all exception handler was added, so a driver message that itself embeds a value in another service's
+  route is not covered. WR-05: specialty names are get-or-created in sorted order, so concurrent provider
+  creations cannot deadlock on the unique index. WR-08: the 14 infrastructure ports bind to 127.0.0.1 (the
+  gateway stays on all interfaces); this takes effect at the next `docker compose up`. WR-14: the Redis client
+  has 2 s connect and read timeouts, set from settings. A provider's specialties now come back in name order
+  from POST, GET and PATCH.
+- **The schedule-change poller is paused on purpose.** The Schedule `scheduling-schedule-change-poller` is
+  intentionally paused on the local Temporal (user decision 2026-11-27). Its behaviour is verified by code and
+  tests, but live propagation of Provider schedule changes into Scheduling is off: on the running stack a
+  template edit or a provider deactivation is not applied to slots until the Schedule is unpaused.
+- **Not fixed.** WR-09: the Compose `env_file` injects the whole `.env` into 13 containers. The gateway has
+  no request-body size cap (also listed above under Phase 1.1). WR-01: the gateway drops the Host header, so a
+  redirect from a service leaks the internal hostname in `Location`. WR-06: specialty names are not validated
+  (length, blank, normalization). There is no per-account login throttle (only the gateway rate limiter).
+  Redis runs the bookworm image variant, not the trixie one the project stack notes name. The host-published
+  infrastructure ports still use default credentials (now reachable from loopback only).

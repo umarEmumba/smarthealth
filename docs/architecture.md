@@ -846,6 +846,22 @@ Carried from Phase 1.1 (`.planning/phases/01.1-microservice-re-architecture/defe
   on write-time validation (ORG-03); overlapping availability templates remain allowed (PPL-03);
   clients combining services may briefly see stale cross-service state (PPL-04).
 
+Pre-close review (2026-11-27, Part A v1.0):
+
+- **Fixed.** CR-02: the shared engine hides bound parameters and Patient create and update return a generic
+  500 for any database error (class name logged only); there is no per-service catch-all handler, so a driver
+  message that embeds a value in another service's route is not covered. WR-05: specialty names are inserted in
+  sorted order. WR-08: the 14 infrastructure ports bind to 127.0.0.1 (the gateway stays on all interfaces),
+  effective at the next `docker compose up`. WR-14: the Redis client has 2 s connect and read timeouts from
+  settings. A provider's specialties come back in name order from POST, GET and PATCH.
+- **Paused on purpose.** The Schedule `scheduling-schedule-change-poller` is intentionally paused on the local
+  Temporal (user decision 2026-11-27); its behaviour is verified by code and tests, but live propagation of
+  Provider schedule changes into Scheduling is off until it is unpaused.
+- **Not fixed.** WR-09 (the Compose `env_file` injects the whole `.env` into 13 containers); the gateway request-body
+  size cap; WR-01 (the gateway drops the Host header, so a redirect leaks the internal hostname in `Location`);
+  WR-06 (specialty names are not validated); no per-account login throttle; Redis runs the bookworm image
+  variant, not trixie; the host-published infrastructure ports still use default credentials (now loopback only).
+
 ---
 
 ## 8. Technology Stack
@@ -880,6 +896,8 @@ Carried from Phase 1.1 (`.planning/phases/01.1-microservice-re-architecture/defe
 Identity, Organization, Provider, Patient, Scheduling, Visit, Billing, Analytics, every worker and every
 consumer publish no host port; they are reachable only on the Compose network, through the gateway.
 Kafka Connect (its REST API) and every metrics port (9100, 9464) are internal to the Compose network too.
+
+Infrastructure ports bind to 127.0.0.1; the gateway is the only port on all interfaces.
 
 ---
 

@@ -94,8 +94,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-smarthealth}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme-local-dev-only}
       POSTGRES_DB: ${POSTGRES_DB:-smarthealth}
+    # Infrastructure ports are loopback-only (WR-08): the stores have no auth or only
+    # default credentials. Exposing one on the LAN is a deliberate edit of that
+    # entry's bind address. The gateway is the one port left on all interfaces.
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -145,7 +148,7 @@ services:
     environment:
       MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-smarthealth}
     ports:
-      - "${MONGO_HOST_PORT:-27017}:27017"
+      - "127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -162,7 +165,7 @@ services:
     # correct Debian codename tag Redis actually publishes.
     image: redis:8.2-bookworm
     ports:
-      - "${REDIS_HOST_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -178,8 +181,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-smarthealth}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-changeme-local-dev-only}
     ports:
-      - "${RABBITMQ_HOST_PORT:-5672}:5672"
-      - "${RABBITMQ_UI_HOST_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_HOST_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_HOST_PORT:-15672}:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -210,7 +213,7 @@ services:
       # Fixed base64 UUID (24 chars) — required for KRaft single-node bootstrap.
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
     ports:
-      - "${KAFKA_HOST_PORT:-9092}:9092"
+      - "127.0.0.1:${KAFKA_HOST_PORT:-9092}:9092"
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
@@ -234,7 +237,7 @@ services:
       SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:29092
       SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
     ports:
-      - "${SCHEMA_REGISTRY_HOST_PORT:-8081}:8081"
+      - "127.0.0.1:${SCHEMA_REGISTRY_HOST_PORT:-8081}:8081"
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8081/subjects || exit 1"]
       interval: 10s
@@ -359,7 +362,7 @@ services:
       POSTGRES_PWD: ${POSTGRES_PASSWORD:-changeme-local-dev-only}
       POSTGRES_SEEDS: postgres
     ports:
-      - "${TEMPORAL_HOST_PORT:-7233}:7233"
+      - "127.0.0.1:${TEMPORAL_HOST_PORT:-7233}:7233"
     healthcheck:
       test: ["CMD-SHELL", "tctl --address temporal:7233 cluster health || exit 1"]
       interval: 10s
@@ -376,14 +379,14 @@ services:
       TEMPORAL_ADDRESS: temporal:7233
       TEMPORAL_CORS_ORIGINS: http://localhost:3000
     ports:
-      - "${TEMPORAL_UI_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${TEMPORAL_UI_HOST_PORT:-8080}:8080"
 
   jaeger:
     image: jaegertracing/all-in-one:1.76.0
     ports:
-      - "${JAEGER_UI_HOST_PORT:-16686}:16686" # Jaeger query UI
-      - "${JAEGER_OTLP_GRPC_HOST_PORT:-4317}:4317" # OTLP gRPC
-      - "${JAEGER_OTLP_HTTP_HOST_PORT:-4318}:4318" # OTLP HTTP
+      - "127.0.0.1:${JAEGER_UI_HOST_PORT:-16686}:16686" # Jaeger query UI
+      - "127.0.0.1:${JAEGER_OTLP_GRPC_HOST_PORT:-4317}:4317" # OTLP gRPC
+      - "127.0.0.1:${JAEGER_OTLP_HTTP_HOST_PORT:-4318}:4318" # OTLP HTTP
 
   prometheus:
     image: prom/prometheus:v3.13.3
@@ -391,7 +394,7 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - "${PROMETHEUS_HOST_PORT:-9090}:9090"
+      - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090"
 
   grafana:
     image: grafana/grafana:13.0.8
@@ -409,7 +412,7 @@ services:
       - source: grafana_ro_password
         target: grafana_ro.secret
     ports:
-      - "${GRAFANA_HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3000}:3000"
     depends_on:
       prometheus:
         condition: service_started
