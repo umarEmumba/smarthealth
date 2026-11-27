@@ -1,8 +1,8 @@
 ---
 phase: 01-foundation-core-services
-verified: 2026-09-09T23:55:00Z
-status: passed
-score: 14/14 must-haves verified (13 requirement IDs confirmed complete + dashboard artifact)
+verified: 2026-11-27T12:00:00Z
+status: gaps_found
+score: 6/6 roadmap success criteria hold in the current code (SC1-SC6 VERIFIED); 14/14 requirement IDs satisfied; 1 low-severity gap (provider specialty ordering), 0 blockers
 covered_files:
   - ".planning/phases/01-foundation-core-services/01-01-SUMMARY.md"
   - ".planning/phases/01-foundation-core-services/01-01-scaffold-compose-pytest-PLAN.md"
@@ -16,190 +16,176 @@ covered_files:
   - ".planning/phases/01-foundation-core-services/01-05-patient-provider-availability-crud-PLAN.md"
   - ".planning/phases/01-foundation-core-services/01-06-SUMMARY.md"
   - ".planning/phases/01-foundation-core-services/01-06-dashboard-reconciliation-PLAN.md"
-  - ".planning/phases/01-foundation-core-services/01-RESEARCH.md"
-  - ".planning/phases/01-foundation-core-services/01-REVIEW-FIX.md"
-  - ".planning/phases/01-foundation-core-services/01-REVIEW.md"
-  - ".planning/phases/01-foundation-core-services/01-VALIDATION.md"
-  - "Dockerfile"
-  - "README.md"
-  - "alembic.ini"
+  - ".planning/phases/01-foundation-core-services/01-07-SUMMARY.md"
+  - ".planning/phases/01-foundation-core-services/01-07-crud-update-softdelete-PLAN.md"
   - "docs/architecture-dashboard.html"
   - "infra/docker-compose.yml"
-  - "libs/__init__.py"
-  - "libs/audit/__init__.py"
-  - "libs/audit/mongo_indexes.py"
   - "libs/audit/writer.py"
-  - "libs/auth/__init__.py"
-  - "libs/auth/denylist.py"
-  - "libs/auth/jwt.py"
-  - "libs/auth/passwords.py"
-  - "libs/observability/__init__.py"
-  - "libs/observability/logging.py"
-  - "libs/observability/otel.py"
-  - "pyproject.toml"
+  - "libs/auth/current_user.py"
+  - "libs/auth/rbac.py"
+  - "libs/auth/verification.py"
   - "scripts/bootstrap_admin.py"
   - "scripts/compose_healthcheck.sh"
-  - "services/__init__.py"
-  - "services/identity/__init__.py"
-  - "services/identity/api/__init__.py"
-  - "services/identity/api/admin_ping.py"
+  - "services/gateway/routing.py"
   - "services/identity/api/auth.py"
-  - "services/identity/api/availability.py"
-  - "services/identity/api/clinics.py"
-  - "services/identity/api/departments.py"
-  - "services/identity/api/patients.py"
-  - "services/identity/api/providers.py"
-  - "services/identity/app.py"
-  - "services/identity/domain/__init__.py"
-  - "services/identity/domain/enums.py"
-  - "services/identity/domain/schemas.py"
-  - "services/identity/repository/__init__.py"
-  - "services/identity/repository/models.py"
-  - "services/identity/repository/org_repo.py"
-  - "services/identity/repository/people_repo.py"
-  - "services/identity/security/__init__.py"
-  - "services/identity/security/current_user.py"
-  - "services/identity/security/rbac.py"
-  - "smarthealth/__init__.py"
-  - "smarthealth/config.py"
-  - "smarthealth/db.py"
-  - "smarthealth/main.py"
-  - "tests/__init__.py"
-  - "tests/conftest.py"
-  - "tests/test_audit.py"
-  - "tests/test_auth.py"
-  - "tests/test_availability.py"
-  - "tests/test_bootstrap_admin.py"
-  - "tests/test_clinics.py"
-  - "tests/test_departments.py"
-  - "tests/test_models.py"
-  - "tests/test_passwords.py"
-  - "tests/test_patients.py"
-  - "tests/test_providers.py"
-  - "tests/test_rbac.py"
-  - "tests/test_smoke.py"
-covered_digest: "v1:sha256:a8f7e98980a43a49d6e362357bc7081a086341c1f9d862e109a01e544dca2412"
+  - "services/organization/api/clinics.py"
+  - "services/organization/api/departments.py"
+  - "services/patient/api/patients.py"
+  - "services/provider/api/availability.py"
+  - "services/provider/api/providers.py"
+  - "services/provider/repository/models.py"
+  - "services/provider/repository/provider_repo.py"
+covered_digest: "v2:sha256:98f8fc82bed227edb554f645984e231e22d3af928723e520c8ed3eec4f4cf074"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 14/14
+  gaps_closed: []
+  gaps_remaining: []
+  regressions:
+    - "tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway is red on the current dev database (see gap 1)"
+gaps:
+  - truth: "SC3 / PPL-02 / PPL-04: a provider registered with several specialties is read back with the same state it was created with"
+    status: partial
+    reason: "The set of specialties is correct and persisted, but their ORDER is not deterministic between the create response and later reads. Provider.specialties (secondary=provider_specialties) has no order_by and the repository selectinloads it with no ORDER BY, so reads come back in provider_specialties/specialty-UUID index order while the POST response is in request order. The Phase 1.1 gateway tracer test asserts `fetched.json() == provider` and fails 7/7 runs against the current dev DB (reused specialty rows with fixed UUIDs). It only ever passed on a fresh DB by chance of random UUID order."
+    artifacts:
+      - path: "services/provider/repository/models.py"
+        issue: "line ~136: `specialties` relationship has no order_by"
+      - path: "services/provider/repository/provider_repo.py"
+        issue: "selectinload(Provider.specialties) at lines ~114/124/154 with no ordering"
+      - path: "tests/provider/test_provider_tracer.py"
+        issue: "line 87 compares full response bodies, so it is order-sensitive"
+    missing:
+      - "Give Provider.specialties a stable order (for example order_by=Specialty.name) so create, get, list and patch all return the same order, or make the tracer test compare specialties as a set"
+deferred: []
+human_verification: []
 ---
 
-# Phase 1: Foundation + Core Services Verification Report
+# Phase 1: Foundation + Core Services - Re-verification Report
 
 **Phase Goal:** Operators can authenticate with role-scoped access, register and manage patients/providers/clinics/departments with consistent state, every mutating action is captured in an audit trail with no PHI in logs, the full stack runs locally with health checks, and the Architecture & Decision dashboard exists showing the system diagram and initial tech-choice rationale.
+**Verified:** 2026-11-27 (against the current code, after Phase 1.1, 2, 2.1 and 3)
+**Status:** gaps_found (goal achieved; one low-severity, easily closed gap)
+**Re-verification:** Yes. The previous report (2026-09-09) is stale, see the note below.
 
-**Verified:** 2026-09-09T23:55:00Z
-**Status:** passed
-**Re-verification:** No — initial verification
+## Previous verification
+
+The previous 01-VERIFICATION.md (2026-09-09, status `passed`, 14/14) verified the Phase 1 **monolith**: a single `smarthealth/` package, the `services/identity` module serving every route, HS256 JWT with a shared secret, a flat `tests/test_*.py` suite, and one `api` Compose service. All of that was deliberately replaced by Phase 1.1 (microservice split, database per service, gateway, RS256 + JWKS; see `.planning/phases/01.1-microservice-re-architecture/01.1-VERIFICATION.md`), and Phases 2, 2.1 and 3 then built on top of it. The old paths it cites (`smarthealth/main.py`, `tests/test_auth.py`, `libs/auth/jwt.py`, the `Settings.model_post_init` default-secret guard) no longer exist, so its evidence cannot be reused. This report re-derives every criterion against the current tree.
+
+## Supersessions (legitimate, not regressions)
+
+| Phase 1 mechanism | Replaced by | Authority |
+|---|---|---|
+| Monolith `smarthealth/` + root `Dockerfile` + root `alembic.ini` | Six+ independent services under `services/` (gateway, identity, organization, provider, patient, scheduling, later billing, visit, analytics, notification), each with its own Dockerfile, Alembic baseline and database. `git ls-files | grep -c '^smarthealth/'` = 0 | Phase 1.1, `01.1-VERIFICATION.md` SC1 |
+| HS256 shared secret + CR-03 "refuse default secret" guard | RS256 only Identity signs; others verify via JWKS. No shared secret setting exists (`tests/libs/test_config.py::test_no_shared_secret_or_algorithm_setting_exists`); Identity refuses to start without its key (`services/identity/security/keys.py`, `tests/identity/test_signing_key.py::test_identity_refuses_to_build_without_a_signing_key`) | Phase 1.1 SC3 |
+| One Postgres DB with FK chain `provider_slots -> providers -> departments -> clinics` | Per-service DBs; cross-service FKs became validated UUID references via `libs/service_client.py`; `provider_slots` lives in Scheduling with denormalised `clinic_id`/`department_id` (`services/scheduling/repository/models.py:96-102`) | Phase 1.1 SC2; Phase 2 |
+| Weekly availability "templates only, no concrete slots" (Phase 1 `test_no_concrete_slots_generated`) | Provider still owns the templates; Scheduling now generates concrete slots on demand (`services/scheduling/api/slots.py`). Phase 1's statement about the template side still holds | Phase 2 |
+| Compose `api` service | `gateway` as the only published app port (`localhost:8000`) | Phase 1.1 SC5 |
+
+## Evidence gathered
+
+- Read the six Phase 1 services' current routers, shared auth/audit libs, gateway route table, Compose file and dashboard.
+- Ran `.venv/bin/python -m pytest tests/identity tests/organization tests/provider tests/patient tests/gateway tests/infra tests/docs tests/libs -q -m "not e2e"` against the live Compose stack: **865 passed, 2 failed, 1 error** in 390 s. Re-running the failing tests in isolation: the 1 error and the feed failure pass on re-run (shared-state flakes, see below); the tracer failure is reproducible 7/7 (gap 1).
+- Ran `tests/scheduling/test_booking_api.py::test_tracer_front_desk_booking_is_confirmed_by_the_saga` plus `tests/scheduling/test_slots_api.py`: **17 passed** (front-desk books an appointment end to end through Temporal).
+- Live read-only probes of the running stack (gateway, Mongo, Compose health). No data was written by the verifier outside the normal unit-test fixtures.
 
 ## Goal Achievement
 
-### Observable Truths
+### Observable Truths (ROADMAP success criteria)
 
-Evidence was gathered by (1) reading all 6 plans' `must_haves`, (2) reading the 01-REVIEW.md / 01-REVIEW-FIX.md re-review, (3) reading the actual source of every fix, (4) running the full test suite live against live Postgres/MongoDB/Redis containers, (5) booting the real FastAPI app (`uvicorn smarthealth.main:app`) and hitting live endpoints, and (6) querying the live Postgres/MongoDB state directly (not through the app).
+| # | Success criterion | Status | Evidence |
+|---|---|---|---|
+| SC1 | A user can register and log in as patient, provider, front-desk, or admin, receiving a token validated on every protected request | VERIFIED | Public `POST /api/auth/register` always creates a `Role.PATIENT` account (`services/identity/api/auth.py:124-172`; no `role` field accepted); the other three roles are created by an admin via `POST /api/auth/admin/users` guarded by `require_role(Role.ADMIN)` (`auth.py:220-227`); first admin via `scripts/bootstrap_admin.py`. `POST /api/auth/login` issues an RS256 access+refresh pair (`auth.py:330`). Every protected route in every service depends on `get_current_user` (`libs/auth/current_user.py`): bearer required (401), RS256 pinned + `kid` required + `type=access` + `exp` required (`libs/auth/verification.py:1-30`), then Redis jti denylist fail-closed (503 if Redis down), so a logged-out token dies everywhere. Tests: `tests/identity/test_auth.py` (register/login/claim shape/refresh/logout-revokes/alg-none and HS256 forgery rejected/duplicate 409), `test_account_lifecycle.py`, `test_staff_creation_route_requires_admin_and_honors_role`, `test_bootstrap_admin.py::test_bootstrap_admin_created_user_can_log_in` all pass. Live: gateway `GET /api/clinics`, `/api/patients`, `/api/providers`, `/api/admin/ping` with no token all return 401; `/.well-known/jwks.json` returns an RS256 JWKS. Note on wording: "register as provider/front-desk/admin" is by admin-created accounts (a deliberate CR-01 security fix from Phase 1 review, unchanged); self-registration is patient-only. |
+| SC2 | RBAC enforced end to end: front-desk can manage appointments but gets 403 on an admin-only operation | VERIFIED | `require_role(...)` (`libs/auth/rbac.py:19-30`) is applied per route in every service: admin-only on clinics/departments/providers (`services/organization/api/clinics.py:78,104,118,131,173`; `services/provider/api/providers.py:153-279`), front-desk+admin on patients (`services/patient/api/patients.py:201-385`), `BOOKING_ROLES = (PATIENT, FRONT_DESK, ADMIN)` on appointments (`services/scheduling/api/appointments.py:116`), `STAFF_ROLES = (FRONT_DESK, ADMIN)` on slot generation (`slots.py:65`). Tests: `tests/identity/test_rbac.py::test_forbidden_action_403` (front-desk on `/api/admin/ping` -> 403), `test_allowed_action_200`, `test_missing_token_401`, `test_patient_token_forbidden`; `tests/organization/test_clinics.py::test_non_admin_forbidden`; `tests/provider/test_providers.py::test_non_admin_forbidden`; and the appointment half: `tests/scheduling/test_booking_api.py::test_tracer_front_desk_booking_is_confirmed_by_the_saga` (front-desk books, saga confirms, billing verified) passes. The "front-desk manages appointments" half only became real in Phase 2; it holds. |
+| SC3 | Front-desk/admin registers and retrieves a patient; admin registers a provider with one or more specialties and configures availability windows; reads reflect latest committed state | VERIFIED (with gap 1 noted) | Patients: `POST/GET/PATCH /api/patients` front-desk+admin, clinic-scoped (`services/patient/api/patients.py`); `tests/patient/test_patients.py::test_create_patient`, `test_read_after_write_consistency`, `test_front_desk_cannot_access_another_clinics_patients`, `test_patient_role_forbidden` pass. Providers: `ProviderCreate` requires `department_id` and `specialties` min length 1 (`services/provider/api/providers.py:60`, schema `min_length=1`); `tests/provider/test_providers.py::test_create_provider_with_specialties`, `test_existing_specialty_name_reuses_the_row`, `test_concurrent_creations_with_the_same_new_specialty_make_one_row` pass. Availability: weekly templates validated and owner-scoped (`services/provider/api/availability.py`); `tests/provider/test_availability.py` (create, invalid window rejected, provider manages only own, front-desk forbidden, PATCH/deactivate) pass. Read-after-write: single owning-service Postgres, no cache in the read path. **Caveat (gap 1):** the specialty list order is not stable between create and read, and `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` fails on the dev DB because of it. The data is correct; only response ordering is nondeterministic. |
+| SC4 | Admin creates a clinic and departments within it; providers/slots are visibly scoped to the correct clinic/department | VERIFIED | `services/organization/api/clinics.py` and `departments.py` (admin-only, audited, soft-delete, department under a missing clinic -> 404). Tests pass: `tests/organization/test_clinics.py`, `test_departments.py::test_create_department`, `test_department_under_missing_clinic_404`, `test_department_scoped_to_clinic`, `test_patch_department_wrong_clinic_scope_404`. Provider -> department is a validated reference (`tests/provider/test_providers.py::test_provider_scoped_to_department`, `test_provider_under_missing_department_422`); ProviderOut exposes `department_id` and the clinic is reachable through it. Slots: `ProviderSlot.clinic_id` and `department_id` are denormalised at generation (`services/scheduling/repository/models.py:96-102`); slot responses expose both (`services/scheduling/api/slots.py:195-196`), asserted in `tests/scheduling/test_slots_api.py:73-74`; clinic scope enforced on read (`slots.py:90-97`). Cross-service integrity is by API validation, per the Phase 1.1 design (`01.1-VERIFICATION.md` SC2). |
+| SC5 | Every mutating profile/operational action produces an audit entry (who, what, when) inspectable in MongoDB, with no PHI in application logs | VERIFIED | Single shared writer `libs/audit/writer.py` (`write_audit`, field NAMES only, server-side UTC timestamp, `trace_id`). Every mutating router calls it (mutating routes vs audit call sites: auth 5/11, clinics 3/7, departments 3/7, providers 3/7, availability 3/12, patients 3/8). Live Mongo `smarthealth.audit_log` holds 500 documents (e.g. `availability.create` 119, `auth.login` 103, `user.create` 89, `clinic.create` 26, `patient.create` 21, `provider.create` 17, plus Phase 2 slot/appointment/billing actions). Sample live `patient.create`: `{actor_id, actor_role:'front_desk', action, entity_type, entity_id, clinic_id, timestamp:2026-11-27T09:36:02Z, trace_id, outcome:'success', changes:{fields:['full_name','date_of_birth','phone','address']}}` - names only, no values. No PHI to logs: grep of `log.*(` call sites across `services/` and `libs/` finds no PHI/credential kwarg (only `email_domain`); tests `tests/identity/test_audit.py` (audit entry, failed mutation audited, `test_no_phi_in_logs`, field-names-only, UTC ordering) and `tests/patient/test_patients.py::test_no_phi_in_patient_audit_or_logs`, `test_patient_update_and_deactivate_audited_and_phi_safe` pass. Known, documented limitation (not a Phase 1 criterion): Mongo audit is written after the Postgres commit and is not atomic with it (WR-04, accepted by the user; dashboard "Audit after commit" card). |
+| SC6 | `docker compose up` brings up the full stack with passing health checks; the self-contained HTML dashboard has the architecture diagram and documented tech tradeoffs (NoSQL, Temporal, Kafka+RabbitMQ split, Postgres SoR, Redis role) | VERIFIED | Stack: `docker compose -f infra/docker-compose.yml ps` shows 28 services up, every one with a healthcheck `healthy` (Postgres, Mongo, Redis, RabbitMQ, Kafka, Schema Registry, Connect, Temporal, gateway, all app services/workers); `bash scripts/compose_healthcheck.sh --wait 20` -> `OK: every required service and every service with a healthcheck is healthy`. Observability scaffolding is up and answering but, as in Phase 1, has no Compose healthcheck: Prometheus `:9090/-/ready` 200, Grafana `:3001/api/health` 200, Jaeger `:16686` 200, Temporal UI `:8080` 200 (same as the original compose, where temporal-ui/jaeger/prometheus/grafana also had none). Gateway `:8000/health` -> `{"status":"ok","service":"gateway"}`. Dashboard `docs/architecture-dashboard.html` (1605 lines): zero external `src="http`/`href="http` references; sections overview, architecture, decisions, patterns, flows, qa, roadmap; the decisions section contains cards "Workflow orchestration" (Temporal), "Event backbone" (Kafka + Schema Registry), "Background task queue" (Celery + RabbitMQ, with "Why both, not just Kafka"), "System of record" (PostgreSQL, one DB per service), "Operational document store" (MongoDB, alternatives Postgres JSONB/Elasticsearch), "Cache & coordination" (Redis: live as jti denylist + gateway rate limiter, planned hot-read cache), each with alternatives, why, tradeoff. `tests/docs/test_dashboard.py` and `test_requirement_traceability.py` pass. Cold start from an empty volume was not re-run (destructive); see Phase 1.1 human item. |
 
-| # | Truth | Status | Evidence |
-|---|-------|--------|----------|
-| 1 | A user can register/login as patient/provider/front-desk/admin and receive access+refresh JWTs validated on every protected request (IAM-01/03) | VERIFIED | Live curl: `POST /api/auth/register` → 201, `POST /api/auth/login` → 200 with `access_token`/`refresh_token`. Decoded access claims: `sub`, `role`, `clinic_id`, `jti`, `type=access`, `iat`, `exp`. `tests/test_auth.py` (15 tests) all PASSED including claim-shape and refresh-reissue tests. |
-| 2 | Role-based access control enforced end-to-end — front-desk/patient rejected 403 on admin-only op, admin gets 200 (IAM-02) | VERIFIED | Live curl: patient token on `GET /api/admin/ping` → `403 {"detail":"insufficient role for this operation"}`. `tests/test_rbac.py` (4/4 PASSED): forbidden-403, allowed-200, missing-token-401, patient-forbidden. |
-| 3 | Sessions/tokens issued on login and validated (signature + Redis denylist) on every protected request; logout revokes (IAM-03) | VERIFIED | `libs/auth/jwt.py` pins `algorithms=[settings.jwt_algorithm]`; `libs/auth/denylist.py` `is_revoked`/`revoke_token` wired into `current_user.py`. `test_logout_revokes_access_token`, `test_decode_token_rejects_alg_none_forgery` PASSED. |
-| 4 | Every mutating action writes an audit_log entry with no PHI in logs (IAM-04) | VERIFIED | Live: after register+login, `db.audit_log` in the real `smarthealth` Mongo DB contains 2 documents (`user.create`, `auth.login`) with only `actor_id`/`role`/`action`/`trace_id`/`outcome` — no PHI values. `tests/test_audit.py` (4/4 PASSED) including `test_no_phi_in_logs`, `test_failed_mutation_audited`. |
-| 5 | Front-desk/admin can register a patient and manage the profile; patient token cannot self-register via staff route (PPL-01) | VERIFIED | `services/identity/api/patients.py` guards `POST /api/patients` with `require_role(FRONT_DESK, ADMIN)`. `tests/test_patients.py` (6/6 PASSED) incl. `test_patient_role_forbidden`, `test_front_desk_cannot_access_another_clinics_patients` (WR-02 fix). |
-| 6 | Admin can register a provider with one or more specialties (PPL-02) | VERIFIED | `ProviderCreate.specialties: list[str] = Field(min_length=1)`. `tests/test_providers.py` (5/5 PASSED) incl. `test_create_provider_with_specialties`, `test_provider_zero_specialties_defined_outcome`. |
-| 7 | Provider/admin can configure availability windows as weekly templates (PPL-03) | VERIFIED | `services/identity/api/availability.py` validates day_of_week 0-6, end>start, positive duration; `test_invalid_window_rejected`, `test_create_availability_template`, `test_no_concrete_slots_generated` all PASSED. |
-| 8 | Reads reflect latest committed state — read-after-write consistency (PPL-04) | VERIFIED | `test_read_after_write_consistency` (patients), `test_read_after_write` (clinics) both PASSED — single Postgres system of record, no cache layer in the read path. |
-| 9 | Admin can create/manage clinics (ORG-01) | VERIFIED | `tests/test_clinics.py` (4/4 PASSED): create, read-after-write, 403 non-admin, audit entry present. |
-| 10 | Admin can create/manage departments within a clinic (ORG-02) | VERIFIED | `tests/test_departments.py` (5/5 PASSED): create, missing-clinic 404 (no orphan), empty-list edge, duplicate-name deterministic outcome. |
-| 11 | Providers and schedulable slots are scoped to clinic/department (ORG-03) | VERIFIED | Live pg_constraint query confirms FK chain `provider_slots.provider_id → providers.id`, `providers.department_id → departments.id`, `departments.clinic_id → clinics.id`. Live GiST exclusion constraint `ex_provider_slots_no_overlap` (contype='x') confirmed via `psql`. `test_provider_scoped_to_department`, `test_exclusion_constraint_live` PASSED. |
-| 12 | Full stack runs locally via Docker Compose with health checks (OBS-04) | VERIFIED | `docker compose -f infra/docker-compose.yml config` exits 0. 12 services declared (postgres/mongo/redis/rabbitmq/kafka/schema-registry/temporal/temporal-ui/jaeger/prometheus/grafana/api). No zookeeper (0 matches); `KAFKA_CLUSTER_ID` present; `7.6.13` pinned on both cp-kafka and cp-schema-registry (3 matches incl. comment); `service_healthy` gating present (6 matches). Postgres/Mongo/Redis containers observed live and healthy for 2-4 hours during this verification session. |
-| 13 | Self-contained HTML dashboard shows system diagram + tech-choice rationale (DASH-01/02) | VERIFIED | `docs/architecture-dashboard.html` (728 lines) served via `python -m http.server` → HTTP 200, title "Architecture &amp; Decision Dashboard" present. Zero external `<script src=http>`/`<link href=http>`/CDN references. `#architecture` section explicitly marks wired-vs-scaffolding-only layers. `#decisions` section has 10 cards, each with Alternatives/Why-this/Tradeoff, including the auth model (denylist), the slot/exclusion model, and the Temporal auto-setup non-production tradeoff. |
-| 14 | Critical/warning review findings (CR-01, CR-02, CR-03, WR-07) genuinely fixed in code | VERIFIED | CR-01: `RegisterRequest` has no `role` field, `register()` hardcodes `Role.PATIENT`; elevated roles only via `POST /api/auth/admin/users` gated by `require_role(ADMIN)`. CR-02: `create_availability_template`/`list_availability` check `provider.user_id != user_id_as_uuid(user)` for PROVIDER callers. CR-03: `Settings.model_post_init` raises `RuntimeError` if `environment != "development"` and secret is still the default. WR-07: `scripts/bootstrap_admin.py` exists, is idempotent, CLI-only (not HTTP), documented in README "First-Admin Bootstrap". All confirmed by reading source directly (not just REVIEW-FIX.md prose) and by live test runs (`test_public_register_ignores_caller_supplied_role_and_forces_patient`, `test_provider_cannot_manage_another_providers_availability`, `test_settings_fails_closed_on_default_secret_outside_development`, `test_bootstrap_admin_is_idempotent_and_never_duplicates` — all PASSED). |
+**Score:** 6/6 criteria hold. 0 present-but-behavior-unverified.
 
-**Score:** 14/14 truths verified (0 present-but-behavior-unverified)
+### Required Artifacts (current locations)
 
-### Required Artifacts
-
-| Artifact | Expected | Status | Details |
-|----------|----------|--------|---------|
-| `pyproject.toml` | Exact CLAUDE.md-pinned deps + pytest asyncio_mode | VERIFIED | `pip show` via live venv confirms fastapi 0.141.1, sqlalchemy 2.0.52, pymongo 4.18.0, redis 8.1.0 — exact pins. No motor/aioredis/psycopg2/jaeger-exporter. |
-| `infra/docker-compose.yml` | Full 12-service stack, health-check gating | VERIFIED | `docker compose config` exits 0; KRaft Kafka, matched CP 7.6.13, native healthchecks, Temporal auto-setup labeled non-prod. |
-| `smarthealth/config.py` | pydantic-settings BaseSettings, no hardcoded secrets | VERIFIED | `Settings` class present; CR-03 fail-closed check on default secret outside dev; no real secret literal. |
-| `tests/conftest.py` | db_session, mongo_client, redis_client, client fixtures | VERIFIED | All four fixtures present by name; used across 15 test files, 62 tests total, all passing. |
-| `services/identity/repository/models.py` | 9 SQLAlchemy models incl. ProviderSlot w/ ExcludeConstraint | VERIFIED | Live psql: 9 tables + alembic_version; `ex_provider_slots_no_overlap` (contype='x') confirmed live. |
-| `libs/auth/jwt.py`, `libs/auth/denylist.py` | Token issuance/decode/revocation | VERIFIED | Algorithms allowlist pinned; alg:none rejected (test passes); denylist wired into `current_user.py`. |
-| `libs/audit/writer.py` | Single shared write_audit helper | VERIFIED | Used by every mutating router (auth, clinics, departments, patients, providers, availability) — no per-router copy-paste inserts found. |
-| `services/identity/app.py` | FastAPI factory mounting all 7 routers + lifespan (audit indexes, logging, tracing) | VERIFIED | `create_app()` mounts auth/admin_ping/clinics/departments/patients/providers/availability; lifespan calls `ensure_audit_indexes` — confirmed live (3 named indexes exist on real `smarthealth.audit_log`). |
-| `docs/architecture-dashboard.html` | Self-contained dashboard reconciled to Phase-1 build | VERIFIED | 728 lines, serves standalone at HTTP 200, zero external resource refs, decisions cards cover denylist/exclusion/auto-setup. |
-| `scripts/bootstrap_admin.py` | First-admin bootstrap CLI (WR-07 fix) | VERIFIED | Idempotent, environment-gated, non-HTTP, documented in README, 2 passing tests. |
+| Artifact | Status | Details |
+|---|---|---|
+| `services/identity/api/auth.py`, `services/identity/security/{keys,signing}.py` | VERIFIED | register/login/refresh/logout, admin account creation, RS256 signing only here |
+| `libs/auth/{current_user,rbac,verification,roles,denylist}.py` | VERIFIED | shared token verification and RBAC, wired into every service |
+| `services/organization/api/{clinics,departments}.py` | VERIFIED | admin-only CRUD, audited |
+| `services/provider/api/{providers,availability}.py` + repository | VERIFIED (gap 1) | specialties >= 1, owner-scoped availability; ordering gap |
+| `services/patient/api/patients.py` | VERIFIED | front-desk/admin, clinic-scoped, sole PHI holder |
+| `libs/audit/writer.py`, `libs/audit/mongo_indexes.py` | VERIFIED | live `audit_log` populated, names-only |
+| `services/gateway/{routing,proxy,ratelimit}.py` | VERIFIED | single ingress; `/internal`, `/metrics`, `/openapi.json` absent (live probes: 404) |
+| `infra/docker-compose.yml`, `scripts/compose_healthcheck.sh` | VERIFIED | healthy stack |
+| `docs/architecture-dashboard.html` | VERIFIED | content and rationale present, see informational note |
+| `scripts/bootstrap_admin.py` | VERIFIED | idempotent first-admin CLI, tested including the creation branch |
 
 ### Key Link Verification
 
-| From | To | Via | Status | Details |
-|------|-----|-----|--------|---------|
-| `services/identity/security/current_user.py` | `libs/auth/denylist.py` | `is_revoked(jti)` on every protected request | WIRED | Confirmed via source read + `test_logout_revokes_access_token` passing (re-use of logged-out token → 401). |
-| `services/identity/api/admin_ping.py` | `services/identity/security/rbac.py` | `Depends(require_role(Role.ADMIN))` | WIRED | Confirmed via source + live curl (patient token → 403, admin path exercised in tests). |
-| `libs/audit/writer.py` | `libs/observability/otel.py` | trace_id correlation | WIRED | Live audit_log documents contain populated `trace_id` field (not null). |
-| `services/identity/app.py` | `libs/observability/logging.py` | `configure_logging()` in lifespan | WIRED | Confirmed in `services/identity/app.py` lifespan function. |
-| `services/identity/api/clinics.py` / `departments.py` / `patients.py` / `providers.py` / `availability.py` | `libs/audit/writer.py` | `write_audit` per mutation | WIRED | grep confirms 3 write_audit calls per router (success + 2 failure branches per plan spec); all pass integration tests. |
-| `infra/migrations/env.py` | `services/identity/repository/models.py` | `target_metadata = Base.metadata` | WIRED | `alembic upgrade head` (already applied) created exactly the 9 modeled tables, confirmed via live `\dt`. |
-
-### Data-Flow Trace (Level 4)
-
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-|----------|---------------|--------|---------------------|--------|
-| `GET /api/clinics/{id}` | clinic record | `org_repo.get_clinic` → live Postgres SELECT | Yes | FLOWING |
-| `GET /api/patients` | patient list | `people_repo.list_patients` → live Postgres SELECT, clinic-scoped | Yes | FLOWING |
-| `audit_log` documents | audit entries | `write_audit` → live MongoDB insert; confirmed 2 real docs after live register+login | Yes | FLOWING |
-| Access JWT claims | `sub/role/clinic_id/jti` | `create_access_token` derived from the just-committed `User` row | Yes | FLOWING |
-| Dashboard `#architecture`/`#decisions` | static HTML content | hand-authored, reconciled against Plan 02/03/05 SUMMARYs | N/A (static doc, correctly so) | FLOWING (as intended for DASH-01/02) |
+| From | To | Via | Status |
+|---|---|---|---|
+| Gateway | Identity/Organization/Provider/Patient/Scheduling | `ROUTE_TABLE` (`services/gateway/routing.py:30-43`) | WIRED (live 401s come from the upstream services) |
+| Every service | Identity JWKS | `JwksClient` -> `app.state.key_resolver` -> `get_current_user` | WIRED (`tests/libs/test_jwks_client.py`, `test_verification.py` pass) |
+| Mutating routes | Mongo `audit_log` | `write_audit` | WIRED (live documents from multiple services) |
+| Provider/Patient create | Organization/Identity reference checks | `libs/service_client.py` | WIRED (`tests/provider/test_department_validation.py`, `tests/patient/test_patient_references.py` pass) |
+| Scheduling slots | clinic/department | denormalised from Provider+Organization at generation | WIRED |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Register creates PATIENT-only account (CR-01 live) | `curl -X POST /api/auth/register` | `{"role":"patient",...}` HTTP 201 | PASS |
-| Login issues token pair | `curl -X POST /api/auth/login` | `access_token`+`refresh_token` HTTP 200 | PASS |
-| RBAC 403 on admin route with patient token | `curl /api/admin/ping -H "Authorization: Bearer <patient>"` | `403 {"detail":"insufficient role..."}` | PASS |
-| Audit entries land in real Mongo DB (not just test DB) | `mongosh smarthealth --eval "db.audit_log.find()"` | 2 documents, no PHI, populated trace_id | PASS |
-| GiST exclusion constraint live on real Postgres | `psql -c "SELECT conname,contype FROM pg_constraint WHERE contype='x'"` | `ex_provider_slots_no_overlap | x` | PASS |
-| Dashboard serves standalone | `python -m http.server` + curl | HTTP 200, title present, no external refs | PASS |
-| Full test suite | `pytest tests/ -x -q` | `62 passed in 49.02s` | PASS |
+|---|---|---|---|
+| Phase 1 scope suite | `.venv/bin/python -m pytest tests/identity tests/organization tests/provider tests/patient tests/gateway tests/infra tests/docs tests/libs -q -m "not e2e"` | 865 passed, 2 failed, 1 error | see below |
+| Front-desk books an appointment | `pytest tests/scheduling/test_booking_api.py::test_tracer_front_desk_booking_is_confirmed_by_the_saga tests/scheduling/test_slots_api.py` | 17 passed | PASS |
+| Compose health | `bash scripts/compose_healthcheck.sh --wait 20` | OK | PASS |
+| Edge exposure | `curl` gateway `/.well-known/jwks.json`, `/api/clinics`, `/api/patients`, `/api/providers`, `/api/admin/ping`, `/internal/clinics/x`, `/metrics` | 200, 401, 401, 401, 401, 404, 404 | PASS |
+| Provider tracer | `pytest tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` x5 | failed 5/5 (7/7 with earlier runs) | FAIL (gap 1) |
+| Schedule-change feed file alone | `pytest tests/provider/test_schedule_change_feed.py` x2 | 21 passed both times | PASS |
+
+Failing and erroring tests in the combined run:
+1. `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` - assertion `fetched.json() == provider` differs only in the order of `specialties` (create returns `[Cardiology, Internal Medicine]`, GET returns `[Internal Medicine, Cardiology]`). Reproducible. This is gap 1 (Phase 1 scope, requirement PPL-02/PPL-04).
+2. `tests/provider/test_schedule_change_feed.py::test_feed_is_oldest_first_and_excludes_acknowledged_events` and the error in `::test_a_failed_commit_leaves_neither_the_change_nor_an_event[deactivate_template]` - passed on re-run of the file (21/21, twice) and the single test passed alone. They assert on the global `/internal/schedule-changes` feed of the shared live provider DB, which is polluted by leftover events when the suite runs concurrently with other activity. This is Phase 2.1 (schedule-change propagation) test isolation, outside Phase 1 scope; recorded for information, not counted as a Phase 1 gap.
 
 ### Requirements Coverage
 
-| Requirement | Source Plan | Description | Status | Evidence |
-|-------------|-------------|--------------|--------|----------|
-| IAM-01 | 01-03 | Register/authenticate with role | SATISFIED | Live register/login; role always forced correctly (CR-01) |
-| IAM-02 | 01-03 | RBAC enforcement end-to-end | SATISFIED | Live 403 on admin route + test_rbac.py 4/4 |
-| IAM-03 | 01-03 | Session/token issued + validated per request | SATISFIED | JWT + Redis denylist wired and tested |
-| IAM-04 | 01-03 | Mutating actions audited, no PHI in logs | SATISFIED | Live audit_log docs confirmed PHI-free; test_audit.py 4/4 |
-| PPL-01 | 01-05 | Front-desk/admin patient registration | SATISFIED | patients.py RBAC + clinic scope (WR-02) confirmed; tests 6/6 |
-| PPL-02 | 01-05 | Admin provider registration w/ specialties | SATISFIED | ProviderCreate min_length=1 specialties; tests 5/5 |
-| PPL-03 | 01-05 | Provider availability windows | SATISFIED | availability.py validated windows; tests 6/6 |
-| PPL-04 | 01-05 | Consistent read-after-write | SATISFIED | test_read_after_write(_consistency) passing |
-| ORG-01 | 01-04 | Admin clinic management | SATISFIED | clinics.py + tests 4/4 |
-| ORG-02 | 01-04 | Admin department management | SATISFIED | departments.py + tests 5/5 |
-| ORG-03 | 01-02/04/05 | Provider/slot clinic-department scoping | SATISFIED | Live FK chain + live GiST exclusion constraint confirmed |
-| OBS-04 | 01-01 | Full stack via Docker Compose w/ health checks | SATISFIED | compose config validates; 3 core services observed live-healthy; 01-01-SUMMARY documents full 11/12-service healthy run |
-| DASH-01 | 01-06 | Self-contained architecture diagram | SATISFIED | Dashboard serves standalone, diagram present |
-| DASH-02 | 01-06 | Decisions with alternatives + reasoning | SATISFIED | 10 decision cards, each with alternatives/why/tradeoff |
+All 14 Phase 1 IDs are checked complete in `.planning/REQUIREMENTS.md` (traceability rows lines 152-165). None orphaned (DASH-03/04 map to Phase 3).
 
-No orphaned requirements — all 14 phase requirement IDs are claimed by a plan and independently confirmed in code/tests/live behavior.
+| Requirement | Status | Evidence |
+|---|---|---|
+| IAM-01 register/auth by role | SATISFIED | SC1 |
+| IAM-02 RBAC | SATISFIED | SC2 |
+| IAM-03 tokens issued and validated per request | SATISFIED | SC1 (RS256/JWKS, denylist) |
+| IAM-04 audit trail, no PHI in logs | SATISFIED | SC5 |
+| PPL-01 patient register/manage | SATISFIED | SC3 |
+| PPL-02 provider with >=1 specialty | SATISFIED (ordering gap 1) | SC3 |
+| PPL-03 availability windows | SATISFIED | SC3 |
+| PPL-04 consistent, up-to-date reads | SATISFIED (ordering gap 1) | SC3; meaning narrowed by Phase 1.1 to read-your-own-owner's-data plus synchronous reference checks |
+| ORG-01 clinics | SATISFIED | SC4 |
+| ORG-02 departments | SATISFIED | SC4 |
+| ORG-03 provider/slot scoping | SATISFIED | SC4 (transitive for providers, denormalised for slots) |
+| OBS-04 stack with health checks | SATISFIED | SC6 |
+| DASH-01 architecture diagram | SATISFIED | SC6 |
+| DASH-02 decisions with alternatives | SATISFIED | SC6 |
 
 ### Anti-Patterns Found
 
-None. Scanned all files touched by this phase (`services/`, `libs/`, `smarthealth/`, `scripts/`, `tests/`) for `TBD|FIXME|XXX`, `TODO|HACK|PLACEHOLDER`, and "not yet implemented"/"coming soon" patterns — zero matches. No hardcoded empty-return stubs found in any router. `.env` confirmed not tracked in git (gitignored); no literal JWT secret or DB password committed to a tracked file.
+Scanned the Phase 1 routers and shared libs for `TBD|FIXME|XXX|TODO|HACK|PLACEHOLDER`, stub returns and PHI-in-log kwargs: no debt markers or stubs in the verified files; no PHI/credentials passed to log calls.
+
+| File | Line | Pattern | Severity | Impact |
+|---|---|---|---|---|
+| `services/provider/repository/models.py` / `provider_repo.py` | ~136 / ~114-154 | relationship + `selectinload` with no ordering | Warning | gap 1 |
+| `docs/architecture-dashboard.html` | 1560 (roadmap sub-title) | still says Phase 3 "is the active phase" and "the phase gate (plan 03-20 ...) has not run yet" although Phase 3 completed 2026-11-12 | Info | Out of Phase 1 scope (Phase 3 DASH-04 upkeep); does not affect DASH-01/02. Worth a one-line refresh before submission |
 
 ### Human Verification Required
 
-None required to reach `passed`. One item is worth a light operator note for future sessions (not a phase-goal blocker):
-
-- The Docker Compose stack was only partially up during this verification session (Postgres/Mongo/Redis only — Kafka/Temporal/RabbitMQ/observability containers were not running). Plan 01's own SUMMARY documents an independently-verified full 11-service healthy run at execution time, and `docker compose config` validates structurally in this session. A human wanting to re-confirm the full 12-service `docker compose up -d` health-check convergence end-to-end can run `scripts/compose_healthcheck.sh` — this was not re-run against the full stack in this verification pass since Postgres/Mongo/Redis (the only services the application code actually depends on in Phase 1) were sufficient to prove every functional truth.
+None new for Phase 1. Carried forward from Phase 1.1 (already waived by the user there, still open, none is a Phase 1 blocker): cold start from a clean volume, Jaeger UI view of one connected trace, dashboard opened from disk visually, `.env.example` manual edits, and sign-off of the ORG-03/PPL-03/PPL-04 interpretation notes. The first is the only one that touches SC6 (empty-volume first boot ordering was not re-run because it is destructive).
 
 ### Gaps Summary
 
-No gaps. Every phase Success Criterion from ROADMAP.md and every plan-level must-have truth is independently confirmed against the live, running codebase — not merely asserted in SUMMARY.md prose. The code-review fix cycle's four critical findings (CR-01 privilege escalation, CR-02 availability IDOR, CR-03 hardcoded JWT secret fail-open, WR-07 admin bootstrap deadlock) were re-verified directly in source and via live runtime behavior (curl against a locally booted app instance), not merely re-read from 01-REVIEW-FIX.md.
+The phase goal is achieved in the current codebase: authentication with four roles, enforced RBAC, patient/provider/clinic/department management, a populated MongoDB audit trail with field-names-only entries and PHI-free logs, a healthy 28-service Compose stack, and a decision dashboard with the required tradeoffs. Every deviation from the original Phase 1 text is an accepted supersession by Phase 1.1 (monolith to microservices, HS256 to RS256/JWKS, FK chain to validated references) or Phase 2 (slots now exist and carry clinic/department).
+
+One low-severity gap remains: provider specialty ordering is nondeterministic (no `order_by` on `Provider.specialties`), which makes the Phase 1.1 provider tracer test fail reproducibly on the existing dev database. Fix is one line (order the relationship by name, or compare as a set in the test). It does not invalidate any success criterion, so no criterion is marked FAILED, but a red in-scope test means the phase cannot be called cleanly `passed` until it is closed.
 
 ---
 
-_Verified: 2026-09-09T23:55:00Z_
+_Verified: 2026-11-27_
 _Verifier: Claude (gsd-verifier)_
