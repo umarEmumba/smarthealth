@@ -52,7 +52,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from pymongo import AsyncMongoClient
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from libs.audit.writer import write_audit
@@ -103,6 +103,19 @@ class PatientOut(BaseModel):
     user_id: uuid.UUID | None = None
     is_active: bool
     deactivated_at: datetime | None = None
+
+
+def _database_failure(exc: SQLAlchemyError, event: str) -> HTTPException:
+    """Generic 500 for a database error on a PHI-bearing write (CR-02).
+
+    Only the exception CLASS NAME is logged: the driver's own message can embed the
+    offending value (asyncpg does), which the engine's `hide_parameters` cannot hide.
+    Never `exc_info`, `str(exc)` or the payload.
+    """
+    log.error(event, error_type=type(exc).__name__)
+    return HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="internal server error"
+    )
 
 
 def _assert_clinic_scope(user: AuthenticatedUser, clinic_id: uuid.UUID) -> None:
@@ -222,13 +235,17 @@ async def create_patient(
         # account unique on user_id (two creates racing for the same account).
         await db.rollback()
         if payload.user_id is None:
-            raise
+            raise _database_failure(exc, "patient.create.db_error") from None
         await _audit_create_refused(mongo, user, payload.clinic_id)
         log.info("patient.create.account_already_linked", clinic_id=str(payload.clinic_id))
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="account is already linked to a patient profile",
         ) from exc
+    except SQLAlchemyError as exc:
+        # DataError, deadlock, connection reset ...: never let the raw error escape.
+        await db.rollback()
+        raise _database_failure(exc, "patient.create.db_error") from None
 
     # PHI-safe: only field NAMES are recorded, never the PHI values above.
     await write_audit(
@@ -336,15 +353,19 @@ async def update_patient(
 ) -> PatientOut:
     _assert_clinic_scope(user, clinic_id)
 
-    patient = await patient_repo.update_patient(
-        db,
-        patient_id,
-        clinic_id,
-        full_name=payload.full_name,
-        date_of_birth=payload.date_of_birth,
-        phone=payload.phone,
-        address=payload.address,
-    )
+    try:
+        patient = await patient_repo.update_patient(
+            db,
+            patient_id,
+            clinic_id,
+            full_name=payload.full_name,
+            date_of_birth=payload.date_of_birth,
+            phone=payload.phone,
+            address=payload.address,
+        )
+    except SQLAlchemyError as exc:
+        await db.rollback()
+        raise _database_failure(exc, "patient.update.db_error") from None
 
     if patient is None:
         await write_audit(

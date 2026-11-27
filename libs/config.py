@@ -24,6 +24,7 @@ a single `.env` during local dev, per `.env.example`).
 
 from __future__ import annotations
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -98,6 +99,12 @@ class SharedSettings(BaseSettings):
     jwks_cache_ttl_seconds: int = 300
     jwks_miss_backoff_seconds: int = 30
     internal_http_timeout_seconds: float = 2.0
+
+    # Per-request Redis client timeouts (env REDIS_CONNECT_TIMEOUT_SECONDS and
+    # REDIS_SOCKET_TIMEOUT_SECONDS). Without them a paused or blackholed Redis blocks
+    # every authenticated request until the gateway's upstream timeout (WR-14).
+    redis_connect_timeout_seconds: float = Field(default=2.0, gt=0)
+    redis_socket_timeout_seconds: float = Field(default=2.0, gt=0)
 
     @property
     def jwks_url(self) -> str:
