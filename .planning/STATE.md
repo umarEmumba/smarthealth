@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 3
 status: completed
 stopped_at: Phase 3 complete — all phases complete
-last_updated: "2026-11-12T03:14:11.341Z"
+last_updated: "2026-11-27T10:35:59.480Z"
 last_activity: 2026-11-12
 last_activity_desc: Phase 3 complete
-state_head: f76f74797e3806aeb226f40ec12c7465c28e26c0
+state_head: 0c329dbcba28485205cc028031b3dc73ca2c8c27
 progress:
   total_phases: 5
   completed_phases: 4
@@ -282,6 +282,7 @@ Recent decisions affecting current work:
 |---|-------------|------|--------|--------|-----------|
 | 261027-bfy | Phase 2.1 validation UI (tools/validation-ui: stdlib loopback proxy, 7-panel static page, demo seeder; live walkthrough partial, no admin creds) | 2026-10-27 | 2fb042f | Needs Review | [261027-bfy-phase-2-1-validation-ui-static-html-js-s](./quick/261027-bfy-phase-2-1-validation-ui-static-html-js-s/) |
 | 261110-gvd | Phase 2 closeout: re-verified the 8 deferred 02-11 tests (already present, pass) and added a gateway reschedule e2e | 2026-11-10 | 54e6a22 | Complete | [261110-gvd-phase-2-closeout-write-deferred-tests-fr](./quick/261110-gvd-phase-2-closeout-write-deferred-tests-fr/) |
+| 3 | Pre-close fixes for Part A v1.0: specialty order, PHI-safe engine, Redis timeouts, loopback infra ports (261127-l90) | 2026-11-27 | 0c329db | — | — |
 
 ### Roadmap Evolution
 
