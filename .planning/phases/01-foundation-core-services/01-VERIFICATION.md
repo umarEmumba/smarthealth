@@ -1,8 +1,8 @@
 ---
 phase: 01-foundation-core-services
-verified: 2026-11-27T12:00:00Z
-status: gaps_found
-score: 6/6 roadmap success criteria hold in the current code (SC1-SC6 VERIFIED); 14/14 requirement IDs satisfied; 1 low-severity gap (provider specialty ordering), 0 blockers
+verified: 2026-11-27T18:00:00Z
+status: passed
+score: 6/6 roadmap success criteria VERIFIED (SC1-SC6); 14/14 requirement IDs satisfied; 0 gaps, 0 blockers (re-verified 2026-11-27 after gap closure)
 covered_files:
   - ".planning/phases/01-foundation-core-services/01-01-SUMMARY.md"
   - ".planning/phases/01-foundation-core-services/01-01-scaffold-compose-pytest-PLAN.md"
@@ -24,6 +24,9 @@ covered_files:
   - "libs/auth/current_user.py"
   - "libs/auth/rbac.py"
   - "libs/auth/verification.py"
+  - "libs/config.py"
+  - "libs/db/postgres.py"
+  - "libs/db/redis.py"
   - "scripts/bootstrap_admin.py"
   - "scripts/compose_healthcheck.sh"
   - "services/gateway/routing.py"
@@ -35,29 +38,17 @@ covered_files:
   - "services/provider/api/providers.py"
   - "services/provider/repository/models.py"
   - "services/provider/repository/provider_repo.py"
-covered_digest: "v2:sha256:98f8fc82bed227edb554f645984e231e22d3af928723e520c8ed3eec4f4cf074"
+covered_digest: "v2:sha256:71776f076efefb33df78049dc1dd31df587b8381598bda8458414e6c52fd5964"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
-  previous_status: passed
-  previous_score: 14/14
-  gaps_closed: []
+  previous_status: gaps_found
+  previous_score: 6/6 criteria, 1 low-severity gap
+  gaps_closed:
+    - "SC3 / PPL-02 / PPL-04: provider specialties order was nondeterministic between create and read (closed by commit a851573; hardening 1b0508e, 0c329db verified not to regress SC1-SC6)"
   gaps_remaining: []
-  regressions:
-    - "tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway is red on the current dev database (see gap 1)"
-gaps:
-  - truth: "SC3 / PPL-02 / PPL-04: a provider registered with several specialties is read back with the same state it was created with"
-    status: partial
-    reason: "The set of specialties is correct and persisted, but their ORDER is not deterministic between the create response and later reads. Provider.specialties (secondary=provider_specialties) has no order_by and the repository selectinloads it with no ORDER BY, so reads come back in provider_specialties/specialty-UUID index order while the POST response is in request order. The Phase 1.1 gateway tracer test asserts `fetched.json() == provider` and fails 7/7 runs against the current dev DB (reused specialty rows with fixed UUIDs). It only ever passed on a fresh DB by chance of random UUID order."
-    artifacts:
-      - path: "services/provider/repository/models.py"
-        issue: "line ~136: `specialties` relationship has no order_by"
-      - path: "services/provider/repository/provider_repo.py"
-        issue: "selectinload(Provider.specialties) at lines ~114/124/154 with no ordering"
-      - path: "tests/provider/test_provider_tracer.py"
-        issue: "line 87 compares full response bodies, so it is order-sensitive"
-    missing:
-      - "Give Provider.specialties a stable order (for example order_by=Specialty.name) so create, get, list and patch all return the same order, or make the tracer test compare specialties as a set"
+  regressions: []
+gaps: []
 deferred: []
 human_verification: []
 ---
@@ -66,7 +57,7 @@ human_verification: []
 
 **Phase Goal:** Operators can authenticate with role-scoped access, register and manage patients/providers/clinics/departments with consistent state, every mutating action is captured in an audit trail with no PHI in logs, the full stack runs locally with health checks, and the Architecture & Decision dashboard exists showing the system diagram and initial tech-choice rationale.
 **Verified:** 2026-11-27 (against the current code, after Phase 1.1, 2, 2.1 and 3)
-**Status:** gaps_found (goal achieved; one low-severity, easily closed gap)
+**Status:** passed (goal achieved; the one low-severity gap from the first 2026-11-27 pass is closed, see 'Gap closure (2026-11-27)')
 **Re-verification:** Yes. The previous report (2026-09-09) is stale, see the note below.
 
 ## Previous verification
@@ -183,9 +174,33 @@ None new for Phase 1. Carried forward from Phase 1.1 (already waived by the user
 
 The phase goal is achieved in the current codebase: authentication with four roles, enforced RBAC, patient/provider/clinic/department management, a populated MongoDB audit trail with field-names-only entries and PHI-free logs, a healthy 28-service Compose stack, and a decision dashboard with the required tradeoffs. Every deviation from the original Phase 1 text is an accepted supersession by Phase 1.1 (monolith to microservices, HS256 to RS256/JWKS, FK chain to validated references) or Phase 2 (slots now exist and carry clinic/department).
 
-One low-severity gap remains: provider specialty ordering is nondeterministic (no `order_by` on `Provider.specialties`), which makes the Phase 1.1 provider tracer test fail reproducibly on the existing dev database. Fix is one line (order the relationship by name, or compare as a set in the test). It does not invalidate any success criterion, so no criterion is marked FAILED, but a red in-scope test means the phase cannot be called cleanly `passed` until it is closed.
+(Superseded by 'Gap closure (2026-11-27)' below: CLOSED.) One low-severity gap was found in the first pass: provider specialty ordering is nondeterministic (no `order_by` on `Provider.specialties`), which makes the Phase 1.1 provider tracer test fail reproducibly on the existing dev database. Fix is one line (order the relationship by name, or compare as a set in the test). It does not invalidate any success criterion, so no criterion is marked FAILED, but a red in-scope test means the phase cannot be called cleanly `passed` until it is closed.
+
+## Gap closure (2026-11-27)
+
+Focused re-verification after commits a851573 (provider), 1b0508e (DB/Redis/patient hardening) and 0c329db (loopback infra ports), all on branch `gsd/phase-03-event-driven-system-observability`.
+
+**Gap 1 (provider specialty ordering) is CLOSED.**
+
+- Code: `services/provider/repository/models.py` now declares `Provider.specialties` with `order_by=Specialty.name` (`specialties.name` is UNIQUE, so a total order). `services/provider/repository/provider_repo.py::get_provider` adds `execution_options(populate_existing=True)` so the post-commit re-select reloads the collection in name order instead of returning the identity-map copy in request order (sessions use `expire_on_commit=False`); `_specialties_for` now get-or-creates in sorted order (also removes a concurrent-insert lock-order cycle, WR-05). New regression file `tests/provider/test_specialty_order.py`.
+- Tests: `.venv/bin/python -m pytest tests/provider tests/identity tests/organization tests/patient -q -m "not e2e"` (one process, live Compose stack, no containers restarted): **371 passed, 0 failed, 0 errors** (321 s). The formerly failing `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` passes, and a separate single run of it together with `tests/provider/test_specialty_order.py` gave 5 passed. The two flaky schedule-change-feed tests noted earlier also passed in this run (they are Phase 2.1 shared-state tests, not Phase 1 scope).
+
+**No regression of SC1-SC6 from the commits since 0fb9c6d** (`git diff 0fb9c6d HEAD --stat`, non-planning files: README.md, docs/architecture.md, infra/docker-compose.yml, libs/config.py, libs/db/postgres.py, libs/db/redis.py, services/patient/api/patients.py, services/provider/repository/{models,provider_repo}.py, plus new tests). `libs/auth`, `libs/audit`, `services/identity`, `services/organization`, `services/gateway`, `services/scheduling`, `docs/architecture-dashboard.html` and `scripts/` are unchanged since 0fb9c6d.
+
+| Criterion | Impact of the new commits | Result |
+|---|---|---|
+| SC1 token auth | `libs/db/redis.py` now sets 2 s connect/read timeouts on the per-request Redis client used by the jti denylist; a timeout is a `RedisError`, already handled fail-closed (503). Auth code itself untouched. Identity auth tests all pass (371 run) | holds |
+| SC2 RBAC | `libs/auth/rbac.py` and all `require_role` call sites untouched. `tests/identity/test_rbac.py` and `test_non_admin_forbidden` suites pass | holds |
+| SC3 patient/provider/availability | Provider ordering fixed (above). Patient create/update now convert non-integrity `SQLAlchemyError` to a generic 500 with rollback (class name only logged); the account-already-linked 409 path is unchanged. `tests/patient` (incl. new `test_patient_db_errors.py`) pass | holds, gap closed |
+| SC4 clinic/department scoping | No change to organization/scheduling code; `tests/organization` pass | holds |
+| SC5 audit + no PHI in logs | `libs/audit/writer.py` unchanged. Strengthened: engine `hide_parameters=True` (`libs/db/postgres.py`) keeps bound PHI out of SQLAlchemy error text, patient DB errors log only the exception class. Audit/PHI-log tests pass | holds, strengthened |
+| SC6 stack + dashboard | Compose diff only prefixes infra host ports with `127.0.0.1:` (Postgres, Mongo, Redis, RabbitMQ, Kafka, Schema Registry, Temporal, Temporal UI, Jaeger, Prometheus, Grafana); the gateway port stays `${GATEWAY_HOST_PORT:-8000}:8000` (published on all interfaces, the single ingress). In-network service traffic is unaffected. Live re-check: `bash scripts/compose_healthcheck.sh --wait 20` -> `OK: every required service and every service with a healthcheck is healthy`; gateway `/health` 200, `/api/clinics` without a token 401, `/.well-known/jwks.json` 200 (RS256, `kid=smarthealth-identity-1`). Dashboard file unchanged | holds |
+
+Note (informational, not a Phase 1 gap): the running containers were not restarted, so they still run with the pre-0c329db host-port bindings; the loopback change takes effect on the next `docker compose up`. The out-of-scope dashboard roadmap sub-title staleness (Phase 3 "active phase") recorded earlier is unchanged.
+
+**Fingerprint:** `covered_digest` regenerated with `node .claude/gsd-core/bin/gsd-tools.cjs query verification.fingerprint` over the phase PLAN/SUMMARY files plus the implementation files, now also covering `libs/config.py`, `libs/db/postgres.py` and `libs/db/redis.py`.
 
 ---
 
-_Verified: 2026-11-27_
+_Verified: 2026-11-27 (re-verified after gap closure)_
 _Verifier: Claude (gsd-verifier)_
