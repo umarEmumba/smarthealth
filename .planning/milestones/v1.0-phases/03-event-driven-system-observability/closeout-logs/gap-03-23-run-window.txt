@@ -1,0 +1,55 @@
+start=2026-11-11T18:12:02Z
+end=2026-11-11T18:19:41Z
+pytest_rc=0
+ Container smarthealth-postgres-1 Waiting 
+ Container smarthealth-postgres-1 Waiting 
+ Container smarthealth-kafka-1 Waiting 
+ Container smarthealth-postgres-1 Healthy 
+ Container smarthealth-kafka-1 Healthy 
+ Container smarthealth-schema-registry-1 Waiting 
+ Container smarthealth-postgres-1 Healthy 
+ Container smarthealth-db-init-1 Starting 
+ Container smarthealth-db-init-1 Started 
+ Container smarthealth-schema-registry-1 Healthy 
+ Container smarthealth-schema-init-1 Starting 
+ Container smarthealth-schema-init-1 Started 
+ Container smarthealth-mongo-1 Waiting 
+ Container smarthealth-redis-1 Waiting 
+ Container smarthealth-db-init-1 Waiting 
+ Container smarthealth-schema-init-1 Waiting 
+ Container smarthealth-postgres-1 Waiting 
+ Container smarthealth-redis-1 Healthy 
+ Container smarthealth-postgres-1 Healthy 
+ Container smarthealth-mongo-1 Healthy 
+ Container smarthealth-db-init-1 Exited 
+ Container smarthealth-schema-init-1 Exited 
+ Container smarthealth-visit-1 Waiting 
+ Container smarthealth-temporal-1 Waiting 
+ Container smarthealth-kafka-1 Waiting 
+ Container smarthealth-visit-1 Healthy 
+ Container smarthealth-temporal-1 Healthy 
+ Container smarthealth-kafka-1 Healthy 
+ Container smarthealth-visit-consumer-1 Starting 
+ Container smarthealth-visit-consumer-1 Started 
+ Container smarthealth-mongo-1 Waiting 
+ Container smarthealth-redis-1 Waiting 
+ Container smarthealth-visit-1 Waiting 
+ Container smarthealth-postgres-1 Waiting 
+ Container smarthealth-db-init-1 Waiting 
+ Container smarthealth-kafka-1 Waiting 
+ Container smarthealth-schema-init-1 Waiting 
+ Container smarthealth-schema-registry-1 Waiting 
+ Container smarthealth-temporal-1 Waiting 
+ Container smarthealth-visit-consumer-1 Waiting 
+ Container smarthealth-temporal-1 Healthy 
+ Container smarthealth-mongo-1 Healthy 
+ Container smarthealth-schema-registry-1 Healthy 
+ Container smarthealth-kafka-1 Healthy 
+ Container smarthealth-db-init-1 Exited 
+ Container smarthealth-schema-init-1 Exited 
+ Container smarthealth-visit-1 Healthy 
+ Container smarthealth-postgres-1 Healthy 
+ Container smarthealth-redis-1 Healthy 
+ Container smarthealth-visit-consumer-1 Healthy 
+consumer_start_rc=0
+DONE

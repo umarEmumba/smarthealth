@@ -1,0 +1,8 @@
+/usr/local/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+  from ._compat import httpx2
+{"schedule_id": "visit-reconciler", "event": "schedule.already_registered", "level": "info", "timestamp": "2026-11-12T02:23:49.679394Z"}
+{"schedule_id": "visit-downstream-sweeper", "event": "schedule.already_retired", "level": "info", "timestamp": "2026-11-12T02:23:49.688089Z"}
+{"deleted": false, "event": "visit.sweeper_schedule_retired", "level": "info", "timestamp": "2026-11-12T02:23:49.688165Z"}
+{"task_queue": "visit-tq", "event": "worker.started", "level": "info", "timestamp": "2026-11-12T02:23:49.821194Z"}
+{"scanned": 0, "restarted": 0, "backed_off": 0, "beyond_max_age": 0, "aborted": false, "event": "visit.lost_triggers", "level": "info", "timestamp": "2026-11-12T02:23:49.858695Z"}
+{"scanned": 0, "settled": 0, "event": "visit.reconcile", "level": "info", "timestamp": "2026-11-12T02:23:49.861634Z"}

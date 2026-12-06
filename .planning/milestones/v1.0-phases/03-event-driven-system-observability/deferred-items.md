@@ -11,3 +11,4 @@
   new `libs/events/`, new `tests/events/`), so the failure is not caused by it. Not fixed (scope
   boundary). Suggested fix: order the specialty association load (for example by name) in the provider
   repository, or compare sets in the test.
+  status: acknowledged

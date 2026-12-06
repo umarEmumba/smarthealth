@@ -1,0 +1,233 @@
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 219 files tracked by git with 1074 Code rules:
+                                                                                                                        
+  Language      Rules   Files          Origin      Rules                                                                
+ ─────────────────────────────        ───────────────────                                                               
+  <multilang>      47     219          Community    1074                                                                
+  python          243     195                                                                                           
+  dockerfile        6       8                                                                                           
+  bash              4       2                                                                                           
+                                                                                                                        
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 13 (13 blocking)
+ • Rules run: 299
+ • Targets scanned: 219
+ • Parsed lines: ~100.0%
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 299 rules on 219 files: 13 findings.
+                    
+                    
+┌──────────────────┐
+│ 13 Code Findings │
+└──────────────────┘
+                                       
+    scripts/generate_service_secrets.py
+    ❯❱ python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+          ❰❰ Blocking ❱❱
+          These permissions `0o700` are widely permissive and grant access to more people than may be       
+          necessary. A good default is `0o644` which gives read and write access to yourself and read access
+          to everyone else.                                                                                 
+          Details: https://sg.run/AXY4                                                                      
+                                                                                                            
+           55┆ os.chmod(output_dir, 0o700)
+                               
+    services/billing/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/billing/migrations/alembic.ini upgrade head
+              && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                             
+              0.0.0.0:8000 services.billing.app:app"]                                                                   
+           28┆ CMD ["sh", "-c", "alembic -c services/billing/migrations/alembic.ini upgrade head && exec
+               gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000       
+               services.billing.app:app"]                                                               
+                               
+    services/gateway/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "exec gunicorn -k uvicorn.workers.UvicornWorker -w
+              ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000 -b 0.0.0.0:9100 services.gateway.app:app"]            
+           30┆ CMD ["sh", "-c", "exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2}
+               -b 0.0.0.0:8000 -b 0.0.0.0:9100 services.gateway.app:app"]                               
+                                
+    services/identity/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/identity/migrations/alembic.ini upgrade
+              head && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                    
+              0.0.0.0:8000 services.identity.app:app"]                                                              
+           28┆ CMD ["sh", "-c", "alembic -c services/identity/migrations/alembic.ini upgrade head && exec
+               gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000        
+               services.identity.app:app"]                                                               
+                                         
+    services/identity/security/signing.py
+    ❯❱ python.jwt.security.audit.jwt-exposed-data.jwt-python-exposed-data
+          ❰❰ Blocking ❱❱
+          The object is passed strictly to jwt.encode(...) Make sure that sensitive information is not exposed
+          through JWT token payload.                                                                          
+          Details: https://sg.run/ox8R                                                                        
+                                                                                                              
+           57┆ return jwt.encode(
+           58┆     payload,
+           59┆     _prepared_signing_key(key.kid, key.private_pem),
+           60┆     algorithm=JWT_ALGORITHM,
+           61┆     headers={"kid": key.kid},
+           62┆ )
+                                    
+    services/organization/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/organization/migrations/alembic.ini upgrade
+              head && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                        
+              0.0.0.0:8000 services.organization.app:app"]                                                              
+           28┆ CMD ["sh", "-c", "alembic -c services/organization/migrations/alembic.ini upgrade head &&
+               exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000  
+               services.organization.app:app"]                                                          
+                               
+    services/patient/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/patient/migrations/alembic.ini upgrade head
+              && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                             
+              0.0.0.0:8000 services.patient.app:app"]                                                                   
+           28┆ CMD ["sh", "-c", "alembic -c services/patient/migrations/alembic.ini upgrade head && exec
+               gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000       
+               services.patient.app:app"]                                                               
+                                
+    services/provider/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/provider/migrations/alembic.ini upgrade
+              head && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                    
+              0.0.0.0:8000 services.provider.app:app"]                                                              
+           28┆ CMD ["sh", "-c", "alembic -c services/provider/migrations/alembic.ini upgrade head && exec
+               gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000        
+               services.provider.app:app"]                                                               
+                                  
+    services/scheduling/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/scheduling/migrations/alembic.ini upgrade
+              head && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                      
+              0.0.0.0:8000 services.scheduling.app:app"]                                                              
+           28┆ CMD ["sh", "-c", "alembic -c services/scheduling/migrations/alembic.ini upgrade head &&
+               exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000
+               services.scheduling.app:app"]                                                          
+                                                                                 
+    services/scheduling/migrations/versions/scheduling_0004_appointment_states.py
+    ❯❱ python.lang.security.audit.formatted-sql-query.formatted-sql-query
+          ❰❰ Blocking ❱❱
+          Detected possible formatted SQL query. Use parameterized queries instead.
+          Details: https://sg.run/EkWw                                             
+                                                                                   
+           77┆ op.execute(
+           78┆     f"""
+           79┆     ALTER TABLE appointments
+           80┆     ADD CONSTRAINT ex_appointments_patient_no_overlap
+           81┆     EXCLUDE USING gist (
+           82┆         patient_id WITH =,
+           83┆         tstzrange(slot_start, slot_end) WITH &&
+           84┆     ) WHERE ({active_predicate})
+           85┆     """
+           86┆ )
+   
+   ❯❯❱ python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
+          ❰❰ Blocking ❱❱
+          Avoiding SQL string concatenation: untrusted input concatenated with raw SQL query can result in SQL
+          Injection. In order to execute raw query safely, prepared statement should be used. SQLAlchemy      
+          provides TextualSQL to easily used prepared statement with named parameters. For complex SQL        
+          composition, use SQL Expression Language or Schema Definition Language. In most cases, SQLAlchemy   
+          ORM will be a better option.                                                                        
+          Details: https://sg.run/2b1L                                                                        
+                                                                                                              
+           77┆ op.execute(
+           78┆     f"""
+           79┆     ALTER TABLE appointments
+           80┆     ADD CONSTRAINT ex_appointments_patient_no_overlap
+           81┆     EXCLUDE USING gist (
+           82┆         patient_id WITH =,
+           83┆         tstzrange(slot_start, slot_end) WITH &&
+           84┆     ) WHERE ({active_predicate})
+           85┆     """
+           86┆ )
+                                                      
+    services/scheduling/repository/idempotency_repo.py
+   ❯❯❱ python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
+          ❰❰ Blocking ❱❱
+          sqlalchemy.text passes the constructed SQL statement to the database mostly unchanged. This means  
+          that the usual SQL injection protections are not applied and this function is vulnerable to SQL    
+          injection if user input can reach here. Use normal SQLAlchemy operators (such as `or_()`, `and_()`,
+          etc.) to construct SQL.                                                                            
+          Details: https://sg.run/yP1O                                                                       
+                                                                                                             
+           26┆ _CLAIM_SQL = text(
+           27┆     f"""
+           28┆     INSERT INTO idempotency_keys
+           29┆         (caller_user_id, key, request_hash, appointment_id, expires_at, created_at)
+           30┆     VALUES
+           31┆         (:caller_user_id, :key, :request_hash, :appointment_id,
+           32┆          now() + interval '{KEY_TTL_HOURS} hours', now())
+           33┆     ON CONFLICT (caller_user_id, key) DO UPDATE
+           34┆         SET request_hash = EXCLUDED.request_hash,
+           35┆             appointment_id = EXCLUDED.appointment_id,
+             [hid 6 additional lines, adjust with --max-lines-per-finding] 
+                             
+    services/visit/Dockerfile
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          ❰❰ Blocking ❱❱
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["sh", "-c", "alembic -c services/visit/migrations/alembic.ini upgrade head
+              && exec gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b                           
+              0.0.0.0:8000 services.visit.app:app"]                                                                   
+           28┆ CMD ["sh", "-c", "alembic -c services/visit/migrations/alembic.ini upgrade head && exec
+               gunicorn -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-2} -b 0.0.0.0:8000     
+               services.visit.app:app"]                                                               
+

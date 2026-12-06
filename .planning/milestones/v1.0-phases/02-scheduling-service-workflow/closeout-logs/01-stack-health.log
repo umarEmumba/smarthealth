@@ -1,0 +1,18 @@
+healthy: gateway
+healthy: identity
+healthy: organization
+healthy: provider
+healthy: patient
+healthy: scheduling
+healthy: billing
+healthy: visit
+healthy: scheduling-worker
+healthy: visit-worker
+healthy: kafka
+healthy: mongo
+healthy: postgres
+healthy: rabbitmq
+healthy: redis
+healthy: schema-registry
+healthy: temporal
+OK: every required service and every service with a healthcheck is healthy

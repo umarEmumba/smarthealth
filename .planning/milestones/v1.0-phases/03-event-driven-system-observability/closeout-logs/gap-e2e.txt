@@ -1,0 +1,245 @@
+........................................................................ [ 74%]
+.........................                                                [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+==================================== PASSES ====================================
+______________ test_booked_event_delivered_after_connect_restart _______________
+----------------------------- Captured stdout call -----------------------------
+CONNECT_RESTART_COPIES appointment=663533f6-8947-4286-9eaa-bbdef2069d40 event_id=5df5e6b9-dc0e-5039-8ba8-5f54338b9de0 copies=1
+------------------------------ Captured log call -------------------------------
+WARNING  tests.e2e.test_phase3_booking_events:test_phase3_booking_events.py:348 connect-restart wire copies for booked event 5df5e6b9-dc0e-5039-8ba8-5f54338b9de0: 1 (distinct ids: 1)
+__ test_the_booking_trace_id_is_in_the_json_logs_of_every_process_it_touched ___
+----------------------------- Captured stdout call -----------------------------
+
+LOG_TRACE_EVIDENCE trace_id=7706239d2eab6babb31fb7ff58e87b8e appointment_id=9178efad-1033-45cf-ad04-71649ecc722d analytics-consumer=1 billing=2 notification-celery=1 notification-consumer=1 scheduling=2 scheduling-worker=13
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-analytics] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-analytics", "window_s": 300, "uptime_s": 4071, "before": 795.0, "after": 840.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-billing] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-billing", "window_s": 300, "uptime_s": 4105, "before": 1156.0, "after": 1201.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-gateway] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-gateway", "window_s": 300, "uptime_s": 5257, "before": 3214.0, "after": 3259.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-identity] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-identity", "window_s": 300, "uptime_s": 4194, "before": 1201.0, "after": 1246.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-organization] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-organization", "window_s": 300, "uptime_s": 4234, "before": 2315.0, "after": 2360.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-patient] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-patient", "window_s": 300, "uptime_s": 4273, "before": 1725.0, "after": 1770.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-provider] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-provider", "window_s": 300, "uptime_s": 4319, "before": 1589.0, "after": 1634.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-scheduling] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-scheduling", "window_s": 300, "uptime_s": 5824, "before": 1974.0, "after": 2019.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_ test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-visit] _
+----------------------------- Captured stdout call -----------------------------
+MULTIPROCESS_CHECK {"job": "smarthealth-visit", "window_s": 300, "uptime_s": 4397, "before": 838.0, "after": 883.0, "increase": 45.0, "resets": 0.0, "points": 21, "decreases": []}
+_____________________ test_connect_hard_kill_loses_nothing _____________________
+----------------------------- Captured stdout call -----------------------------
+HARD-KILL DUPLICATE COUNT: 5 (messages 11, distinct 6)
+_____ test_offset_rewind_of_every_consumer_group_leaves_each_effect_at_one _____
+----------------------------- Captured stdout call -----------------------------
+
+REDELIVERY_EVIDENCE rewind visit-downstream: own_events_reprocessed=1 total_event_consumed_lines=2 analytics-projection: own_events_reprocessed=10 total_event_consumed_lines=28 notification-trigger: own_events_reprocessed=7 total_event_consumed_lines=19
+___________ test_connect_hard_kill_after_delivery_changes_no_effect ____________
+----------------------------- Captured stdout call -----------------------------
+
+REDELIVERY_EVIDENCE connect_hard_kill appointment_id=e4f91c91-bbf6-4e5f-bf74-1fd153bfb751 copies_of_booked_event_on_topic=2 distinct_event_ids=1 connect_restart_seconds=24.5
+_ test_one_booking_is_one_connected_trace_across_http_temporal_kafka_and_celery _
+----------------------------- Captured stdout call -----------------------------
+
+JAEGER_TRACE_EVIDENCE trace_id=3d0360baee6e95985b6e0e3d32e016de appointment_id=83d1b2c6-4fc7-4935-9430-302b81e50996 elapsed_s=6.6 total_spans=57 per_service={'smarthealth-analytics-consumer': 1, 'smarthealth-billing': 4, 'smarthealth-gateway': 5, 'smarthealth-identity': 16, 'smarthealth-notification-celery': 1, 'smarthealth-notification-consumer': 3, 'smarthealth-notification-temporal-worker': 1, 'smarthealth-organization': 3, 'smarthealth-patient': 3, 'smarthealth-provider': 3, 'smarthealth-scheduling': 5, 'smarthealth-scheduling-worker': 12} reminder_worker_spans_in_trace=1
+__________ test_worker_killed_mid_activity_does_not_lose_the_booking ___________
+---------------------------- Captured stdout setup -----------------------------
+{"user_id": "258fd9c3-7ed1-416c-9823-e98f07e9a3f6", "role": "admin", "access_jti": "2437df4e-ef24-4447-8e7d-cf33acac2c2b", "refresh_jti": "08e2d14b-eb91-4dec-8f12-a4969bec143e", "event": "auth.login.success", "trace_id": "952fd0f2bede50801c73ae988d89795a", "span_id": "98f7e36f4d2f85cb", "level": "info", "timestamp": "2026-11-11T20:51:46.514098Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "trace_id": "b87cc4317fa5ffb9e38d118305dabcd5", "span_id": "cc131e2b7c67758a", "level": "info", "timestamp": "2026-11-11T20:51:46.529001Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "event": "clinic.create.success", "trace_id": "b87cc4317fa5ffb9e38d118305dabcd5", "span_id": "cc131e2b7c67758a", "level": "info", "timestamp": "2026-11-11T20:51:46.560749Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "event": "department.create.success", "trace_id": "5d64f0e549aba7b4713ed0c132cd9514", "span_id": "4be9c0692eb1edd3", "level": "info", "timestamp": "2026-11-11T20:51:46.575811Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "44e411c7a7c37e5500e74ad02082e2cc", "span_id": "6b7634a9118b3cfe", "level": "info", "timestamp": "2026-11-11T20:51:46.589364Z"}
+{"user_id": "288eea96-b095-4280-9b60-091825335fc4", "role": "provider", "created_by": "258fd9c3-7ed1-416c-9823-e98f07e9a3f6", "event": "auth.create_staff_user.success", "trace_id": "44e411c7a7c37e5500e74ad02082e2cc", "span_id": "7f47d83aefe3d2d2", "level": "info", "timestamp": "2026-11-11T20:51:46.788120Z"}
+{"user_id": "288eea96-b095-4280-9b60-091825335fc4", "role": "provider", "access_jti": "daeb9c47-693b-4bca-b93a-447157bc9c18", "refresh_jti": "be73b629-3ec5-4b8d-b39c-27f0ba7d3b0e", "event": "auth.login.success", "trace_id": "ce35d68eecf6901deb8539afb9e6bb61", "span_id": "ca401398bb4b3d7a", "level": "info", "timestamp": "2026-11-11T20:51:46.985752Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "trace_id": "e011ead1216004c2a532b728140c59e0", "span_id": "62e2589d34ab287d", "level": "info", "timestamp": "2026-11-11T20:51:46.999175Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "e011ead1216004c2a532b728140c59e0", "span_id": "24f937677b672bff", "level": "info", "timestamp": "2026-11-11T20:51:47.007834Z"}
+{"user_id": "288eea96-b095-4280-9b60-091825335fc4", "outcome": "found", "event": "internal.user_lookup", "trace_id": "e011ead1216004c2a532b728140c59e0", "span_id": "f5002e897eebf0fc", "level": "info", "timestamp": "2026-11-11T20:51:47.017298Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "event": "provider.create.success", "trace_id": "e011ead1216004c2a532b728140c59e0", "span_id": "62e2589d34ab287d", "level": "info", "timestamp": "2026-11-11T20:51:47.051061Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "e6a5cadcfceb1fcdf7f6d9c2f0e78229", "span_id": "2eba9a435723103e", "level": "info", "timestamp": "2026-11-11T20:51:47.068309Z"}
+{"availability_template_id": "123bae8b-f181-42b5-a725-05bbe77aab69", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "e6a5cadcfceb1fcdf7f6d9c2f0e78229", "span_id": "ffbd8f5bd0308091", "level": "info", "timestamp": "2026-11-11T20:51:47.074037Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "110cd9ec4440f3591b1cbb95ff200b46", "span_id": "6c2067b9bd0bbac6", "level": "info", "timestamp": "2026-11-11T20:51:47.086304Z"}
+{"availability_template_id": "69d2299e-6c80-43cb-bc44-34bbda1dc2a5", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "110cd9ec4440f3591b1cbb95ff200b46", "span_id": "2e067128db7c3adc", "level": "info", "timestamp": "2026-11-11T20:51:47.090668Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "03ab18a25803511ee64273a8faac06f2", "span_id": "c0c132f88465fb59", "level": "info", "timestamp": "2026-11-11T20:51:47.149430Z"}
+{"availability_template_id": "7546edef-3ee3-49f8-aefc-39f9e48d0ada", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "03ab18a25803511ee64273a8faac06f2", "span_id": "bf729e03be41ac0d", "level": "info", "timestamp": "2026-11-11T20:51:47.153553Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "013c4b15e4f09e989ef8c243cda7a704", "span_id": "eb99949ccdd4c876", "level": "info", "timestamp": "2026-11-11T20:51:47.165626Z"}
+{"availability_template_id": "9b9d78c5-c39c-4f60-b115-0a2ead8457d9", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "013c4b15e4f09e989ef8c243cda7a704", "span_id": "67ac26f56e531721", "level": "info", "timestamp": "2026-11-11T20:51:47.170177Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "71e6ced791a0831c9635a0ac439cca11", "span_id": "298e2cea0f707278", "level": "info", "timestamp": "2026-11-11T20:51:47.181171Z"}
+{"availability_template_id": "7e2d67ea-52bc-4ea8-8370-91efd888153f", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "71e6ced791a0831c9635a0ac439cca11", "span_id": "8e794d5d013eb84b", "level": "info", "timestamp": "2026-11-11T20:51:47.185394Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "0b2ebf4a8402d6d3b612fea2e691066a", "span_id": "0a3074b2df5f6af9", "level": "info", "timestamp": "2026-11-11T20:51:47.197979Z"}
+{"availability_template_id": "2e650f59-eb35-4e0d-b135-de78377aabd9", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "0b2ebf4a8402d6d3b612fea2e691066a", "span_id": "c6eaefe8678058d1", "level": "info", "timestamp": "2026-11-11T20:51:47.201946Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "12191c18e917a63ce978e2a2a1c51f56", "span_id": "67ed18c5cda096a3", "level": "info", "timestamp": "2026-11-11T20:51:47.212589Z"}
+{"availability_template_id": "5308c155-9018-4292-856e-83fba7b3c878", "provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "event": "availability.create.success", "trace_id": "12191c18e917a63ce978e2a2a1c51f56", "span_id": "72873ebb6c93fa67", "level": "info", "timestamp": "2026-11-11T20:51:47.216264Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "07a289caf6074c036fa73d21c5ebb1b6", "span_id": "cfb99f50a5786f58", "level": "info", "timestamp": "2026-11-11T20:51:47.225010Z"}
+{"user_id": "0115ed9b-142b-4555-b8fe-6fc0d76255bb", "role": "front_desk", "created_by": "258fd9c3-7ed1-416c-9823-e98f07e9a3f6", "event": "auth.create_staff_user.success", "trace_id": "07a289caf6074c036fa73d21c5ebb1b6", "span_id": "7d1ed04d25aa281e", "level": "info", "timestamp": "2026-11-11T20:51:47.437946Z"}
+{"user_id": "0115ed9b-142b-4555-b8fe-6fc0d76255bb", "role": "front_desk", "access_jti": "5005b7b1-8879-4d3d-ae37-1c632b2bc4f1", "refresh_jti": "8828bacd-ad04-4df0-aafb-80bada2b34b4", "event": "auth.login.success", "trace_id": "cc7854fadeaa18efa1e88539c3ac5693", "span_id": "052d0a44f1f808d7", "level": "info", "timestamp": "2026-11-11T20:51:47.655680Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "9f9b7b92acb953cef983335110776159", "span_id": "dcc128280a0bfc1a", "level": "info", "timestamp": "2026-11-11T20:51:47.668915Z"}
+{"user_id": "6d2f8960-ca31-46bc-9bac-41f53f18969c", "role": "patient", "event": "auth.register.success", "trace_id": "9f9b7b92acb953cef983335110776159", "span_id": "726f2a4d63aa6622", "level": "info", "timestamp": "2026-11-11T20:51:47.886426Z"}
+{"user_id": "6d2f8960-ca31-46bc-9bac-41f53f18969c", "role": "patient", "access_jti": "a034831f-411a-41c5-a325-e28dcb79a698", "refresh_jti": "bb600d4e-1022-4ee9-a40b-de66f3b208c0", "event": "auth.login.success", "trace_id": "1681f915a4c481157cd17e1a9decabe9", "span_id": "0cd4cd4e032144ba", "level": "info", "timestamp": "2026-11-11T20:51:48.091671Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "trace_id": "f95ba3c07130e97abb4b9213fce5cac1", "span_id": "00cf916c00624f85", "level": "info", "timestamp": "2026-11-11T20:51:48.104810Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "f95ba3c07130e97abb4b9213fce5cac1", "span_id": "d7b0b4bf715bff1c", "level": "info", "timestamp": "2026-11-11T20:51:48.112688Z"}
+{"user_id": "6d2f8960-ca31-46bc-9bac-41f53f18969c", "outcome": "found", "event": "internal.user_lookup", "trace_id": "f95ba3c07130e97abb4b9213fce5cac1", "span_id": "3655edb35686e5fd", "level": "info", "timestamp": "2026-11-11T20:51:48.117946Z"}
+{"patient_id": "ab876872-bc69-4941-8d59-1a66cd83b5eb", "clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "event": "patient.create.success", "trace_id": "f95ba3c07130e97abb4b9213fce5cac1", "span_id": "00cf916c00624f85", "level": "info", "timestamp": "2026-11-11T20:51:48.163413Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.177527Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "52f1c99d0eaed40b", "level": "info", "timestamp": "2026-11-11T20:51:48.182930Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.183123Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "outcome": "found", "event": "internal.provider_lookup", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "88c72f5edd2f45ad", "level": "info", "timestamp": "2026-11-11T20:51:48.191018Z"}
+{"method": "GET", "path": "/internal/providers/51c7d256-88ed-4991-a87b-0689ef3dcf4f", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.191731Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "038aa1c6d3bfc566", "level": "info", "timestamp": "2026-11-11T20:51:48.192764Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.192933Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "8b0ce1d5bbe81756", "level": "info", "timestamp": "2026-11-11T20:51:48.197747Z"}
+{"method": "GET", "path": "/internal/departments/0104d7a1-2c40-4b3a-b596-070a62ce8909", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.198372Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "c98c9a17c1543abb", "level": "info", "timestamp": "2026-11-11T20:51:48.202962Z"}
+{"method": "GET", "path": "/internal/clinics/1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.203600Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "8caa78c5e7f95916", "level": "info", "timestamp": "2026-11-11T20:51:48.210668Z"}
+{"method": "GET", "path": "/internal/providers/51c7d256-88ed-4991-a87b-0689ef3dcf4f/availability", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.211413Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "created": 18, "considered": 18, "event": "slots.generate.success", "trace_id": "fb871b96dfd311a1480c834bdfe3d22a", "span_id": "86e6e43a58908bc9", "level": "info", "timestamp": "2026-11-11T20:51:48.248895Z"}
+----------------------------- Captured stdout call -----------------------------
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "outcome": "found", "event": "internal.provider_lookup", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "47a8e32f202e9c71", "level": "info", "timestamp": "2026-11-11T20:51:48.272679Z"}
+{"method": "GET", "path": "/internal/providers/51c7d256-88ed-4991-a87b-0689ef3dcf4f", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "0db0f627e1606122", "level": "info", "timestamp": "2026-11-11T20:51:48.273472Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "945288be0c9a397c", "level": "info", "timestamp": "2026-11-11T20:51:48.279031Z"}
+{"method": "GET", "path": "/internal/departments/0104d7a1-2c40-4b3a-b596-070a62ce8909", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "0db0f627e1606122", "level": "info", "timestamp": "2026-11-11T20:51:48.279729Z"}
+{"clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "415704d8b6da8fd2", "level": "info", "timestamp": "2026-11-11T20:51:48.284516Z"}
+{"method": "GET", "path": "/internal/clinics/1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "0db0f627e1606122", "level": "info", "timestamp": "2026-11-11T20:51:48.285293Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "8916d8565d0e1f70", "level": "info", "timestamp": "2026-11-11T20:51:48.291974Z"}
+{"method": "GET", "path": "/internal/providers/51c7d256-88ed-4991-a87b-0689ef3dcf4f/availability", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "0db0f627e1606122", "level": "info", "timestamp": "2026-11-11T20:51:48.292780Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "created": 0, "considered": 6, "event": "slots.extend.success", "trace_id": "f7a77fb93cd45f296304f4bedeac8546", "span_id": "0db0f627e1606122", "level": "info", "timestamp": "2026-11-11T20:51:48.293820Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "slot_id": "522512d9-d22c-4886-91f8-67cb18418286", "clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "event": "booking.accepted", "trace_id": "11424dcb6f2554519b90755e41528eca", "span_id": "9c396b54cb578656", "level": "info", "timestamp": "2026-11-11T20:51:48.316610Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "error": "RPCError", "event": "booking.workflow_start_deferred", "trace_id": "11424dcb6f2554519b90755e41528eca", "span_id": "9c396b54cb578656", "level": "warning", "timestamp": "2026-11-11T20:51:48.317776Z"}
+{"client": "scheduling", "audience": "patient", "event": "internal.service_token_minted", "trace_id": "b52c75db5571633a0aac0a6ce00a3fb6", "span_id": "1ba226fa6f662f20", "level": "info", "timestamp": "2026-11-11T20:51:54.048446Z"}
+{"service": "scheduling", "audience": "patient", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-11T20:51:54.049255Z"}
+{"by": "id", "patient_id": "ab876872-bc69-4941-8d59-1a66cd83b5eb", "clinic_id": "1dff1899-a8e5-4bb5-872c-b8b8ff43305a", "outcome": "found", "event": "internal.patient_lookup", "trace_id": "924a7ecf79ce050014af9a045088fe9e", "span_id": "f9571e47d2022725", "level": "info", "timestamp": "2026-11-11T20:51:54.062676Z"}
+{"method": "GET", "path": "/internal/patients/ab876872-bc69-4941-8d59-1a66cd83b5eb", "service": "patient", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-11T20:51:54.064105Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "trace_id": "d508158755dbb6bab1134f0b796fdb40", "span_id": "8258d7fa1d41cd57", "level": "info", "timestamp": "2026-11-11T20:51:54.067319Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-11T20:51:54.067792Z"}
+{"provider_id": "51c7d256-88ed-4991-a87b-0689ef3dcf4f", "outcome": "found", "event": "internal.provider_lookup", "trace_id": "a7722bcbf82ba09b39083954d0b2d8d5", "span_id": "5c8de13e2d87f070", "level": "info", "timestamp": "2026-11-11T20:51:54.075512Z"}
+{"method": "GET", "path": "/internal/providers/51c7d256-88ed-4991-a87b-0689ef3dcf4f", "service": "provider", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-11T20:51:54.076508Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "trace_id": "b3d9146eea4551a804eacac68bed4eab", "span_id": "53e43cb8515f0f62", "level": "info", "timestamp": "2026-11-11T20:51:54.077997Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-11T20:51:54.078307Z"}
+{"department_id": "0104d7a1-2c40-4b3a-b596-070a62ce8909", "outcome": "found", "event": "internal.department_lookup", "trace_id": "9a554e55f50f39dd0f46014f47f82f0d", "span_id": "fd25f5963dfc97e4", "level": "info", "timestamp": "2026-11-11T20:51:54.084922Z"}
+{"method": "GET", "path": "/internal/departments/0104d7a1-2c40-4b3a-b596-070a62ce8909", "service": "organization", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-11T20:51:54.085730Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "outcome": "valid", "event": "booking.validate", "level": "info", "timestamp": "2026-11-11T20:51:54.089755Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "outcome": "held", "event": "booking.reserve_slot", "level": "info", "timestamp": "2026-11-11T20:51:54.107212Z"}
+{"client": "scheduling", "audience": "billing", "event": "internal.service_token_minted", "trace_id": "9d16846910b1118e52fa424f7bfe2c93", "span_id": "ea71d92be2846a68", "level": "info", "timestamp": "2026-11-11T20:52:05.157658Z"}
+{"service": "scheduling", "audience": "billing", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-11T20:52:05.158660Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "trace_id": "c5918a4e087f2e3a9bcc328431ad7cbd", "span_id": "6dbc0d83d1256a80", "level": "info", "timestamp": "2026-11-11T20:52:05.177755Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "record_id": "07694fb5-7a46-40c1-9e2c-58d6e81beb3e", "status": "verified", "outcome": "created", "event": "billing.precheck", "trace_id": "c5918a4e087f2e3a9bcc328431ad7cbd", "span_id": "6dbc0d83d1256a80", "level": "info", "timestamp": "2026-11-11T20:52:05.242908Z"}
+{"method": "POST", "path": "/internal/billing/prechecks", "service": "billing", "status": 201, "event": "internal.request", "level": "info", "timestamp": "2026-11-11T20:52:05.246825Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "status": "verified", "event": "booking.billing_precheck", "level": "info", "timestamp": "2026-11-11T20:52:05.246929Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "outcome": "confirmed", "event": "booking.confirm", "level": "info", "timestamp": "2026-11-11T20:52:05.289787Z"}
+{"appointment_id": "ff1408d4-6d5e-4161-ac0d-92d073844c4b", "notification_type": "booking_confirmed", "event": "notification.requested", "level": "info", "timestamp": "2026-11-11T20:52:05.304309Z"}
+[2m2026-11-11T20:52:05.320171Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker::activities[0m[2m:[0m Activity not found on completion. This may happen if the activity has already been cancelled but completed anyway. [3mtask_token[0m[2m=[0mTaskToken(CiQ2ODgxMzEwZS1lMGZhLTQ2OGEtODlkZC0xOTc0YjIxMzQ3NjcSLGJvb2tpbmctZmYxNDA4ZDQtNmQ1ZS00MTYxLWFjMGQtOTJkMDczODQ0YzRiGiQwMWExY2M2MS1hNjBiLTc0ZWUtODg3Yi0wNmNiNTY0ZmNhZGIgESgBMgEzQhhib29raW5nLmJpbGxpbmdfcHJlY2hlY2tKCQgBEIv4iQEYAQ==) [3mdetails[0m[2m=[0mStatus { code: NotFound, message: "workflow execution already completed", details: b"\x08\x05\x12$workflow execution already completed\x1aB\n@type.googleapis.com/temporal.api.errordetails.v1.NotFoundFailure", metadata: MetadataMap { headers: {"content-type": "application/grpc"} }, source: None }
+=========================== short test summary info ============================
+PASSED tests/e2e/test_demo_concurrent_booking.py::test_demo_prints_one_winner
+PASSED tests/e2e/test_gateway_smoke.py::test_phase1_flow_through_the_published_gateway
+PASSED tests/e2e/test_loadtest_smoke.py::test_k6_smoke_profile_passes_against_the_stack
+PASSED tests/e2e/test_phase2_flows.py::test_booking_confirmed_via_gateway
+PASSED tests/e2e/test_phase2_flows.py::test_forced_billing_failure_compensates
+PASSED tests/e2e/test_phase2_flows.py::test_cancel_frees_slot_and_waitlist_advances
+PASSED tests/e2e/test_phase2_flows.py::test_reschedule_moves_the_booking_and_keeps_billing_verified
+PASSED tests/e2e/test_phase2_flows.py::test_visit_lifecycle_finalizes_billing
+PASSED tests/e2e/test_phase3_analytics.py::test_tracer_registered_patients_reach_the_summary_through_the_consumer
+PASSED tests/e2e/test_phase3_analytics.py::test_booked_cancelled_and_completed_flow_shows_in_all_five_metrics
+PASSED tests/e2e/test_phase3_analytics.py::test_role_and_clinic_scoping_through_the_gateway
+PASSED tests/e2e/test_phase3_booking_events.py::test_tracer_booking_publishes_appointment_booked_in_the_requests_trace
+PASSED tests/e2e/test_phase3_booking_events.py::test_cancel_publishes_exactly_one_cancelled_event_after_booked
+PASSED tests/e2e/test_phase3_booking_events.py::test_reschedule_publishes_exactly_one_rescheduled_event_after_booked
+PASSED tests/e2e/test_phase3_booking_events.py::test_cancel_event_survives_worker_kill_after_commit
+PASSED tests/e2e/test_phase3_booking_events.py::test_booked_event_delivered_after_connect_restart
+PASSED tests/e2e/test_phase3_heartbeat_wal.py::test_deployed_connectors_carry_the_heartbeat_action
+PASSED tests/e2e/test_phase3_heartbeat_wal.py::test_quiet_slot_confirmed_lsn_advances_and_wal_stays_bounded[patient-outbox]
+PASSED tests/e2e/test_phase3_heartbeat_wal.py::test_quiet_slot_confirmed_lsn_advances_and_wal_stays_bounded[provider-outbox]
+PASSED tests/e2e/test_phase3_heartbeat_wal.py::test_quiet_slot_confirmed_lsn_advances_and_wal_stays_bounded[scheduling-outbox]
+PASSED tests/e2e/test_phase3_heartbeat_wal.py::test_quiet_slot_confirmed_lsn_advances_and_wal_stays_bounded[visit-outbox]
+PASSED tests/e2e/test_phase3_logs.py::test_the_booking_trace_id_is_in_the_json_logs_of_every_process_it_touched
+PASSED tests/e2e/test_phase3_metrics.py::test_tracer_saga_time_reaches_prometheus_and_grafana_is_provisioned
+PASSED tests/e2e/test_phase3_metrics.py::test_every_job_and_target_is_up
+PASSED tests/e2e/test_phase3_metrics.py::test_each_temporal_worker_exposes_temporal_sdk_series[smarthealth-scheduling-worker]
+PASSED tests/e2e/test_phase3_metrics.py::test_each_temporal_worker_exposes_temporal_sdk_series[smarthealth-visit-worker]
+PASSED tests/e2e/test_phase3_metrics.py::test_each_temporal_worker_exposes_temporal_sdk_series[smarthealth-notification-temporal-worker]
+PASSED tests/e2e/test_phase3_metrics.py::test_no_worker_consumer_or_celery_series_is_labelled_by_an_entity_id
+PASSED tests/e2e/test_phase3_metrics.py::test_operations_panels_return_rows_as_grafana_ro
+PASSED tests/e2e/test_phase3_metrics.py::test_grafana_ro_cannot_write
+PASSED tests/e2e/test_phase3_metrics.py::test_grafana_provisioning_clean
+PASSED tests/e2e/test_phase3_metrics.py::test_replication_slot_query_as_grafana_ro
+PASSED tests/e2e/test_phase3_metrics.py::test_nfr_histograms_present
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-analytics]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-billing]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-gateway]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-identity]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-organization]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-patient]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-provider]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-scheduling]
+PASSED tests/e2e/test_phase3_metrics.py::test_http_request_counters_have_no_resets_and_never_decrease[smarthealth-visit]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[analytics]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[billing]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[gateway]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[identity]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[organization]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[patient]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[provider]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[scheduling]
+PASSED tests/e2e/test_phase3_metrics.py::test_api_pid1_has_the_multiprocess_directory[visit]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[scheduling-worker]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[visit-worker]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[notification-temporal-worker]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[visit-consumer]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[analytics-consumer]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[notification-consumer]
+PASSED tests/e2e/test_phase3_metrics.py::test_single_process_role_pid1_has_no_multiprocess_directory[notification-celery]
+PASSED tests/e2e/test_phase3_notifications.py::test_tracer_booking_reaches_the_fake_provider_once_and_its_reminder_runs
+PASSED tests/e2e/test_phase3_notifications.py::test_cancel_sends_one_notification_and_closes_the_reminder
+PASSED tests/e2e/test_phase3_notifications.py::test_reschedule_sends_one_notification_and_moves_the_reminder
+PASSED tests/e2e/test_phase3_notifications.py::test_a_completed_visit_starts_the_followup_workflow
+PASSED tests/e2e/test_phase3_notifications.py::test_a_poison_celery_message_lands_in_the_dead_letter_queue_on_the_live_broker
+PASSED tests/e2e/test_phase3_notifications.py::test_a_poison_kafka_message_is_dead_lettered_and_notifications_continue
+PASSED tests/e2e/test_phase3_notifications.py::test_a_redelivered_event_sends_once_and_starts_no_second_reminder
+PASSED tests/e2e/test_phase3_notifications.py::test_a_transient_provider_failure_is_retried_and_reaches_the_provider_once
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_tracer_probe_row_reaches_kafka_through_debezium
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connector_tasks_running[patient-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connector_tasks_running[provider-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connector_tasks_running[scheduling-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connector_tasks_running[visit-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_slots_and_publications[patient-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_slots_and_publications[provider-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_slots_and_publications[scheduling-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_slots_and_publications[visit-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_debezium_role_least_privilege[patient-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_debezium_role_least_privilege[provider-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_debezium_role_least_privilege[scheduling-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_debezium_role_least_privilege[visit-outbox]
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connect_stopped_delivers_in_commit_order_after_start
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connect_hard_kill_loses_nothing
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_snapshot_delivers_row_committed_before_connector_first_start
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_everything_running_after_durability_tests
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_probe_run_leaves_no_orphan_slot
+PASSED tests/e2e/test_phase3_outbox_cdc.py::test_connect_rest_port_is_not_published
+PASSED tests/e2e/test_phase3_redelivery.py::test_offset_rewind_of_every_consumer_group_leaves_each_effect_at_one
+PASSED tests/e2e/test_phase3_redelivery.py::test_connect_hard_kill_after_delivery_changes_no_effect
+PASSED tests/e2e/test_phase3_registry_events.py::test_tracer_registered_patient_publishes_phi_free_event
+PASSED tests/e2e/test_phase3_registry_events.py::test_template_update_publishes_provider_schedule_changed
+PASSED tests/e2e/test_phase3_trace.py::test_one_booking_is_one_connected_trace_across_http_temporal_kafka_and_celery
+PASSED tests/e2e/test_phase3_visit_downstream.py::test_tracer_completed_visit_starts_downstream_through_the_outbox_and_consumer
+PASSED tests/e2e/test_phase3_visit_downstream.py::test_visit_trigger_survives_api_kill_after_commit
+PASSED tests/e2e/test_phase3_visit_downstream.py::test_visit_trigger_catches_up_after_consumer_outage
+PASSED tests/e2e/test_phase3_visit_downstream.py::test_visit_trigger_survives_connect_outage
+PASSED tests/e2e/test_phase3_visit_downstream.py::test_sweeper_schedule_retired_on_live_server
+PASSED tests/e2e/test_phase3_visit_downstream.py::test_lost_visit_trigger_is_recovered_by_the_reconciler
+PASSED tests/e2e/test_worker_crash.py::test_worker_killed_mid_activity_does_not_lose_the_booking
+97 passed, 5 deselected, 1 warning in 1280.55s (0:21:20)

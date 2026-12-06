@@ -12,20 +12,19 @@ Booking, updating, and completing an appointment must be **reliable and consiste
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ Patient, provider, clinic and department management with RBAC and audit trail, behind a gateway, one database per service — v1.0
+- ✓ Temporal-orchestrated booking, cancel, reschedule, visit and waitlist workflows with database-enforced conflict prevention, idempotency and reconcilers — v1.0
+- ✓ Kafka + Schema Registry event backbone via transactional outbox (Debezium), Celery + RabbitMQ background work, event-derived analytics — v1.0
+- ✓ Observability: Prometheus, Grafana, Jaeger/OpenTelemetry, structured logs — v1.0
+- ✓ Architecture & Decision dashboard (self-contained HTML) — v1.0
+- ✓ NFR-07 correctness under contention (200 requests, one winner) — v1.0
 
 ### Active
 
-- [ ] Patient, provider, and staff management with role-based access (patient, provider, front-desk, admin) and audit trail
-- [ ] Department & clinic management
-- [ ] Reliable appointment scheduling orchestrated with Temporal (validate → reserve slot → prevent conflicts → schedule notifications → billing pre-check → confirm)
-- [ ] Cancel / reschedule with slot release, waitlist movement, and billing/refund updates
-- [ ] Visit & service lifecycle (check-in → in-progress → complete) with idempotent retries and duplicate prevention
-- [ ] Event-driven backbone (Kafka + Schema Registry) for booking/cancellation/reschedule/visit/analytics events
-- [ ] Background processing via Celery workers + RabbitMQ (notifications, reminders, follow-ups)
-- [ ] Operational analytics (total patients, appointments over time, completed visits, cancellation rate, average wait time)
-- [ ] Observability: Prometheus + Grafana, Jaeger tracing, OpenTelemetry; logging + dashboards for all critical flows
-- [ ] Architecture & Decision dashboard (self-contained HTML) — living record of the architecture diagram and the reasoning behind each technology/design choice, used during mentor evaluations
+- [ ] Meet or honestly re-justify NFR-01..NFR-05 (isolate the booking-path/saga bottleneck; Phase 3.1, carried forward from v1.0)
+- [ ] Measure NFR-06 availability drills and the NFR-08 RTO
+- [ ] Close the open v1.0 review findings (Phase 3.2, carried forward): WR-01, WR-04, WR-06, WR-08 residual, WR-09, WR-10, WR-11, CR-02 residual, pool bounds
+- [ ] Part B (GenAI layer): data preparation and retrieval first (Week 4), then assistant and streaming (Week 5)
 
 ### Out of Scope
 
@@ -100,5 +99,9 @@ This document evolves at phase transitions and milestone boundaries.
 3. Audit Out of Scope — reasons still valid (esp. Part B promotion)?
 4. Update Context with current state
 
+## Current State
+
+v1.0 (Part A core platform) shipped 2026-12-06 as an override closeout: all functional requirements are satisfied, NFR-07 is met, NFR-01..05 were measured and not met on the local stack, NFR-06 and the NFR-08 RTO are unmeasured. See `.planning/MILESTONES.md` (Known Gaps) and `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
+
 ---
-*Last updated: 2026-09-09 after initialization*
+*Last updated: 2026-12-06 after v1.0 milestone*

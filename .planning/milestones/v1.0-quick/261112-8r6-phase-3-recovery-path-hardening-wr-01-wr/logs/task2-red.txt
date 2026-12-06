@@ -1,0 +1,24 @@
+E       AttributeError: module 'services.visit.downstream' has no attribute 'LostTriggerBackoff'
+tests/visit/test_visit_reconciler.py:877: AttributeError
+tests/visit/test_visit_reconciler.py:924: AssertionError
+tests/visit/test_visit_reconciler.py:924: AssertionError
+E       AttributeError: module 'services.visit.downstream' has no attribute 'LostTriggerBackoff'
+tests/visit/test_visit_reconciler.py:944: AttributeError
+E       TypeError: VisitActivities.__init__() got an unexpected keyword argument 'lost_trigger_max_age_hours'
+tests/visit/test_visit_reconciler.py:984: TypeError
+                raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}') from exc
+            except AttributeError:
+                    return super().__getattribute__(item)  # Raises AttributeError if appropriate
+>                   raise AttributeError(f'{type(self).__name__!r} object has no attribute {item!r}')
+E                   AttributeError: 'VisitSettings' object has no attribute 'lost_trigger_restart_enabled'
+.venv/lib/python3.12/site-packages/pydantic/main.py:1042: AttributeError
+E       AttributeError: module 'services.visit.downstream' has no attribute 'LostTriggerBackoff'
+tests/visit/test_visit_reconciler.py:1029: AttributeError
+FAILED tests/visit/test_visit_reconciler.py::test_a_lost_trigger_older_than_the_ceiling_is_reported_and_never_restarted
+FAILED tests/visit/test_visit_reconciler.py::test_a_persistently_failing_visit_does_not_starve_a_newer_one_through_reconcile[rpc]
+FAILED tests/visit/test_visit_reconciler.py::test_a_persistently_failing_visit_does_not_starve_a_newer_one_through_reconcile[value]
+FAILED tests/visit/test_visit_reconciler.py::test_three_consecutive_rpc_errors_stop_the_pass_and_back_off_only_attempted_visits
+FAILED tests/visit/test_visit_reconciler.py::test_the_kill_switch_and_the_settings_reach_the_lost_trigger_pass
+FAILED tests/visit/test_visit_reconciler.py::test_the_lost_trigger_settings_default_and_validate
+FAILED tests/visit/test_visit_reconciler.py::test_the_lost_trigger_backoff_doubles_caps_forgets_and_is_bounded
+7 failed, 1 passed, 20 deselected, 1 warning in 11.61s

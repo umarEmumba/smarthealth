@@ -1,0 +1,673 @@
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 11%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 23%]
+.......................................F................................ [ 26%]
+...............................F........................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 57%]
+.................................................................F...... [ 61%]
+........................................................................ [ 65%]
+...............................[2m2026-11-11T14:40:58.009479Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+....[2m2026-11-11T14:41:08.537171Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:41:10.992507Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-11T14:41:23.603890Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+............................... [ 69%]
+.............................[2m2026-11-11T14:42:04.538280Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+....................[2m2026-11-11T14:43:39.180992Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+...[2m2026-11-11T14:43:47.429345Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:43:49.830399Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:43:52.418121Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:43:54.997073Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:43:58.131723Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:01.064284Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:03.823069Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:06.275934Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:09.117052Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-11T14:44:19.600338Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:25.029034Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:28.069527Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T14:44:33.744676Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:44:36.247716Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.. [ 73%]
+.[2m2026-11-11T14:44:44.050045Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+......................................................[2m2026-11-11T14:45:41.384004Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:45:45.014328Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+................ [ 77%]
+.....................................FF................................. [ 80%]
+..................................................E..................... [ 84%]
+........................................................................ [ 88%]
+.....................[2m2026-11-11T14:51:01.429805Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T14:51:06.874343Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T14:51:12.065836Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:14.549110Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:16.997878Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:19.839875Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:22.315266Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:24.813596Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:27.627928Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:30.116732Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:32.581657Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:35.010777Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T14:51:40.042124Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:42.532047Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T14:51:45.055374Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.................................. [ 92%]
+......................................sss..s..............s..........s.. [ 96%]
+.....ss....s............s.......s..................................      [100%]
+==================================== ERRORS ====================================
+_________ ERROR at setup of test_clinic_scope_for_front_desk_and_admin _________
+
+self = <Coroutine test_clinic_scope_for_front_desk_and_admin>
+
+    def setup(self) -> None:
+        runner_fixture_id = f"_{self._loop_scope}_scoped_runner"
+        if runner_fixture_id not in self.fixturenames:
+            self.fixturenames.append(runner_fixture_id)
+        # When loop factories are configured, resolve the loop factory
+        # fixture early so that a factory variant change cascades cache
+        # invalidation before any async fixture checks its cache.
+        hook_caller = self.config.hook.pytest_asyncio_loop_factories
+        if hook_caller.get_hookimpls():
+            _ = self._request.getfixturevalue(_asyncio_loop_factory.__name__)
+>       return super().setup()
+               ^^^^^^^^^^^^^^^
+
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:558: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:944: in pytest_fixture_setup
+    hook_result = yield
+                  ^^^^^
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:407: in _asyncgen_fixture_wrapper
+    result = runner.run(setup(), context=context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:403: in setup
+    res = await gen_obj.__anext__()
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/visit/conftest.py:430: in other_world
+    async for vw in _visit_world(client, mesh):
+tests/visit/conftest.py:248: in _visit_world
+    world = await seed_bookable_world(client, mesh)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/scheduling/seed.py:105: in seed_bookable_world
+    admin = await bootstrap_admin_and_login(client)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/conftest.py:352: in bootstrap_admin_and_login
+    await insert_admin_user(email, password)
+tests/conftest.py:339: in insert_admin_user
+    existing = await session.execute(select(User).where(User.email == email))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:448: in execute
+    result = await greenlet_spawn(
+.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:201: in greenlet_spawn
+    result = context.throw(*sys.exc_info())
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2373: in execute
+    return self._execute_internal(
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2261: in _execute_internal
+    conn = self._connection_for_bind(bind)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2113: in _connection_for_bind
+    return trans._connection_for_bind(engine, execution_options)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1191: in _connection_for_bind
+    conn = bind.connect()
+           ^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3295: in connect
+    return self._connection_cls(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:144: in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:3319: in raw_connection
+    return self.pool.connect()
+           ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:448: in connect
+    return _ConnectionFairy._checkout(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:1272: in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:712: in checkout
+    rec = pool._do_get()
+          ^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/impl.py:178: in _do_get
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/impl.py:176: in _do_get
+    return self._create_connection()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:389: in _create_connection
+    return _ConnectionRecord(self)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:674: in __init__
+    self.__connect()
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:900: in __connect
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv/lib/python3.12/site-packages/sqlalchemy/pool/base.py:896: in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/create.py:667: in connect
+    return dialect.connect(*cargs_tup, **cparams)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:630: in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:955: in connect
+    await_only(creator_fn(*arg, **kw)),
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/asyncpg/connection.py:2443: in connect
+    return await connect_utils._connect(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1218: in _connect
+    conn = await _connect_addr(
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1054: in _connect_addr
+    return await __connect_addr(params, True, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+params = ConnectionParameters(user='identity_svc', password='changeme-identity-local-dev-only', database='identity_db', ssl=<ss...postgres'>, server_settings=None, target_session_attrs=<SessionAttribute.any: 'any'>, krbsrvname=None, gsslib='gssapi')
+retry = True, addr = ('localhost', 5433)
+loop = <_UnixSelectorEventLoop running=False closed=False debug=False>
+config = ConnectionConfiguration(command_timeout=None, statement_cache_size=100, max_cached_statement_lifetime=300, max_cacheable_statement_size=15360)
+connection_class = <class 'asyncpg.connection.Connection'>
+record_class = <class 'asyncpg.protocol.record.Record'>
+params_input = ConnectionParameters(user='identity_svc', password='changeme-identity-local-dev-only', database='identity_db', ssl=<ss...postgres'>, server_settings=None, target_session_attrs=<SessionAttribute.any: 'any'>, krbsrvname=None, gsslib='gssapi')
+
+    async def __connect_addr(
+        params,
+        retry,
+        addr,
+        loop,
+        config,
+        connection_class,
+        record_class,
+        params_input,
+    ):
+        connected = _create_future(loop)
+    
+        proto_factory = lambda: protocol.Protocol(
+            addr, connected, params, record_class, loop)
+    
+        if isinstance(addr, str):
+            # UNIX socket
+            connector = loop.create_unix_connection(proto_factory, addr)
+    
+        elif params.ssl and params.ssl_negotiation is SSLNegotiation.direct:
+            # if ssl and ssl_negotiation is `direct`, skip STARTTLS and perform
+            # direct SSL connection
+            connector = loop.create_connection(
+                proto_factory, *addr, ssl=params.ssl
+            )
+    
+        elif params.ssl:
+            connector = _create_ssl_connection(
+                proto_factory, *addr, loop=loop, ssl_context=params.ssl,
+                ssl_is_advisory=params.sslmode == SSLMode.prefer)
+        else:
+            connector = loop.create_connection(proto_factory, *addr)
+    
+        tr, pr = await connector
+    
+        try:
+>           await connected
+E           asyncpg.exceptions.TooManyConnectionsError: remaining connection slots are reserved for non-replication superuser connections
+
+.venv/lib/python3.12/site-packages/asyncpg/connect_utils.py:1102: TooManyConnectionsError
+---------------------------- Captured stdout setup -----------------------------
+{"user_id": "e6ba033d-dd09-4c12-96f6-ba623f5bca28", "role": "admin", "access_jti": "805c45ab-8e0b-49fb-8650-ab09b6c39ce0", "refresh_jti": "9bdaccee-9867-420e-9034-9e8e561b2827", "event": "auth.login.success", "trace_id": "15b83b020ca6278f6e7693dbeecded92", "span_id": "e14fbd20221f7618", "level": "info", "timestamp": "2026-11-11T14:50:00.368397Z"}
+{"clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "event": "clinic.create.success", "trace_id": "bef7589759582424961b2ffba9481454", "span_id": "e074814804df0e92", "level": "info", "timestamp": "2026-11-11T14:50:00.419166Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "event": "department.create.success", "trace_id": "b614927bed5ff6581c294b7ea7096c8a", "span_id": "9040cb03457bb442", "level": "info", "timestamp": "2026-11-11T14:50:00.436139Z"}
+{"clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "f6e139d5d71ac019cdd1e390a0f6f7b6", "span_id": "513f155fd4ef03f9", "level": "info", "timestamp": "2026-11-11T14:50:00.449263Z"}
+{"user_id": "50075910-fefe-4fc0-b59a-392cf651438d", "role": "provider", "created_by": "e6ba033d-dd09-4c12-96f6-ba623f5bca28", "event": "auth.create_staff_user.success", "trace_id": "f6e139d5d71ac019cdd1e390a0f6f7b6", "span_id": "ba69c0f5f5d35866", "level": "info", "timestamp": "2026-11-11T14:50:00.664805Z"}
+{"user_id": "50075910-fefe-4fc0-b59a-392cf651438d", "role": "provider", "access_jti": "da31e2de-eca3-49e6-8635-b98b81d8876d", "refresh_jti": "6d43597f-0daf-4243-b342-4ae55da08910", "event": "auth.login.success", "trace_id": "ea9b39dfbf6133d4f065170440eba6e3", "span_id": "b5823413438aa5c6", "level": "info", "timestamp": "2026-11-11T14:50:00.883165Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "a90dabfee5d6daa7eb5a672f7a723a91", "span_id": "c46f149b7816ee82", "level": "info", "timestamp": "2026-11-11T14:50:00.898193Z"}
+{"user_id": "50075910-fefe-4fc0-b59a-392cf651438d", "outcome": "found", "event": "internal.user_lookup", "trace_id": "a90dabfee5d6daa7eb5a672f7a723a91", "span_id": "ed575c0d8bb0834b", "level": "info", "timestamp": "2026-11-11T14:50:00.904413Z"}
+{"provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "event": "provider.create.success", "trace_id": "a90dabfee5d6daa7eb5a672f7a723a91", "span_id": "3c4fc04265ae8ff7", "level": "info", "timestamp": "2026-11-11T14:50:00.938696Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "dbc6179d4293de4abf0c571f4f021d8c", "span_id": "d1dd407429d4d535", "level": "info", "timestamp": "2026-11-11T14:50:00.951337Z"}
+{"availability_template_id": "c6f0fd02-e034-4d41-8104-a45781d75c5d", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "dbc6179d4293de4abf0c571f4f021d8c", "span_id": "6cc1264ce9fabbbd", "level": "info", "timestamp": "2026-11-11T14:50:00.956997Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "933760718f6d11dc88d22ebd1beceb3a", "span_id": "1bd7542c65c4db8e", "level": "info", "timestamp": "2026-11-11T14:50:00.969718Z"}
+{"availability_template_id": "eaac77c7-71e3-496a-a9b8-125133718835", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "933760718f6d11dc88d22ebd1beceb3a", "span_id": "5633c7b25aac00b0", "level": "info", "timestamp": "2026-11-11T14:50:00.973726Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "2da7b5bc070b4834a051db8336d776ef", "span_id": "b3e4f1de39ca278d", "level": "info", "timestamp": "2026-11-11T14:50:00.985523Z"}
+{"availability_template_id": "9423bb79-18a4-458c-9d94-b7f381da3731", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "2da7b5bc070b4834a051db8336d776ef", "span_id": "daee375bdbe4adb6", "level": "info", "timestamp": "2026-11-11T14:50:00.989205Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "08107527964b5d2035263b55939508bd", "span_id": "40219fb5b7495be4", "level": "info", "timestamp": "2026-11-11T14:50:01.000911Z"}
+{"availability_template_id": "22361b14-8e7c-47dd-87f0-9e5ae83f1042", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "08107527964b5d2035263b55939508bd", "span_id": "dfabd852a814dc27", "level": "info", "timestamp": "2026-11-11T14:50:01.004597Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "8ffea62ce68c54460c02ddd30565277a", "span_id": "e6d696c83aa3a88c", "level": "info", "timestamp": "2026-11-11T14:50:01.016574Z"}
+{"availability_template_id": "41db64b2-2bac-4759-83b6-1db9d0189641", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "8ffea62ce68c54460c02ddd30565277a", "span_id": "c9046b1cfc5a5d29", "level": "info", "timestamp": "2026-11-11T14:50:01.020629Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "f6dcb710332317645b4584bc02cd7794", "span_id": "71023dfaf623219c", "level": "info", "timestamp": "2026-11-11T14:50:01.032520Z"}
+{"availability_template_id": "ee965a66-8d34-4915-a74c-8f27de00a657", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "f6dcb710332317645b4584bc02cd7794", "span_id": "ccc2e8fc3801afc1", "level": "info", "timestamp": "2026-11-11T14:50:01.036237Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "c9132f6e3010c5a2b0a7859f49abd34b", "span_id": "10088b1576d3e406", "level": "info", "timestamp": "2026-11-11T14:50:01.048517Z"}
+{"availability_template_id": "7f40b1d8-cdec-4629-81a1-4c7bde8c5f31", "provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "event": "availability.create.success", "trace_id": "c9132f6e3010c5a2b0a7859f49abd34b", "span_id": "c94210a900084471", "level": "info", "timestamp": "2026-11-11T14:50:01.052217Z"}
+{"clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "6e1e5e0bf9c480631689adadb4074454", "span_id": "17d555801402e5ae", "level": "info", "timestamp": "2026-11-11T14:50:01.062062Z"}
+{"user_id": "939b48f9-020c-4f46-8313-b101fc83a009", "role": "front_desk", "created_by": "e6ba033d-dd09-4c12-96f6-ba623f5bca28", "event": "auth.create_staff_user.success", "trace_id": "6e1e5e0bf9c480631689adadb4074454", "span_id": "10b2eca652aee567", "level": "info", "timestamp": "2026-11-11T14:50:01.267007Z"}
+{"user_id": "939b48f9-020c-4f46-8313-b101fc83a009", "role": "front_desk", "access_jti": "75c019c3-0cd7-473e-ae37-337c469a89c9", "refresh_jti": "e5d54175-f75d-43d3-a6f7-624fa637ba77", "event": "auth.login.success", "trace_id": "aee1558f874c2966c9901e381782e9f5", "span_id": "cd57f646fe25f02f", "level": "info", "timestamp": "2026-11-11T14:50:01.483807Z"}
+{"clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "b9d9d7c46fb4032cbb4ce6732535a33f", "span_id": "2827bf6916534e03", "level": "info", "timestamp": "2026-11-11T14:50:01.492557Z"}
+{"user_id": "74facfd5-57f7-45ac-b236-0af3aeaa2085", "role": "patient", "event": "auth.register.success", "trace_id": "b9d9d7c46fb4032cbb4ce6732535a33f", "span_id": "13caa173c755a3c4", "level": "info", "timestamp": "2026-11-11T14:50:01.698495Z"}
+{"user_id": "74facfd5-57f7-45ac-b236-0af3aeaa2085", "role": "patient", "access_jti": "895ed867-edda-440b-92e1-048df8a3e3bf", "refresh_jti": "1fd4e67f-8e32-4764-9bfb-becdb264b6e1", "event": "auth.login.success", "trace_id": "2b86abb24f71070d31f3b9c95acac2c5", "span_id": "727944be15e027f7", "level": "info", "timestamp": "2026-11-11T14:50:01.901769Z"}
+{"clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "698eb2225f6b70259a24282ec4369d61", "span_id": "47c8f84fbc1a5438", "level": "info", "timestamp": "2026-11-11T14:50:01.923731Z"}
+{"user_id": "74facfd5-57f7-45ac-b236-0af3aeaa2085", "outcome": "found", "event": "internal.user_lookup", "trace_id": "698eb2225f6b70259a24282ec4369d61", "span_id": "b0e8c15066735a34", "level": "info", "timestamp": "2026-11-11T14:50:01.929801Z"}
+{"patient_id": "30eb1153-569d-466f-97d6-646084649ab4", "clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "event": "patient.create.success", "trace_id": "698eb2225f6b70259a24282ec4369d61", "span_id": "0e36a79ef9817f30", "level": "info", "timestamp": "2026-11-11T14:50:01.960438Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "53a488483ff70fda", "level": "info", "timestamp": "2026-11-11T14:50:01.966460Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:01.966668Z"}
+{"provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "outcome": "found", "event": "internal.provider_lookup", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "9b8276d1e5213674", "level": "info", "timestamp": "2026-11-11T14:50:01.971996Z"}
+{"method": "GET", "path": "/internal/providers/2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:01.972727Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "b093c03b9de174fb", "level": "info", "timestamp": "2026-11-11T14:50:01.973738Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:01.973910Z"}
+{"department_id": "8cfe44a3-1887-4028-9461-8a26433b1f77", "outcome": "found", "event": "internal.department_lookup", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "d1184c96e6620621", "level": "info", "timestamp": "2026-11-11T14:50:01.979119Z"}
+{"method": "GET", "path": "/internal/departments/8cfe44a3-1887-4028-9461-8a26433b1f77", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:01.979790Z"}
+{"clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "14430bf6847477c2", "level": "info", "timestamp": "2026-11-11T14:50:01.985823Z"}
+{"method": "GET", "path": "/internal/clinics/4ee67f49-ba11-4f54-93a2-7ad82f61679e", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:01.986443Z"}
+{"provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "f6600fde7f05616b", "level": "info", "timestamp": "2026-11-11T14:50:01.993591Z"}
+{"method": "GET", "path": "/internal/providers/2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8/availability", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:01.994396Z"}
+{"provider_id": "2e2b51f7-85ac-445e-8bc3-f04f49c2dcc8", "clinic_id": "4ee67f49-ba11-4f54-93a2-7ad82f61679e", "created": 18, "considered": 18, "event": "slots.generate.success", "trace_id": "344eafbfee283dbbba0abe7e0069bdcc", "span_id": "705ea1738d2a4354", "level": "info", "timestamp": "2026-11-11T14:50:02.025602Z"}
+=================================== FAILURES ===================================
+____________ test_downgrade_drops_the_index_and_upgrade_restores_it ____________
+
+    async def test_downgrade_drops_the_index_and_upgrade_restores_it() -> None:
+        engine = create_async_engine(identity_settings.database_url)
+        factory = async_sessionmaker(bind=engine, expire_on_commit=False)
+        try:
+            assert _alembic("upgrade", "head").returncode == 0
+            assert await _index_exists(factory)
+    
+            down = _alembic("downgrade", "identity_0001")
+            assert down.returncode == 0, _output(down)
+            assert not await _index_exists(factory)
+        finally:
+            restored = _alembic("upgrade", "head")
+            await engine.dispose()
+            assert restored.returncode == 0, _output(restored)
+        check = _alembic("check")
+>       assert check.returncode == 0, _output(check)
+E       AssertionError: 
+E         
+E       assert -5 == 0
+E        +  where -5 = CompletedProcess(args=['/Users/emumba/smart Health/.venv/bin/python', '-m', 'alembic', '-c', 'services/identity/migrations/alembic.ini', 'check'], returncode=-5, stdout='', stderr='').returncode
+
+tests/identity/test_email_migration.py:151: AssertionError
+----------------------------- Captured stderr call -----------------------------
+I1111 19:31:30.661312 4243754 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+I1111 19:31:31.014237 4243784 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+I1111 19:31:31.364028 4243802 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+I1111 19:31:31.767271 4243835 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+_____________ test_identity_refuses_to_build_without_a_signing_key _____________
+
+    def test_identity_refuses_to_build_without_a_signing_key() -> None:
+        env = dict(os.environ, JWT_PRIVATE_KEY_PATH="/nonexistent/key.pem")
+        result = subprocess.run(
+            [sys.executable, "-c", "import services.identity.app"],
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode != 0
+>       assert "SigningKeyUnavailable" in result.stderr
+E       AssertionError: assert 'SigningKeyUnavailable' in ''
+E        +  where '' = CompletedProcess(args=['/Users/emumba/smart Health/.venv/bin/python', '-c', 'import services.identity.app'], returncode=-5, stdout='', stderr='').stderr
+
+tests/identity/test_signing_key.py:135: AssertionError
+----------------------------- Captured stderr call -----------------------------
+I1111 19:31:57.838620 4246272 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+________________ test_admin_registers_provider_through_gateway _________________
+
+client = <httpx.AsyncClient object at 0x11a227710>
+
+    async def test_admin_registers_provider_through_gateway(client: AsyncClient) -> None:
+        admin = await bootstrap_admin_and_login(client)
+        _clinic_id, department_id = await _clinic_and_department(client, admin)
+    
+        created = await client.post(
+            "/api/providers",
+            json={
+                "department_id": department_id,
+                "full_name": "Dr. Tracer Provider",
+                "specialties": ["Tracer Cardiology", "Tracer Internal Medicine"],
+            },
+            headers=_auth(admin),
+        )
+        assert created.status_code == 201, created.text
+        provider = created.json()
+        assert provider["department_id"] == department_id
+        assert {s["name"] for s in provider["specialties"]} == {
+            "Tracer Cardiology",
+            "Tracer Internal Medicine",
+        }
+    
+        fetched = await client.get(f"/api/providers/{provider['id']}", headers=_auth(admin))
+        assert fetched.status_code == 200, fetched.text
+>       assert fetched.json() == provider
+E       AssertionError: assert {'id': '4a534...ology'}], ...} == {'id': '4a534...icine'}], ...}
+E         
+E         Omitting 6 identical items, use -vv to show
+E         Differing items:
+E         {'specialties': [{'id': 'afb3cfe9-ab9f-482c-9e2a-896760784896', 'name': 'Tracer Internal Medicine'}, {'id': 'fd2ef6d1-4e46-4ebd-99c2-f74835da366d', 'name': 'Tracer Cardiology'}]} != {'specialties': [{'id': 'fd2ef6d1-4e46-4ebd-99c2-f74835da366d', 'name': 'Tracer Cardiology'}, {'id': 'afb3cfe9-ab9f-482c-9e2a-896760784896', 'name': 'Tracer Internal Medicine'}]}
+E         Use -v to get more diff
+
+tests/provider/test_provider_tracer.py:87: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"user_id": "bca9ce36-66c9-499f-978d-59fbaecc4567", "role": "admin", "access_jti": "37ef0a4b-9817-4ade-8626-e06fca50aa25", "refresh_jti": "95542855-d20e-44a4-add4-1995f4fea829", "event": "auth.login.success", "trace_id": "bf0aac46c14f5ad138cad6b6a7454804", "span_id": "af254d8366db543a", "level": "info", "timestamp": "2026-11-11T14:38:48.010237Z"}
+{"clinic_id": "8d04755a-4296-4c41-8b57-411158206aca", "event": "clinic.create.success", "trace_id": "8ed24177c9a9b5bc6780c70a86ee0a56", "span_id": "4fd47fa971190f15", "level": "info", "timestamp": "2026-11-11T14:38:48.039003Z"}
+{"department_id": "86a1ae92-d3a4-4002-a24c-e4dfb7b3475a", "clinic_id": "8d04755a-4296-4c41-8b57-411158206aca", "event": "department.create.success", "trace_id": "1f9fd872dfafca03957a03a65a8deedf", "span_id": "96b75e4d49bcb1b4", "level": "info", "timestamp": "2026-11-11T14:38:48.049692Z"}
+{"department_id": "86a1ae92-d3a4-4002-a24c-e4dfb7b3475a", "outcome": "found", "event": "internal.department_lookup", "trace_id": "5c91c486cbb0b3c84760c9695aef9648", "span_id": "16c50fadf51e4e18", "level": "info", "timestamp": "2026-11-11T14:38:48.059603Z"}
+{"provider_id": "4a53481a-a9b9-4a66-ac55-ac802e334940", "department_id": "86a1ae92-d3a4-4002-a24c-e4dfb7b3475a", "event": "provider.create.success", "trace_id": "5c91c486cbb0b3c84760c9695aef9648", "span_id": "b6864cfa8ed24423", "level": "info", "timestamp": "2026-11-11T14:38:48.089915Z"}
+_________ test_apply_writes_one_event_for_an_unstarted_completed_visit _________
+
+visit_world = VisitWorld(world=World(clinic_id=UUID('71ae2812-b0ee-498f-9086-c102ac5e1914'), department_id=UUID('62f33d69-46b5-4860-...syncEngine object at 0x122d42cd0>, provider_ids=[UUID('c300f1b3-8b8a-4008-9055-22089e4d4f55')], _slot_counter=count(0))
+
+    async def test_apply_writes_one_event_for_an_unstarted_completed_visit(
+        visit_world: VisitWorld,
+    ) -> None:
+        visit_id = await _insert_visit(visit_world, status="completed")
+        assert await outbox_rows(visit_id) == []
+    
+        code, out, err, counts = await _run_script(visit_world.clinic_id, "--apply")
+    
+>       assert code == 0, err
+E       AssertionError: 
+E       assert -5 == 0
+
+tests/visit/test_backfill.py:105: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"user_id": "0ac75c9f-735b-41f7-acbd-515194a9a5ea", "role": "admin", "access_jti": "b5731e15-90f5-4e7d-b6c9-8df2d57c8a27", "refresh_jti": "1ddad9d5-25a8-4226-aeb2-aa171053683d", "event": "auth.login.success", "trace_id": "2615e4e939dab329a4b725d7374384cc", "span_id": "f63fd333f4e01633", "level": "info", "timestamp": "2026-11-11T14:46:33.489314Z"}
+{"clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "event": "clinic.create.success", "trace_id": "aa170690b1c46a509916f9667fdd59d5", "span_id": "b984bbe860ea5026", "level": "info", "timestamp": "2026-11-11T14:46:33.526546Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "event": "department.create.success", "trace_id": "3d20f233fe297caf2f2c11a0fa584869", "span_id": "f31c08745a8af590", "level": "info", "timestamp": "2026-11-11T14:46:33.538327Z"}
+{"clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "b599016b905b901168534c7700dfb0c1", "span_id": "f57d2d5c45bae0ff", "level": "info", "timestamp": "2026-11-11T14:46:33.548425Z"}
+{"user_id": "d87502b7-7f73-41d1-b9f8-54c408e4e6b5", "role": "provider", "created_by": "0ac75c9f-735b-41f7-acbd-515194a9a5ea", "event": "auth.create_staff_user.success", "trace_id": "b599016b905b901168534c7700dfb0c1", "span_id": "d43d0daba906a7ed", "level": "info", "timestamp": "2026-11-11T14:46:33.754282Z"}
+{"user_id": "d87502b7-7f73-41d1-b9f8-54c408e4e6b5", "role": "provider", "access_jti": "e40c8915-71a7-4817-9f23-a3e4909f21f3", "refresh_jti": "63fedf63-8ba0-4892-b61d-9d1daf68d0e6", "event": "auth.login.success", "trace_id": "a1e9b984639a7c6f7b6cf2344c5bfeea", "span_id": "ca343ebfed90f551", "level": "info", "timestamp": "2026-11-11T14:46:33.952520Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "532d8fbbf68a5e0bb15a69cc0bf24227", "span_id": "6068e39bde621cf4", "level": "info", "timestamp": "2026-11-11T14:46:33.967989Z"}
+{"user_id": "d87502b7-7f73-41d1-b9f8-54c408e4e6b5", "outcome": "found", "event": "internal.user_lookup", "trace_id": "532d8fbbf68a5e0bb15a69cc0bf24227", "span_id": "872feac65fac3dad", "level": "info", "timestamp": "2026-11-11T14:46:33.974336Z"}
+{"provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "event": "provider.create.success", "trace_id": "532d8fbbf68a5e0bb15a69cc0bf24227", "span_id": "2fb6ff4091694c30", "level": "info", "timestamp": "2026-11-11T14:46:34.626703Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "87bcd1b9482e4a95e4df985c32b491d5", "span_id": "91510591babcd832", "level": "info", "timestamp": "2026-11-11T14:46:34.641305Z"}
+{"availability_template_id": "bd6222e3-a877-40ae-9c68-d307c3a2313e", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "87bcd1b9482e4a95e4df985c32b491d5", "span_id": "c839a1709bc15a04", "level": "info", "timestamp": "2026-11-11T14:46:34.647563Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "ee6cb1dd0c285fa60dcfb12871fd518c", "span_id": "621cb7c719e09f90", "level": "info", "timestamp": "2026-11-11T14:46:34.660215Z"}
+{"availability_template_id": "848320c7-d1c2-4c95-a5dd-f68c8e02e3c5", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "ee6cb1dd0c285fa60dcfb12871fd518c", "span_id": "3e592f56bcef2f3c", "level": "info", "timestamp": "2026-11-11T14:46:34.663889Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "e2ddee56767d0d98f96b9c45f698744e", "span_id": "a366dd05743fb37b", "level": "info", "timestamp": "2026-11-11T14:46:34.676641Z"}
+{"availability_template_id": "c1158a34-6265-429e-a101-7c578bf52c86", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "e2ddee56767d0d98f96b9c45f698744e", "span_id": "f0b07c38b997985d", "level": "info", "timestamp": "2026-11-11T14:46:34.680899Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "73a93f1d0108830492384878ca2b5f70", "span_id": "84ed544ec8603ad9", "level": "info", "timestamp": "2026-11-11T14:46:34.692799Z"}
+{"availability_template_id": "6a521090-5ca0-421c-9912-eb77ef688a4f", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "73a93f1d0108830492384878ca2b5f70", "span_id": "2563e57fe5eaaa76", "level": "info", "timestamp": "2026-11-11T14:46:34.696842Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "1b9406ce9bde699bf34f7008535ad5ad", "span_id": "015f16f527d881e8", "level": "info", "timestamp": "2026-11-11T14:46:34.709649Z"}
+{"availability_template_id": "42254edd-6a39-485c-9b47-7c6ac5b9012b", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "1b9406ce9bde699bf34f7008535ad5ad", "span_id": "92f0d836de19b47d", "level": "info", "timestamp": "2026-11-11T14:46:34.713981Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "7eea7b5b161fd638fc58195f2e3aca59", "span_id": "9a52d69c3804e4e4", "level": "info", "timestamp": "2026-11-11T14:46:34.727259Z"}
+{"availability_template_id": "4e637007-3ae9-4f57-97f0-93183b2f50b6", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "7eea7b5b161fd638fc58195f2e3aca59", "span_id": "55308c53a3eb706b", "level": "info", "timestamp": "2026-11-11T14:46:34.731443Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "9d5fbee810ae3007bd37d9fdb830634c", "span_id": "e4f86aee8acb960f", "level": "info", "timestamp": "2026-11-11T14:46:34.743428Z"}
+{"availability_template_id": "aeb15e0c-5eac-4834-bca9-4ade13b8bd7e", "provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "event": "availability.create.success", "trace_id": "9d5fbee810ae3007bd37d9fdb830634c", "span_id": "c4a037ed7390c7c2", "level": "info", "timestamp": "2026-11-11T14:46:34.747320Z"}
+{"clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "8847c8f1852525101e8d1fd95dab670c", "span_id": "2f91aaf73b7306ab", "level": "info", "timestamp": "2026-11-11T14:46:34.757977Z"}
+{"user_id": "3373834b-723f-46bd-9703-c828fb7f6fbc", "role": "front_desk", "created_by": "0ac75c9f-735b-41f7-acbd-515194a9a5ea", "event": "auth.create_staff_user.success", "trace_id": "8847c8f1852525101e8d1fd95dab670c", "span_id": "0ff3397752c0d974", "level": "info", "timestamp": "2026-11-11T14:46:34.968362Z"}
+{"user_id": "3373834b-723f-46bd-9703-c828fb7f6fbc", "role": "front_desk", "access_jti": "4c52a6de-5796-4c90-8b1c-a3f667fa8cc6", "refresh_jti": "5efb37e2-db95-4afa-8f36-b8345e75b635", "event": "auth.login.success", "trace_id": "3c621d58a44c1de0f5619bc20e835eee", "span_id": "0c18040dae191bec", "level": "info", "timestamp": "2026-11-11T14:46:35.176738Z"}
+{"clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "e11213ed70ae0ee49f5c3009b07932b8", "span_id": "33dcf586392753bb", "level": "info", "timestamp": "2026-11-11T14:46:35.203162Z"}
+{"user_id": "88056ed6-d6c6-4064-8500-b3d92bdc3871", "role": "patient", "event": "auth.register.success", "trace_id": "e11213ed70ae0ee49f5c3009b07932b8", "span_id": "cc743d4def5ae845", "level": "info", "timestamp": "2026-11-11T14:46:35.427609Z"}
+{"user_id": "88056ed6-d6c6-4064-8500-b3d92bdc3871", "role": "patient", "access_jti": "3ef21dd3-3c91-4fdc-8fb1-46ea87cf5a4c", "refresh_jti": "efa2d97c-f93f-4bc7-82e4-e6be1cc3cc64", "event": "auth.login.success", "trace_id": "1101b1ad6d4c8cf09cc52604326e247a", "span_id": "f845e5968a3fa506", "level": "info", "timestamp": "2026-11-11T14:46:35.631163Z"}
+{"clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "06f1e9d37d1955380e863bbe27447d87", "span_id": "2c17dc373561f4b4", "level": "info", "timestamp": "2026-11-11T14:46:35.642369Z"}
+{"user_id": "88056ed6-d6c6-4064-8500-b3d92bdc3871", "outcome": "found", "event": "internal.user_lookup", "trace_id": "06f1e9d37d1955380e863bbe27447d87", "span_id": "80b7ca0f58c0d8b6", "level": "info", "timestamp": "2026-11-11T14:46:35.648462Z"}
+{"patient_id": "60be1208-7c38-4752-8179-1dfb55e172ab", "clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "event": "patient.create.success", "trace_id": "06f1e9d37d1955380e863bbe27447d87", "span_id": "ba0bc899f7e0db03", "level": "info", "timestamp": "2026-11-11T14:46:35.676377Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "f20ce2dc0a2c875c", "level": "info", "timestamp": "2026-11-11T14:46:35.683037Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.683236Z"}
+{"provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "outcome": "found", "event": "internal.provider_lookup", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "1ce1825cf4013bb4", "level": "info", "timestamp": "2026-11-11T14:46:35.688701Z"}
+{"method": "GET", "path": "/internal/providers/c300f1b3-8b8a-4008-9055-22089e4d4f55", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.689435Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "aa6a01589243ae81", "level": "info", "timestamp": "2026-11-11T14:46:35.690421Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.690590Z"}
+{"department_id": "62f33d69-46b5-4860-8ae3-1f06c58d9630", "outcome": "found", "event": "internal.department_lookup", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "de9257ff166de9d4", "level": "info", "timestamp": "2026-11-11T14:46:35.695369Z"}
+{"method": "GET", "path": "/internal/departments/62f33d69-46b5-4860-8ae3-1f06c58d9630", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.696128Z"}
+{"clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "15c2d2bd9b8dd35b", "level": "info", "timestamp": "2026-11-11T14:46:35.700899Z"}
+{"method": "GET", "path": "/internal/clinics/71ae2812-b0ee-498f-9086-c102ac5e1914", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.701525Z"}
+{"provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "9d81bd893b6d591c", "level": "info", "timestamp": "2026-11-11T14:46:35.708728Z"}
+{"method": "GET", "path": "/internal/providers/c300f1b3-8b8a-4008-9055-22089e4d4f55/availability", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.709497Z"}
+{"provider_id": "c300f1b3-8b8a-4008-9055-22089e4d4f55", "clinic_id": "71ae2812-b0ee-498f-9086-c102ac5e1914", "created": 18, "considered": 18, "event": "slots.generate.success", "trace_id": "ace1470017f4a439c74ea924d3d25954", "span_id": "d836a1cdfdec97ba", "level": "info", "timestamp": "2026-11-11T14:46:35.741838Z"}
+----------------------------- Captured stderr call -----------------------------
+I1111 19:46:35.793129 4315961 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+_____________________ test_second_apply_writes_nothing_new _____________________
+
+visit_world = VisitWorld(world=World(clinic_id=UUID('f2ec9071-f8b7-4f90-8216-15b6b158ca82'), department_id=UUID('6566c655-71c5-44c0-...syncEngine object at 0x12289e490>, provider_ids=[UUID('522ad47b-319d-47cb-978a-dce8dac29151')], _slot_counter=count(0))
+
+    async def test_second_apply_writes_nothing_new(visit_world: VisitWorld) -> None:
+        visit_id = await _insert_visit(visit_world, status="completed")
+    
+        first = await _run_script(visit_world.clinic_id, "--apply")
+        second = await _run_script(visit_world.clinic_id, "--apply")
+    
+>       assert first[0] == second[0] == 0, (first[2], second[2])
+E       AssertionError: ('', '/Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client...uthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+E           from ._compat import httpx2
+E         ')
+E       assert -5 == 0
+
+tests/visit/test_backfill.py:121: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"user_id": "5bab9b9f-34dd-4402-819f-891f45bf9f42", "role": "admin", "access_jti": "51ac084a-51ec-4324-8aaf-50c0a959c71b", "refresh_jti": "d0a318d3-d1a9-4d41-94e0-b71150f1e5d9", "event": "auth.login.success", "trace_id": "3ccc4b44376884f51ca78a88c6c7d346", "span_id": "103ff4992f2e372f", "level": "info", "timestamp": "2026-11-11T14:46:36.404715Z"}
+{"clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "event": "clinic.create.success", "trace_id": "669c6c50d2dc9a9bfffd61c5c06a5063", "span_id": "3d017fcca5654b2f", "level": "info", "timestamp": "2026-11-11T14:46:36.447238Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "event": "department.create.success", "trace_id": "c767ba80d734bbd3eec77fdfa29eeacd", "span_id": "6f2b6a49720b4c95", "level": "info", "timestamp": "2026-11-11T14:46:36.460620Z"}
+{"clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "328960ec341cc89b97422220a062480f", "span_id": "b49c6cba897ceab2", "level": "info", "timestamp": "2026-11-11T14:46:36.472825Z"}
+{"user_id": "96694bd3-fa9e-4ce6-ba6c-0e30968343bf", "role": "provider", "created_by": "5bab9b9f-34dd-4402-819f-891f45bf9f42", "event": "auth.create_staff_user.success", "trace_id": "328960ec341cc89b97422220a062480f", "span_id": "1c0c53c6076664a4", "level": "info", "timestamp": "2026-11-11T14:46:36.687075Z"}
+{"user_id": "96694bd3-fa9e-4ce6-ba6c-0e30968343bf", "role": "provider", "access_jti": "d8c83639-f922-44cf-b4ab-3ce5d2961ffa", "refresh_jti": "ac951a41-5a5d-42c4-bf5c-1480cfb03a0f", "event": "auth.login.success", "trace_id": "701d72abb1ae23f84c924cefefa8c90b", "span_id": "415bb8007331c694", "level": "info", "timestamp": "2026-11-11T14:46:36.908653Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "a4ceb8e10039f2f1b20b099bcd4f7fa5", "span_id": "ea1ebc5f31576d9b", "level": "info", "timestamp": "2026-11-11T14:46:36.922269Z"}
+{"user_id": "96694bd3-fa9e-4ce6-ba6c-0e30968343bf", "outcome": "found", "event": "internal.user_lookup", "trace_id": "a4ceb8e10039f2f1b20b099bcd4f7fa5", "span_id": "428cf58fb922da2a", "level": "info", "timestamp": "2026-11-11T14:46:36.929389Z"}
+{"provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "event": "provider.create.success", "trace_id": "a4ceb8e10039f2f1b20b099bcd4f7fa5", "span_id": "d25d90baf92c0acf", "level": "info", "timestamp": "2026-11-11T14:46:37.191492Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "5b80c20d52fbc84800304a5caac41ef9", "span_id": "1347d9ed929c7431", "level": "info", "timestamp": "2026-11-11T14:46:37.283499Z"}
+{"availability_template_id": "cda68716-a294-414c-9190-1a7d71f69a57", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "5b80c20d52fbc84800304a5caac41ef9", "span_id": "bb3a44915e4911ac", "level": "info", "timestamp": "2026-11-11T14:46:37.295275Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "0bbf2dab6ef6d38f6b0c4f04ca6f986a", "span_id": "50cb0a8468fd4ead", "level": "info", "timestamp": "2026-11-11T14:46:37.321683Z"}
+{"availability_template_id": "b049b728-52b6-4673-8f22-1be6c410ac28", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "0bbf2dab6ef6d38f6b0c4f04ca6f986a", "span_id": "904068491c0dcf2d", "level": "info", "timestamp": "2026-11-11T14:46:37.328092Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "ea50cc58e1b677d1d0cd9908988814d4", "span_id": "1c5c5ba2a1849d95", "level": "info", "timestamp": "2026-11-11T14:46:37.348175Z"}
+{"availability_template_id": "da65832c-8778-4e66-afbd-65ad8354951f", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "ea50cc58e1b677d1d0cd9908988814d4", "span_id": "de1e6f943d1b2b71", "level": "info", "timestamp": "2026-11-11T14:46:37.352989Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "e63a6276c11bbbb574aa3e1cc31a9677", "span_id": "d3db6bffc039b588", "level": "info", "timestamp": "2026-11-11T14:46:37.368144Z"}
+{"availability_template_id": "e8435f48-3953-40a3-9587-7350b5b1377a", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "e63a6276c11bbbb574aa3e1cc31a9677", "span_id": "93e8676f1c418353", "level": "info", "timestamp": "2026-11-11T14:46:37.372771Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "08e5ccb6cad0cda262765a565d7f88b0", "span_id": "11dcec701e1bc43a", "level": "info", "timestamp": "2026-11-11T14:46:37.388342Z"}
+{"availability_template_id": "02558da1-4da9-4139-b97e-a449c9244335", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "08e5ccb6cad0cda262765a565d7f88b0", "span_id": "ec922b4754522a0a", "level": "info", "timestamp": "2026-11-11T14:46:37.393570Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "9b6ec5ba909d44f1b249e8e820873d05", "span_id": "9acadb4f1ec11fcc", "level": "info", "timestamp": "2026-11-11T14:46:37.412199Z"}
+{"availability_template_id": "7d648931-8a0d-44d9-aadd-834ced12a036", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "9b6ec5ba909d44f1b249e8e820873d05", "span_id": "71672a00346db015", "level": "info", "timestamp": "2026-11-11T14:46:37.416904Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "ed93600a04c81aa3ffca2e0cd60fa5b9", "span_id": "87a7b4b57dbeec7b", "level": "info", "timestamp": "2026-11-11T14:46:37.431779Z"}
+{"availability_template_id": "29c9aed6-e62a-43b6-862e-6fd4382b6451", "provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "event": "availability.create.success", "trace_id": "ed93600a04c81aa3ffca2e0cd60fa5b9", "span_id": "2295e04cb61a725a", "level": "info", "timestamp": "2026-11-11T14:46:37.436308Z"}
+{"clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "12314ccd343119829bf6540150631898", "span_id": "20c74422f1105993", "level": "info", "timestamp": "2026-11-11T14:46:37.450289Z"}
+{"user_id": "3e525c20-0f93-45a2-adab-13063cd872bd", "role": "front_desk", "created_by": "5bab9b9f-34dd-4402-819f-891f45bf9f42", "event": "auth.create_staff_user.success", "trace_id": "12314ccd343119829bf6540150631898", "span_id": "3d40403e6d9120a8", "level": "info", "timestamp": "2026-11-11T14:46:37.675199Z"}
+{"user_id": "3e525c20-0f93-45a2-adab-13063cd872bd", "role": "front_desk", "access_jti": "4e24e185-b89b-461a-b2f7-aca5a2597ba1", "refresh_jti": "2a0311f8-ab05-4e8b-a136-4d3c74f0eed6", "event": "auth.login.success", "trace_id": "4410dc8163cbbacc119803c102ba2761", "span_id": "d64cde029254c8fe", "level": "info", "timestamp": "2026-11-11T14:46:37.882111Z"}
+{"clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "6f787a4999ad6cd19d19a424745414ed", "span_id": "0f98ae66510ea5b0", "level": "info", "timestamp": "2026-11-11T14:46:37.895229Z"}
+{"user_id": "0525b0a1-5b0a-465a-9f22-596bea52352f", "role": "patient", "event": "auth.register.success", "trace_id": "6f787a4999ad6cd19d19a424745414ed", "span_id": "934d27ad6c31696d", "level": "info", "timestamp": "2026-11-11T14:46:38.103628Z"}
+{"user_id": "0525b0a1-5b0a-465a-9f22-596bea52352f", "role": "patient", "access_jti": "bddc0c42-e331-4203-b516-27f7f4dec255", "refresh_jti": "21b6d32a-a032-4b11-a302-1fad5e91a0ee", "event": "auth.login.success", "trace_id": "f421ec8e19e0f8c9f956b9e08ab99f18", "span_id": "82dde3d8b9870cbb", "level": "info", "timestamp": "2026-11-11T14:46:38.307339Z"}
+{"clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "10ce497de56db712f36e6551f5d9e7f3", "span_id": "61ef68b668aca8f8", "level": "info", "timestamp": "2026-11-11T14:46:38.322104Z"}
+{"user_id": "0525b0a1-5b0a-465a-9f22-596bea52352f", "outcome": "found", "event": "internal.user_lookup", "trace_id": "10ce497de56db712f36e6551f5d9e7f3", "span_id": "63bedc40ee11d644", "level": "info", "timestamp": "2026-11-11T14:46:38.329057Z"}
+{"patient_id": "85534be5-808e-49f6-a8b9-63e480712456", "clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "event": "patient.create.success", "trace_id": "10ce497de56db712f36e6551f5d9e7f3", "span_id": "15bf19061d9909c3", "level": "info", "timestamp": "2026-11-11T14:46:38.363572Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "ac05e5ed998fa73f", "level": "info", "timestamp": "2026-11-11T14:46:38.370230Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.370436Z"}
+{"provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "outcome": "found", "event": "internal.provider_lookup", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "b7919785bb58e56f", "level": "info", "timestamp": "2026-11-11T14:46:38.375653Z"}
+{"method": "GET", "path": "/internal/providers/522ad47b-319d-47cb-978a-dce8dac29151", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.376679Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "7011b181a3d146ff", "level": "info", "timestamp": "2026-11-11T14:46:38.377636Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.377805Z"}
+{"department_id": "6566c655-71c5-44c0-ba35-5a035bfca0a5", "outcome": "found", "event": "internal.department_lookup", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "2e0667d8bf800752", "level": "info", "timestamp": "2026-11-11T14:46:38.382540Z"}
+{"method": "GET", "path": "/internal/departments/6566c655-71c5-44c0-ba35-5a035bfca0a5", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.383231Z"}
+{"clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "outcome": "found", "event": "internal.clinic_lookup", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "18df4e6164945b8a", "level": "info", "timestamp": "2026-11-11T14:46:38.388151Z"}
+{"method": "GET", "path": "/internal/clinics/f2ec9071-f8b7-4f90-8216-15b6b158ca82", "service": "organization", "status": 200, "event": "internal.request", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.388825Z"}
+{"provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "bc93239e3717c043", "level": "info", "timestamp": "2026-11-11T14:46:38.394912Z"}
+{"method": "GET", "path": "/internal/providers/522ad47b-319d-47cb-978a-dce8dac29151/availability", "service": "provider", "status": 200, "event": "internal.request", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.395710Z"}
+{"provider_id": "522ad47b-319d-47cb-978a-dce8dac29151", "clinic_id": "f2ec9071-f8b7-4f90-8216-15b6b158ca82", "created": 18, "considered": 18, "event": "slots.generate.success", "trace_id": "7c32daf0f2d0779d6c41fc4307bdc454", "span_id": "6535480077daf1ac", "level": "info", "timestamp": "2026-11-11T14:46:38.426392Z"}
+----------------------------- Captured stderr call -----------------------------
+I1111 19:46:38.455429 4316520 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+I1111 19:46:38.460551 4316543 ev_poll_posix.cc:587] FD from fork parent still in poll list: fd(32, generation: 1)
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.recorder was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.asyncio.client was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._defaults was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.helpers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.base was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.maint_notifications was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.attributes was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.config was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.providers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics._internal.aggregation was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.environment_variables was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal.instrument was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_reschedule.py::test_new_slot_taken_before_the_hold_leaves_the_booking_untouched
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_overlap_fails_the_entry_without_an_appointment
+tests/workflows/test_booking_compensation.py::test_compensated_slot_is_re_offered_and_books
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.contextvars_context was imported after initial workflow load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/identity/test_email_migration.py::test_downgrade_drops_the_index_and_upgrade_restores_it
+FAILED tests/identity/test_signing_key.py::test_identity_refuses_to_build_without_a_signing_key
+FAILED tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway
+FAILED tests/visit/test_backfill.py::test_apply_writes_one_event_for_an_unstarted_completed_visit
+FAILED tests/visit/test_backfill.py::test_second_apply_writes_nothing_new - A...
+ERROR tests/visit/test_visit_list.py::test_clinic_scope_for_front_desk_and_admin
+5 failed, 1850 passed, 11 skipped, 71 deselected, 92 warnings, 1 error in 1577.51s (0:26:17)

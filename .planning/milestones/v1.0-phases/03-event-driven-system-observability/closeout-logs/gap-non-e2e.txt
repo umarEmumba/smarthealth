@@ -1,0 +1,287 @@
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [ 10%]
+........................................................................ [ 13%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+.........................................
+Postgres connection budget (worst case, derived):
+  analytics                20   (2 workers x pool 10)
+  analytics-consumer        4   (1 process x pool 4)
+  billing                  20   (2 workers x pool 10)
+  identity                 20   (2 workers x pool 10)
+  organization             20   (2 workers x pool 10)
+  patient                  20   (2 workers x pool 10)
+  provider                 20   (2 workers x pool 10)
+  scheduling               20   (2 workers x pool 10)
+  scheduling-worker        10   (1 process x pool 10)
+  visit                    20   (2 workers x pool 10)
+  visit-consumer            4   (1 process x pool 4)
+  visit-worker             10   (1 process x pool 10)
+  debezium                  8   (4 connectors x 2)
+  temporal                 40   (observed fallback (template caps 20 + 10 per pool, none set in Compose))
+  grafana                   5   (1 datasource(s) x maxOpenConns)
+  TOTAL                   241   of 297 (max_connections 300 - 3 reserved)
+............................... [ 41%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 52%]
+........................................................................ [ 55%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 66%]
+......................................................[2m2026-11-11T20:17:20.440903Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+....[2m2026-11-11T20:17:31.205460Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:17:33.696591Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.........[2m2026-11-11T20:17:51.816481Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.... [ 69%]
+....................................................[2m2026-11-11T20:18:27.921428Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.................... [ 73%]
+[2m2026-11-11T20:20:00.100864Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:02.869241Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:20:07.919992Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:10.544472Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:13.068600Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:15.631616Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:18.295352Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:21.732817Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:20:26.898787Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+......[2m2026-11-11T20:20:39.004232Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:20:46.689876Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:20:52.054577Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:54.487787Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:20:56.906116Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:21:02.252354Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:21:04.847618Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+............................................... [ 76%]
+......[2m2026-11-11T20:21:58.559087Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:22:02.738042Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+................................................................. [ 80%]
+........................................................................ [ 83%]
+..............................................[2m2026-11-11T20:27:36.798979Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.......................... [ 87%]
+......................................................................[2m2026-11-11T20:27:48.124601Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.. [ 90%]
+..[2m2026-11-11T20:27:57.945054Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:00.796101Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:28:05.747223Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:08.255069Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:10.838304Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:28:16.609573Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:19.010051Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:21.717212Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:24.201571Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T20:28:29.340110Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T20:28:32.079148Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+...................................[2m2026-11-11T20:29:56.273767Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+...................... [ 94%]
+...............sss..s..............s..........s.......ss....s........... [ 97%]
+.s.......s..................................                             [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.recorder was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.asyncio.client was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._defaults was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.helpers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.base was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.maint_notifications was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.attributes was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.config was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.providers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics._internal.aggregation was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.environment_variables was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal.instrument was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_tracer_cancel_frees_the_slot_and_refunds
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_waitlist_concurrency.py::test_two_concurrent_cancels_book_the_entry_exactly_once
+tests/visit/test_downstream.py::test_repeat_complete_is_a_noop_and_the_event_starts_the_workflow_once
+tests/workflows/test_booking_workflow.py::test_notification_failure_never_fails_or_compensates_the_booking
+tests/workflows/test_replay_reminder.py::test_committed_reminder_history_replays_against_current_code[followup_v1.json]
+tests/workflows/test_visit_billing_retry.py::test_the_other_branches_finish_while_billing_is_still_retrying
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.contextvars_context was imported after initial workflow load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] tests/workflows/test_replay.py:247: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay.py:295: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay.py:339: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay.py:429: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_booking_patches.py:163: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_reconciler.py:293: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_reminder.py:123: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_reminder.py:159: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_schedule_change.py:131: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_visit_billing.py:206: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+SKIPPED [1] tests/workflows/test_replay_visit_completion.py:150: re-records the committed history fixtures; opt in with SMARTHEALTH_RECORD_HISTORIES=1
+2049 passed, 11 skipped, 98 deselected, 128 warnings in 1618.63s (0:26:58)

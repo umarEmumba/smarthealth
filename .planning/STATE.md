@@ -1,18 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 3
-status: completed
+milestone: v1.0
+milestone_name: Part A Core Platform
+status: Awaiting next milestone
 stopped_at: Phase 3 complete — all phases complete
-last_updated: "2026-11-27T10:35:59.480Z"
-last_activity: 2026-11-12
-last_activity_desc: Phase 3 complete
-state_head: 0c329dbcba28485205cc028031b3dc73ca2c8c27
+last_updated: "2026-12-06T17:06:23.903Z"
+last_activity: 2026-12-06
+last_activity_desc: Milestone v1.0 completed and archived
+state_head: 775ff96911da341e2bc64898f1a069db5cc903d9
 progress:
-  total_phases: 5
+  total_phases: 7
   completed_phases: 4
   total_plans: 68
   completed_plans: 68
-  percent: 100
+current_phase: 3
 ---
 
 # Project State
@@ -26,16 +27,10 @@ See: .planning/PROJECT.md (updated 2026-09-09)
 
 ## Current Position
 
-Phase: 3
-Plan: Not started
-Status: All phases complete
-(`pytest tests -m "not e2e"`, last full run was after 02-10: 755 passed, 3 skipped), the deferred
-tests listed in the 02-0x SUMMARY files (UPDATE 2 scope cut from 02-11 on), and the 02-12 Task 5
-human visual check of the dashboard/docs.
-Last activity: 2026-11-12 — Phase 3 complete
-real-stack e2e 7 passed, demo 1 winner of 50, docs + dashboard v3
-
-Progress: [██████████] 100%
+Phase: Milestone v1.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-06 — Milestone v1.0 completed and archived
 
 ## Performance Metrics
 
@@ -280,14 +275,13 @@ Recent decisions affecting current work:
 
 | # | Description | Date | Commit | Status | Directory |
 |---|-------------|------|--------|--------|-----------|
-| 261027-bfy | Phase 2.1 validation UI (tools/validation-ui: stdlib loopback proxy, 7-panel static page, demo seeder; live walkthrough partial, no admin creds) | 2026-10-27 | 2fb042f | Needs Review | [261027-bfy-phase-2-1-validation-ui-static-html-js-s](./quick/261027-bfy-phase-2-1-validation-ui-static-html-js-s/) |
-| 261110-gvd | Phase 2 closeout: re-verified the 8 deferred 02-11 tests (already present, pass) and added a gateway reschedule e2e | 2026-11-10 | 54e6a22 | Complete | [261110-gvd-phase-2-closeout-write-deferred-tests-fr](./quick/261110-gvd-phase-2-closeout-write-deferred-tests-fr/) |
-| 3 | Pre-close fixes for Part A v1.0: specialty order, PHI-safe engine, Redis timeouts, loopback infra ports (261127-l90) | 2026-11-27 | 0c329db | — | — |
 
 ### Roadmap Evolution
 
 - Phase 01.1 inserted after Phase 1: Microservice Re-architecture — week-1 mentor review required true microservices; Phase 1 monolith to be split (URGENT)
 - Phase 02.1 inserted after Phase 2: Week 1-2 mentor review remediation (see phase FEEDBACK.md) (URGENT)
+- Phase 03.1 inserted after Phase 3: Close gap: NFR-01..08 (booking-path bottleneck, availability drills, NFR-08 RTO) (URGENT)
+- Phase 03.2 inserted after Phase 3: v1.0 gap closure: security and reliability residuals from the pre-close audit sweep (URGENT)
 
 ## Deferred Items
 
@@ -303,3 +297,7 @@ Items acknowledged and deferred at milestone close, most recent first:
 Last session: 2026-11-11T19:59:10.398Z
 Stopped at: Phase 3 complete — all phases complete
 Resume file: None
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

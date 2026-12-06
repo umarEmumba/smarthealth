@@ -1,0 +1,602 @@
+........................................................................ [  5%]
+..........................FFF.F......................................... [ 10%]
+........................................................................ [ 15%]
+........................................................................ [ 21%]
+...........F............................................................ [ 26%]
+.......F................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 42%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 58%]
+...............................................[2m2026-11-10T07:24:35.309289Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-10T07:24:48.536333Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+....[2m2026-11-10T07:24:58.999798Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-10T07:25:01.563721Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+............... [ 63%]
+.................................[2m2026-11-10T07:27:19.588988Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+......[2m2026-11-10T07:27:35.771768Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+...[2m2026-11-10T07:27:44.228792Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-10T07:27:46.629387Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-10T07:27:56.431571Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-10T07:28:04.181606Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-10T07:28:17.686914Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-10T07:28:20.121966Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+................ [ 68%]
+......................................[2m2026-11-10T07:29:16.559238Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.................................. [ 73%]
+........................................................................ [ 79%]
+........................................................................ [ 84%]
+...............................................[2m2026-11-10T07:33:50.986251Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-10T07:33:56.196263Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-10T07:34:01.450844Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-10T07:34:04.105880Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-10T07:34:16.844892Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+...[2m2026-11-10T07:34:29.632559Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+............ [ 89%]
+..................................................sss..s..............s. [ 94%]
+.........s....s............s.......s.......F.........................    [100%]
+=================================== FAILURES ===================================
+_________________ test_gateway_request_is_one_connected_trace __________________
+
+client = <httpx.AsyncClient object at 0x113fdbd70>
+spans = <opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x114103110>
+
+    @pytest.mark.integration
+    async def test_gateway_request_is_one_connected_trace(
+        client: AsyncClient, spans: InMemorySpanExporter
+    ) -> None:
+        from libs.auth.jwks_client import JwksClient  # noqa: PLC0415
+    
+        org_app = harness_apps()["organization"]
+        original_resolver = org_app.state.key_resolver
+        org_app.state.key_resolver = JwksClient.from_settings(shared_settings)  # cold cache -> JWKS fetch
+        try:
+            tokens = await bootstrap_admin_and_login(client)
+            spans.clear()
+    
+            created = await client.post(
+                "/api/clinics",
+                json={"name": "Trace Clinic", "timezone": "Europe/London"},
+                headers={"Authorization": f"Bearer {tokens['access_token']}"},
+            )
+            assert created.status_code == 201, created.text
+        finally:
+            org_app.state.key_resolver = original_resolver
+    
+        finished = list(spans.get_finished_spans())
+>       gateway = _server_span_for(finished, GATEWAY_ROUTE)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_trace_propagation.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+finished = [], route = '/{full_path:path}'
+
+    def _server_span_for(finished: list[ReadableSpan], route: str) -> ReadableSpan:
+        matches = [
+            s for s in finished if s.kind == SpanKind.SERVER and (_route_of(s) == route or route in s.name)
+        ]
+>       assert matches, (
+            f"no finished SERVER span for {route!r}; got "
+            f"{[(s.name, s.kind.name) for s in finished if s.kind == SpanKind.SERVER]}"
+        )
+E       AssertionError: no finished SERVER span for '/{full_path:path}'; got []
+E       assert []
+
+tests/e2e/test_trace_propagation.py:71: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"user_id": "797c946c-9ddc-48f1-99ae-71c9c1cdf0d5", "role": "admin", "access_jti": "dc86013f-4350-4dde-9bb5-8cecd9b5b0e1", "refresh_jti": "29c1b26e-f9ee-4869-955b-6f59c2dc5a28", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:18:24.151050Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "level": "info", "timestamp": "2026-11-10T07:18:24.153870Z"}
+{"clinic_id": "e7ed6d90-01ef-4c46-bb20-ee315cbedbae", "event": "clinic.create.success", "level": "info", "timestamp": "2026-11-10T07:18:24.192543Z"}
+______ test_provider_create_is_one_connected_trace_across_three_services _______
+
+client = <httpx.AsyncClient object at 0x113d0b950>
+spans = <opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x114103110>
+
+    @pytest.mark.integration
+    async def test_provider_create_is_one_connected_trace_across_three_services(
+        client: AsyncClient, spans: InMemorySpanExporter
+    ) -> None:
+        """plan 01.1-07: POST /api/providers through the gateway is ONE trace that
+        spans the gateway, Provider and Organization (Provider's department reference
+        check carries the W3C context through `libs.http.outgoing_headers`)."""
+        tokens = await bootstrap_admin_and_login(client)
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        clinic = await client.post(
+            "/api/clinics", json={"name": "Provider Trace Clinic", "timezone": "UTC"}, headers=headers
+        )
+        assert clinic.status_code == 201, clinic.text
+        department = await client.post(
+            f"/api/clinics/{clinic.json()['id']}/departments",
+            json={"name": "Trace Department"},
+            headers=headers,
+        )
+        assert department.status_code == 201, department.text
+        spans.clear()
+    
+        created = await client.post(
+            "/api/providers",
+            json={
+                "department_id": department.json()["id"],
+                "full_name": "Dr. Trace Provider",
+                "specialties": ["Trace General"],
+            },
+            headers=headers,
+        )
+        assert created.status_code == 201, created.text
+    
+        finished = list(spans.get_finished_spans())
+>       gateway = _server_span_for(finished, GATEWAY_ROUTE)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_trace_propagation.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+finished = [], route = '/{full_path:path}'
+
+    def _server_span_for(finished: list[ReadableSpan], route: str) -> ReadableSpan:
+        matches = [
+            s for s in finished if s.kind == SpanKind.SERVER and (_route_of(s) == route or route in s.name)
+        ]
+>       assert matches, (
+            f"no finished SERVER span for {route!r}; got "
+            f"{[(s.name, s.kind.name) for s in finished if s.kind == SpanKind.SERVER]}"
+        )
+E       AssertionError: no finished SERVER span for '/{full_path:path}'; got []
+E       assert []
+
+tests/e2e/test_trace_propagation.py:71: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"user_id": "e5d87e0e-d47e-4be8-83bb-ab9fd9c48e59", "role": "admin", "access_jti": "3fab58ac-5bb7-4921-b987-96fb04ad3b9f", "refresh_jti": "5abef7b1-2081-41c4-b5a6-cf5fa990182f", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:18:24.700887Z"}
+{"clinic_id": "78cb888a-4fbb-45fd-bf4c-faac637e2b48", "event": "clinic.create.success", "level": "info", "timestamp": "2026-11-10T07:18:24.746034Z"}
+{"department_id": "dcc139a4-83d7-4c13-9b7c-e0a039cdd29f", "clinic_id": "78cb888a-4fbb-45fd-bf4c-faac637e2b48", "event": "department.create.success", "level": "info", "timestamp": "2026-11-10T07:18:24.760011Z"}
+{"key_count": 1, "event": "jwks.refresh.success", "level": "info", "timestamp": "2026-11-10T07:18:24.769198Z"}
+{"department_id": "dcc139a4-83d7-4c13-9b7c-e0a039cdd29f", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:18:24.778894Z"}
+{"provider_id": "79c63ffc-7abe-45af-ab08-d991971f8703", "department_id": "dcc139a4-83d7-4c13-9b7c-e0a039cdd29f", "event": "provider.create.success", "level": "info", "timestamp": "2026-11-10T07:18:24.813084Z"}
+_________________ test_audit_trace_id_matches_connected_trace __________________
+
+client = <httpx.AsyncClient object at 0x113d50ad0>
+spans = <opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x114103110>
+mongo_client = AsyncMongoClient(host=['localhost:27017'], document_class=dict, tz_aware=False, connect=True)
+
+    @pytest.mark.integration
+    async def test_audit_trace_id_matches_connected_trace(
+        client: AsyncClient, spans: InMemorySpanExporter, mongo_client: AsyncMongoClient
+    ) -> None:
+        tokens = await bootstrap_admin_and_login(client)
+        spans.clear()
+    
+        created = await client.post(
+            "/api/clinics",
+            json={"name": "Audit Trace Clinic", "timezone": "Europe/London"},
+            headers={"Authorization": f"Bearer {tokens['access_token']}"},
+        )
+        assert created.status_code == 201, created.text
+        clinic_id = created.json()["id"]
+    
+        finished = list(spans.get_finished_spans())
+>       organization = _server_span_for(finished, ORGANIZATION_ROUTE)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_trace_propagation.py:178: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+finished = [], route = '/api/clinics'
+
+    def _server_span_for(finished: list[ReadableSpan], route: str) -> ReadableSpan:
+        matches = [
+            s for s in finished if s.kind == SpanKind.SERVER and (_route_of(s) == route or route in s.name)
+        ]
+>       assert matches, (
+            f"no finished SERVER span for {route!r}; got "
+            f"{[(s.name, s.kind.name) for s in finished if s.kind == SpanKind.SERVER]}"
+        )
+E       AssertionError: no finished SERVER span for '/api/clinics'; got []
+E       assert []
+
+tests/e2e/test_trace_propagation.py:71: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"user_id": "b8564e9a-a765-4bae-a114-8330dbb15454", "role": "admin", "access_jti": "fefd50cf-6837-4862-9036-f99fac56e386", "refresh_jti": "a9107982-2185-4cee-9857-402eb07367bb", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:18:25.293439Z"}
+{"clinic_id": "33443166-e7a9-43e8-a365-5cb25ac9d1bd", "event": "clinic.create.success", "level": "info", "timestamp": "2026-11-10T07:18:25.322119Z"}
+_______ test_outgoing_headers_inject_w3c_context_and_never_mutate_input ________
+
+span_exporter = <opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x114103110>
+
+    def test_outgoing_headers_inject_w3c_context_and_never_mutate_input(
+        span_exporter: InMemorySpanExporter,
+    ) -> None:
+        from libs.http import outgoing_headers  # noqa: PLC0415
+    
+        extra = {"authorization": "Bearer x"}
+        tracer = trace.get_tracer("test")
+        with tracer.start_as_current_span("probe") as span:
+            headers = outgoing_headers(extra)
+            expected_trace_id = format(span.get_span_context().trace_id, "032x")
+    
+        assert extra == {"authorization": "Bearer x"}
+        assert headers["authorization"] == "Bearer x"
+>       assert re.fullmatch(rf"00-{expected_trace_id}-[0-9a-f]{{16}}-[0-9a-f]{{2}}", headers["traceparent"])
+                                                                                     ^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'traceparent'
+
+tests/e2e/test_trace_propagation.py:210: KeyError
+____ test_post_returns_parsed_body_with_auth_idempotency_and_trace_headers _____
+
+    async def test_post_returns_parsed_body_with_auth_idempotency_and_trace_headers() -> None:
+        recorder = _Recorder(lambda r: httpx.Response(201, json={"id": "a1", "status": "reserved"}))
+        tracer = TracerProvider().get_tracer(__name__)
+    
+        async with _client(recorder) as http:
+            with tracer.start_as_current_span("activity"):
+                body = await internal_request(
+                    http,
+                    "POST",
+                    URL,
+                    token="tok-123",
+                    service="scheduling",
+                    idempotency_key="wf-1:reserve",
+                    json={"slot_id": "s1"},
+                )
+    
+        assert body == {"id": "a1", "status": "reserved"}
+        (request,) = recorder.requests
+        assert request.method == "POST"
+        assert request.headers["authorization"] == "Bearer tok-123"
+        assert request.headers["idempotency-key"] == "wf-1:reserve"
+>       assert "traceparent" in request.headers
+E       AssertionError: assert 'traceparent' in Headers({'host': 'scheduling.internal', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive...orization': '[secure]', 'idempotency-key': 'wf-1:reserve', 'content-length': '16', 'content-type': 'application/json'})
+E        +  where Headers({'host': 'scheduling.internal', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive...orization': '[secure]', 'idempotency-key': 'wf-1:reserve', 'content-length': '16', 'content-type': 'application/json'}) = <Request('POST', 'http://scheduling.internal/internal/appointments/abc/confirm?x=1')>.headers
+
+tests/libs/test_internal_client.py:67: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"method": "POST", "path": "/internal/appointments/abc/confirm", "service": "scheduling", "status": 201, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:19:20.083199Z"}
+____________ test_request_inside_an_active_span_carries_traceparent ____________
+
+    async def test_request_inside_an_active_span_carries_traceparent() -> None:
+        recorder = Recorder(httpx.Response(200, json={"id": "1"}))
+        tracer = TracerProvider().get_tracer("test-service-client")
+    
+        with tracer.start_as_current_span("caller") as span:
+            expected_trace_id = format(span.get_span_context().trace_id, "032x")
+            await _lookup(recorder)
+    
+        (request,) = recorder.requests
+        assert re.fullmatch(
+>           rf"00-{expected_trace_id}-[0-9a-f]{{16}}-[0-9a-f]{{2}}", request.headers["traceparent"]
+                                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+
+tests/libs/test_service_client.py:242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Headers({'host': 'owner.test', 'accept': '*/*', 'accept-encoding': 'gzip, deflate', 'connection': 'keep-alive', 'user-agent': 'python-httpx/0.28.1', 'authorization': '[secure]'})
+key = 'traceparent'
+
+    def __getitem__(self, key: str) -> str:
+        """
+        Return a single header value.
+    
+        If there are multiple headers with the same key, then we concatenate
+        them with commas. See: https://tools.ietf.org/html/rfc7230#section-3.2.2
+        """
+        normalized_key = key.lower().encode(self.encoding)
+    
+        items = [
+            header_value.decode(self.encoding)
+            for _, header_key, header_value in self._list
+            if header_key == normalized_key
+        ]
+    
+        if items:
+            return ", ".join(items)
+    
+>       raise KeyError(key)
+E       KeyError: 'traceparent'
+
+.venv/lib/python3.12/site-packages/httpx/_models.py:302: KeyError
+_________ test_booking_request_workflow_and_activities_share_one_trace _________
+
+client = <httpx.AsyncClient object at 0x1184d8620>
+mesh = <httpx.AsyncClient object at 0x115ad6f90>
+mongo_client = AsyncMongoClient(host=['localhost:27017'], document_class=dict, tz_aware=False, connect=True)
+booking_world = World(clinic_id=UUID('283dbe29-a44b-416a-8a3a-50234d3b8d73'), department_id=UUID('38ecd440-2b33-477e-9505-32b29cb5fa2a...rst_day=datetime.date(2026, 11, 10), last_day=datetime.date(2026, 11, 12), generated={'created': 18, 'considered': 18})
+temporal_env = <temporalio.testing._workflow._EphemeralServerWorkflowEnvironment object at 0x1153c4920>
+spans = <opentelemetry.sdk.trace.export.in_memory_span_exporter.InMemorySpanExporter object at 0x1176c9340>
+
+    async def test_booking_request_workflow_and_activities_share_one_trace(
+        client: AsyncClient,
+        mesh: httpx.AsyncClient,
+        mongo_client: AsyncMongoClient,
+        booking_world: World,
+        temporal_env: WorkflowEnvironment,
+        spans: InMemorySpanExporter,
+    ) -> None:
+        world = booking_world
+        start, end = world.local_day_bounds(world.last_day)
+        found = await client.get(
+            "/api/slots",
+            params={"provider_id": str(world.provider_id), "start": start.isoformat(), "end": end.isoformat()},
+            headers=auth(world.admin),
+        )
+        slot_id = found.json()[0]["id"]
+        traced_client = traced(temporal_env.client)
+    
+        async with running_scheduling_worker(traced_client, mesh, mongo_client):
+            spans.clear()
+            resp = await client.post(
+                "/api/appointments",
+                json={"slot_id": slot_id, "patient_id": str(world.patient_id)},
+                headers={**auth(world.front_desk), "Idempotency-Key": f"trace-{uuid.uuid4().hex}"},
+            )
+            assert resp.status_code == 202, resp.text
+            appointment_id = resp.json()["appointment_id"]
+            result = await traced_client.get_workflow_handle(
+                booking_workflow_id(appointment_id), result_type=BookingResult
+            ).result()
+            assert result.outcome == "confirmed"
+    
+        finished = list(spans.get_finished_spans())
+        api_spans = [
+            s
+            for s in finished
+            if s.kind == SpanKind.SERVER and (s.attributes or {}).get("http.route") == "/api/appointments"
+        ]
+>       assert api_spans, "no Scheduling server span for POST /api/appointments"
+E       AssertionError: no Scheduling server span for POST /api/appointments
+E       assert []
+
+tests/workflows/test_trace.py:115: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"user_id": "c21e46af-5fee-4eef-8593-b7305965e0ce", "role": "admin", "access_jti": "c53ce914-3277-4db3-9fb6-bfc712373fb1", "refresh_jti": "44ed56a4-d91f-4533-9ff2-2b0c49787420", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:36:11.199042Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "event": "clinic.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.327244Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "event": "department.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.339640Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.clinic_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.350329Z"}
+{"user_id": "41394b45-a1dd-4551-b16a-4d1514434a03", "role": "provider", "created_by": "c21e46af-5fee-4eef-8593-b7305965e0ce", "event": "auth.create_staff_user.success", "level": "info", "timestamp": "2026-11-10T07:36:11.569360Z"}
+{"user_id": "41394b45-a1dd-4551-b16a-4d1514434a03", "role": "provider", "access_jti": "b1ded954-4cdb-4145-a21e-a630cbb47dc4", "refresh_jti": "90be744c-21e5-4f31-830c-9bc0938aa155", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:36:11.776804Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.790011Z"}
+{"user_id": "41394b45-a1dd-4551-b16a-4d1514434a03", "outcome": "found", "event": "internal.user_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.796800Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "event": "provider.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.840346Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.855072Z"}
+{"availability_template_id": "aa35f5bb-0e95-4005-95fe-51d06044b33c", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.862559Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.873453Z"}
+{"availability_template_id": "060ca73b-cff1-4b2e-ac42-ca024a04357c", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.877072Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.888798Z"}
+{"availability_template_id": "6f826370-5cb8-4a07-b18c-4062a2639eb3", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.892472Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.906663Z"}
+{"availability_template_id": "df09d685-31b7-498c-8e31-b62cb8f274a5", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.910633Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.929298Z"}
+{"availability_template_id": "c0d8da1b-d63e-407e-8127-635bd354c4cd", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.935110Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.948987Z"}
+{"availability_template_id": "604c7e03-99db-4cd3-9047-83a48a734593", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.953453Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.966914Z"}
+{"availability_template_id": "fd8903ac-7c90-41d8-8979-f04cf5ae31f5", "provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "event": "availability.create.success", "level": "info", "timestamp": "2026-11-10T07:36:11.970745Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.clinic_lookup", "level": "info", "timestamp": "2026-11-10T07:36:11.981561Z"}
+{"user_id": "2342c23a-51bb-42d7-b75a-7c123c17a952", "role": "front_desk", "created_by": "c21e46af-5fee-4eef-8593-b7305965e0ce", "event": "auth.create_staff_user.success", "level": "info", "timestamp": "2026-11-10T07:36:12.192945Z"}
+{"user_id": "2342c23a-51bb-42d7-b75a-7c123c17a952", "role": "front_desk", "access_jti": "0dd0c34e-0aa6-4960-a99e-925cf343f91b", "refresh_jti": "534c9921-7c46-41ee-acf7-63c1604b79da", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:36:12.397687Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.clinic_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.409173Z"}
+{"user_id": "6b4d8279-5f71-4950-9a6b-634294945b24", "role": "patient", "event": "auth.register.success", "level": "info", "timestamp": "2026-11-10T07:36:12.621955Z"}
+{"user_id": "6b4d8279-5f71-4950-9a6b-634294945b24", "role": "patient", "access_jti": "e45af563-230c-4a4f-9fee-8ebf65b4a25c", "refresh_jti": "1684832d-4aed-4524-9b80-c55597060fc0", "event": "auth.login.success", "level": "info", "timestamp": "2026-11-10T07:36:12.831612Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.clinic_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.847886Z"}
+{"user_id": "6b4d8279-5f71-4950-9a6b-634294945b24", "outcome": "found", "event": "internal.user_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.855653Z"}
+{"patient_id": "893ca326-8315-4fb1-b866-8d2c447c9a2d", "clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "event": "patient.create.success", "level": "info", "timestamp": "2026-11-10T07:36:12.889575Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "level": "info", "timestamp": "2026-11-10T07:36:12.895082Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-10T07:36:12.895232Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "outcome": "found", "event": "internal.provider_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.901696Z"}
+{"method": "GET", "path": "/internal/providers/6bd528db-8c55-4317-be9a-1c082a961313", "service": "provider", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:12.902475Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "level": "info", "timestamp": "2026-11-10T07:36:12.903323Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-10T07:36:12.903448Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.908938Z"}
+{"method": "GET", "path": "/internal/departments/38ecd440-2b33-477e-9505-32b29cb5fa2a", "service": "organization", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:12.909716Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.clinic_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.918333Z"}
+{"method": "GET", "path": "/internal/clinics/283dbe29-a44b-416a-8a3a-50234d3b8d73", "service": "organization", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:12.919318Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "level": "info", "timestamp": "2026-11-10T07:36:12.928375Z"}
+{"method": "GET", "path": "/internal/providers/6bd528db-8c55-4317-be9a-1c082a961313/availability", "service": "provider", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:12.929308Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "created": 18, "considered": 18, "event": "slots.generate.success", "level": "info", "timestamp": "2026-11-10T07:36:12.961111Z"}
+----------------------------- Captured stdout call -----------------------------
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "outcome": "found", "event": "internal.provider_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.096630Z"}
+{"method": "GET", "path": "/internal/providers/6bd528db-8c55-4317-be9a-1c082a961313", "service": "provider", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.097760Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.103760Z"}
+{"method": "GET", "path": "/internal/departments/38ecd440-2b33-477e-9505-32b29cb5fa2a", "service": "organization", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.104638Z"}
+{"clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.clinic_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.110472Z"}
+{"method": "GET", "path": "/internal/clinics/283dbe29-a44b-416a-8a3a-50234d3b8d73", "service": "organization", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.111796Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "count": 7, "outcome": "found", "event": "internal.provider_availability_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.120968Z"}
+{"method": "GET", "path": "/internal/providers/6bd528db-8c55-4317-be9a-1c082a961313/availability", "service": "provider", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.122253Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "created": 0, "considered": 6, "event": "slots.extend.success", "level": "info", "timestamp": "2026-11-10T07:36:13.125473Z"}
+[2m2026-11-10T07:36:13.155004Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "slot_id": "57fcaa20-3801-4969-97bf-2227652aaa8d", "clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "event": "booking.accepted", "level": "info", "timestamp": "2026-11-10T07:36:13.169625Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "event": "booking.workflow_started", "level": "info", "timestamp": "2026-11-10T07:36:13.180781Z"}
+{"client": "scheduling", "audience": "patient", "event": "internal.service_token_minted", "level": "info", "timestamp": "2026-11-10T07:36:13.188925Z"}
+{"service": "scheduling", "audience": "patient", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-10T07:36:13.189104Z"}
+{"by": "id", "patient_id": "893ca326-8315-4fb1-b866-8d2c447c9a2d", "clinic_id": "283dbe29-a44b-416a-8a3a-50234d3b8d73", "outcome": "found", "event": "internal.patient_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.195437Z"}
+{"method": "GET", "path": "/internal/patients/893ca326-8315-4fb1-b866-8d2c447c9a2d", "service": "patient", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.196153Z"}
+{"client": "scheduling", "audience": "provider", "event": "internal.service_token_minted", "level": "info", "timestamp": "2026-11-10T07:36:13.197192Z"}
+{"service": "scheduling", "audience": "provider", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-10T07:36:13.197351Z"}
+{"provider_id": "6bd528db-8c55-4317-be9a-1c082a961313", "outcome": "found", "event": "internal.provider_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.202685Z"}
+{"method": "GET", "path": "/internal/providers/6bd528db-8c55-4317-be9a-1c082a961313", "service": "provider", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.203352Z"}
+{"client": "scheduling", "audience": "organization", "event": "internal.service_token_minted", "level": "info", "timestamp": "2026-11-10T07:36:13.204355Z"}
+{"service": "scheduling", "audience": "organization", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-10T07:36:13.204533Z"}
+{"department_id": "38ecd440-2b33-477e-9505-32b29cb5fa2a", "outcome": "found", "event": "internal.department_lookup", "level": "info", "timestamp": "2026-11-10T07:36:13.209308Z"}
+{"method": "GET", "path": "/internal/departments/38ecd440-2b33-477e-9505-32b29cb5fa2a", "service": "organization", "status": 200, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.209920Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "outcome": "valid", "event": "booking.validate", "level": "info", "timestamp": "2026-11-10T07:36:13.212711Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "outcome": "held", "event": "booking.reserve_slot", "level": "info", "timestamp": "2026-11-10T07:36:13.217934Z"}
+{"client": "scheduling", "audience": "billing", "event": "internal.service_token_minted", "level": "info", "timestamp": "2026-11-10T07:36:13.229750Z"}
+{"service": "scheduling", "audience": "billing", "event": "service_token.minted", "level": "info", "timestamp": "2026-11-10T07:36:13.229987Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "record_id": "fc7eb216-a088-413c-897c-7a44fa5d1e55", "status": "verified", "outcome": "created", "event": "billing.precheck", "level": "info", "timestamp": "2026-11-10T07:36:13.549900Z"}
+{"method": "POST", "path": "/internal/billing/prechecks", "service": "billing", "status": 201, "event": "internal.request", "level": "info", "timestamp": "2026-11-10T07:36:13.552305Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "status": "verified", "event": "booking.billing_precheck", "level": "info", "timestamp": "2026-11-10T07:36:13.552360Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "outcome": "confirmed", "event": "booking.confirm", "level": "info", "timestamp": "2026-11-10T07:36:13.563561Z"}
+{"appointment_id": "c7ad7eaf-e52d-4acc-8d48-09bc49ab8167", "notification_type": "booking_confirmed", "event": "notification.requested", "level": "info", "timestamp": "2026-11-10T07:36:13.567417Z"}
+=============================== warnings summary ===============================
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.recorder was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.asyncio.client was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._defaults was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.helpers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.base was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.maint_notifications was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.attributes was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.config was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.providers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics._internal.aggregation was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.environment_variables was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal.instrument was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_cancel.py::test_cancel_twice_is_a_no_op
+tests/scheduling/test_schedule_change.py::test_tracer_template_deactivation_withdraws_slots
+tests/scheduling/test_schedule_change.py::test_a_flagged_appointment_can_still_be_cancelled_with_a_refund
+tests/scheduling/test_waitlist.py::test_patient_joins_waitlist_and_is_auto_booked_on_cancel
+tests/scheduling/test_waitlist.py::test_fifo_oldest_waiting_entry_is_booked_first
+tests/visit/test_downstream.py::test_repeat_complete_with_null_marker_starts_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.contextvars_context was imported after initial workflow load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/e2e/test_trace_propagation.py::test_gateway_request_is_one_connected_trace
+FAILED tests/e2e/test_trace_propagation.py::test_provider_create_is_one_connected_trace_across_three_services
+FAILED tests/e2e/test_trace_propagation.py::test_audit_trace_id_matches_connected_trace
+FAILED tests/e2e/test_trace_propagation.py::test_outgoing_headers_inject_w3c_context_and_never_mutate_input
+FAILED tests/libs/test_internal_client.py::test_post_returns_parsed_body_with_auth_idempotency_and_trace_headers
+FAILED tests/libs/test_service_client.py::test_request_inside_an_active_span_carries_traceparent
+FAILED tests/workflows/test_trace.py::test_booking_request_workflow_and_activities_share_one_trace
+7 failed, 1349 passed, 9 skipped, 9 deselected, 108 warnings in 1119.74s (0:18:39)
