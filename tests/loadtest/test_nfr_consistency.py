@@ -17,7 +17,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NFR_JSON = REPO_ROOT / "loadtest" / "nfr.json"
-REQUIREMENTS = REPO_ROOT / ".planning" / "REQUIREMENTS.md"
+REQUIREMENTS = REPO_ROOT / ".planning" / "milestones" / "v1.0-REQUIREMENTS.md"
 NFR_DOC = REPO_ROOT / "docs" / "nfr.md"
 
 NFR_IDS = [f"NFR-{n:02d}" for n in range(1, 9)]
