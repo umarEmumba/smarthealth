@@ -1,0 +1,91 @@
+# Requirements: SmartHealth — v2.0 Part B GenAI Layer (Week 4: Data Preparation + Retrieval)
+
+**Defined:** 2026-12-06
+**Core Value:** Booking, updating, and completing an appointment must be reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. (For this milestone: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.)
+
+**Sources checked:** `docs/smarthealth_part_b.md` (Part B problem statement: Content / Data Preparation Workflow, observability, expected outcomes, tech stack), `docs/smarthealth_execution_guidelines.md` (Week 4 scope and deliverables, submission and evaluation criteria). Research: `.planning/research/SUMMARY.md`.
+
+Decisions made at milestone start: local open embedding model (`BAAI/bge-small-en-v1.5`, provisional until benchmarked on the target stack), pgvector in the existing Postgres in its own database as the Vector DB, synthetic clinic PDFs, a separate memory-capped embedder container, appointments treated as policy and vocabulary only, a thin `langchain-core` retriever adapter with retrieval itself on our own SQL/pgvector code.
+
+## v2.0 Requirements
+
+### Foundation
+
+- [ ] **KNW-01**: The shared Postgres runs the pgvector-enabled image pinned to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume with every existing database intact, and a `knowledge_db` exists with the `vector` extension created at bootstrap (superuser, not in a service migration).
+- [ ] **KNW-02**: A `knowledge` service with its own database role and Alembic migrations runs behind the gateway, verifies JWTs from the JWKS like every other service, reports health, and no other service can connect to `knowledge_db`.
+- [ ] **KNW-03**: A separate `embedder` container serves embeddings from a locally baked model with no network access at runtime, under a memory limit and thread caps; peak memory, throughput and query latency are measured on the real stack and recorded, with a documented fallback if the budget does not fit.
+- [ ] **KNW-04**: The knowledge service reads clinic, department and provider data only through new internal catalog export routes on Organization and Provider guarded by service-token audience and allowed-caller checks (401 without a token, 403 for other callers), and it has no client for the Patient service (enforced by a test).
+- [ ] **KNW-05**: The existing test suite stays green after the image swap and the new containers, including the Compose connection-budget test (updated together with its comment) and the Prometheus configuration test.
+
+### Ingestion
+
+- [ ] **ING-01**: A deterministic, seeded generator produces synthetic clinic PDFs (service catalogue, clinic policies, provider bios, FAQs, appointment and billing/cancellation policy), including hard cases: a two-column page, a table spanning pages with a repeated header, a running header and footer, and an image-only page.
+- [ ] **ING-02**: PDFs are parsed with heading structure and tables preserved and page furniture stripped; a page that would need OCR fails the run loudly instead of ingesting empty text.
+- [ ] **ING-03**: Documents are chunked by type (a table row rewritten as a self-contained sentence, a whole policy clause, one FAQ question-and-answer pair) within a token budget with zero truncated chunks, and every chunk carries provenance (document id, page, section, clinic scope, audience, model, dimension, chunker version, content hash).
+- [ ] **ING-04**: Operational data (clinics, departments, providers with specialties, availability templates) is rendered into one self-contained text record per entity from the export routes; no appointment records, slot rows or patient-linked fields are embedded.
+- [ ] **ING-05**: Ingestion is idempotent and recoverable: re-running unchanged input writes nothing, changed input replaces only the changed chunks, and a failed or killed run leaves the previous generation fully visible (generation swap in one transaction); runs are Temporal workflows with per-document status.
+- [ ] **ING-06**: A PHI canary test proves no patient identifier can reach the vector store or the logs, and ingestion logs carry ids, hashes and counts only.
+
+### Freshness (Part B: "when operational data is updated, it should be chunked, embedded and become searchable")
+
+- [ ] **FRESH-01**: A scheduled catalog sync re-renders clinic, department and provider records, compares content hashes, re-embeds only what changed, and removes or hides entities that were deactivated.
+- [ ] **FRESH-02**: A `knowledge-consumer` handles `provider.schedule_changed` events idempotently (processed-event claim in the same transaction, dead-letter topic for poison messages), so a change to an availability template reaches the search index within a documented delay without one embed call per event.
+
+### Retrieval
+
+- [ ] **RET-01**: `POST /api/knowledge/search` returns the top-k chunks with scores and citations (document, page or section) and never the embedding vectors, and the query text is not logged or traced.
+- [ ] **RET-02**: Role visibility (public, staff, admin) and clinic scope come from the token and are applied in the same SQL statement as the vector search; negative tests across the four roles and two clinics prove there is no cross-clinic or above-role leakage, and a request for another clinic returns 403.
+- [ ] **RET-03**: A filtered search returns k results whenever k matching chunks exist (iterative HNSW scan set per transaction), and an `EXPLAIN` test shows the index path with sequential scans disabled.
+- [ ] **RET-04**: A hand-written golden-query set (paraphrase, exact-term, cross-document, out-of-scope and filtered buckets) is scored with hit@1/3/5 and MRR against keyword and random baselines; it runs from a CLI and as a non-skippable pytest, a random embedder fails the quality bar, and an abstain threshold is calibrated.
+- [ ] **RET-05**: Search bounds the request body and query length and answers 503 when the embedder is unavailable, rather than returning empty results.
+- [ ] **RET-06**: Quantified retrieval NFRs are defined with justification and single-sourced (for example search p95 and p99 latency, golden-set hit@k and MRR thresholds, ingest throughput, freshness delay), and each is measured on the real stack and recorded as met or not met, stated plainly like the Part A NFRs.
+- [ ] **RET-07**: Search is also exposed as a `langchain-core` `BaseRetriever` adapter over the same scoped retrieval code, so the Week 5 LangGraph assistant can use it; retrieval itself stays on our own SQL and pgvector code.
+- [ ] **RET-08**: One end-to-end test on the real Compose stack ingests the synthetic corpus and returns a cited, correctly scoped answer through the gateway for a staff user and for a public user.
+
+### Observability
+
+- [ ] **KOBS-01**: Prometheus scrapes the knowledge API and worker and the embedder; metrics cover search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog and index freshness, and embedder latency; spans carry counts and ids only, so a failure in the retrieval pipeline can be diagnosed.
+- [ ] **KOBS-02**: A provisioned Grafana dashboard shows those metrics.
+
+### Documentation
+
+- [ ] **KDOC-01**: `docs/architecture.md`, the README and the ERD describe the knowledge service, its data flow, event flow and RBAC model, with a decision record that justifies each stack choice against the defined stack (pgvector as the Vector DB, local embedding model, our own retrieval code with a LangChain adapter now and LangGraph plus the LLM provider in Week 5), Temporal over Celery, the separate embedder, de-identification and the appointment interpretation, availability as templates, SQL-level authorization, and the sync-plus-event freshness design, with assumptions and tradeoffs.
+- [ ] **KDOC-02**: The Architecture & Decision dashboard records the Part B decisions, and a runbook explains how to re-embed on a model change and how to roll back.
+- [ ] **KDOC-03**: A Part B PRD section lists the AI use cases, functional and non-functional requirements, delivery milestones and feature traceability (each requirement mapped to code and tests), as the Part B document lists it among the expected outcomes.
+
+## Future Requirements
+
+Deferred, tracked, not in this roadmap.
+
+### Retrieval extras
+
+- **RET-09**: Hybrid search (tsvector + vector fused by reciprocal rank fusion) with a vector-only vs hybrid comparison on the golden set.
+- **RET-10**: An optional explain mode returning per-result score and stage detail.
+
+### Later weeks (Week 5 and beyond)
+
+- **AST-01..**: Patient AI assistant, booking guidance, communication generation, report and summary generation, streaming responses, AI analytics metrics and AI monitoring, LLM provider integration (separate milestone pass).
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Embedding appointment records, slot state, or any Patient-service data | PHI risk; live availability belongs to an API call at answer time (Week 5) |
+| A separate vector database | pgvector in the existing Postgres is sufficient at this scale and avoids another service |
+| Hosted embedding APIs | Sends text off the machine; the local model keeps the PHI story simple |
+| OCR, LLM chunking, rerankers | Cost and complexity beyond Week 4; image-only pages fail loudly instead |
+| Admin PDF upload endpoint | Week 4 ingests seeded documents from the CLI; upload adds an attack surface |
+| LLM provider calls and LangGraph agents | Week 5 (assistant); Week 4 has no generation step |
+| NFR-01..06/08 closure and the v1.0 security residuals | Carried forward from v1.0 as known gaps (Phases 3.1 and 3.2 were not executed) |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| (filled by the roadmapper) | | Pending |
+
+---
+*Requirements defined: 2026-12-06*
+*Last updated: 2026-12-06 after checking against docs/smarthealth_part_b.md and docs/smarthealth_execution_guidelines.md*
