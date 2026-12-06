@@ -84,8 +84,41 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| (filled by the roadmapper) | | Pending |
+| KNW-01 | Phase 4 | Pending |
+| KNW-02 | Phase 4 | Pending |
+| KNW-03 | Phase 4 | Pending |
+| KNW-04 | Phase 4 | Pending |
+| KNW-05 | Phase 4 | Pending |
+| ING-01 | Phase 5 | Pending |
+| ING-02 | Phase 5 | Pending |
+| ING-03 | Phase 5 | Pending |
+| ING-04 | Phase 5 | Pending |
+| ING-05 | Phase 5 | Pending |
+| ING-06 | Phase 5 | Pending |
+| RET-01 | Phase 6 | Pending |
+| RET-02 | Phase 6 | Pending |
+| RET-03 | Phase 6 | Pending |
+| RET-04 | Phase 6 | Pending |
+| RET-05 | Phase 6 | Pending |
+| RET-07 | Phase 6 | Pending |
+| FRESH-01 | Phase 7 | Pending |
+| FRESH-02 | Phase 7 | Pending |
+| KOBS-01 | Phase 8 | Pending |
+| KOBS-02 | Phase 8 | Pending |
+| RET-06 | Phase 8 | Pending |
+| RET-08 | Phase 8 | Pending |
+| KDOC-01 | Phase 9 | Pending |
+| KDOC-02 | Phase 9 | Pending |
+| KDOC-03 | Phase 9 | Pending |
+
+**Coverage:**
+
+- v2.0 requirements: 26 total
+- Mapped to phases: 26
+- Unmapped: 0
+
+Notes on placement: the golden-query set behind RET-04 is written in Phase 5 alongside the corpus and scored in Phase 6. KOBS-01 metrics are added as each component lands (Phases 4-7) and completed and verified in Phase 8. RET-06 and RET-08 sit in Phase 8 so that search, ingestion and freshness all exist to be measured.
 
 ---
 *Requirements defined: 2026-12-06*
-*Last updated: 2026-12-06 after checking against docs/smarthealth_part_b.md and docs/smarthealth_execution_guidelines.md*
+*Last updated: 2026-12-06 after roadmap creation (traceability filled: 26 of 26 requirements mapped to Phases 4-9)*

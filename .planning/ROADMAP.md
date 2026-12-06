@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.0 Part A Core Platform** — Phases 1, 1.1, 2, 2.1, 3 (shipped 2026-12-06, override closeout; Phases 3.1 and 3.2 inserted but not executed, carried forward)
-- 📋 **v2.0 Part B GenAI Layer** — Week 4 Data Preparation + Retrieval, Week 5 AI Assistant + Streaming (planned)
+- 🚧 **v2.0 Part B GenAI Layer** — Phases 4-9, Week 4 Data Preparation + Retrieval (in progress; Week 5 assistant and streaming follow in a later pass)
 
 ## Phases
 
@@ -21,3 +21,194 @@
 Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/milestones/v1.0-REQUIREMENTS.md`. Audit: `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
 
 </details>
+
+### 🚧 v2.0 Part B GenAI Layer
+
+**Milestone Goal:** Searchable healthcare embeddings and a working, relevance-checked semantic retrieval pipeline over SmartHealth's operational data and synthetic clinic documents (Part B, Week 4: Data Preparation + Retrieval).
+
+**Overview:** Week 4 adds a new `knowledge` service that owns a pgvector-enabled `knowledge_db` in the existing Postgres, a local, memory-capped embedder, and the pipeline that turns synthetic clinic PDFs and stable operational facts (clinics, departments, providers, specialties, availability templates) into provenance-tagged vectors, searched through an authenticated, role- and clinic-scoped API. The order follows the dependencies. The Postgres image swap is blocking and comes first, together with the service skeleton, the embedder benchmark and the guarded catalog export routes (Phase 4). The corpus and the idempotent ingestion come next, with the golden-query set written alongside the corpus (Phase 5). Scoped search and the relevance evaluation follow once there is an index to search (Phase 6). Freshness comes after search, so a change can be observed through search (Phase 7). The retrieval NFRs and the end-to-end test come once there is something real to measure (Phase 8). The PRD traceability and the decision record are written last (Phase 9). The retrieval layer must never weaken the Part A core value, and must never leak PHI or cross-clinic data.
+
+**Phase Numbering:**
+
+- Numbering continues from v1.0: the first v2.0 phase is Phase 4. The unexecuted v1.0 Phases 3.1 and 3.2 are carried-forward known gaps and are not part of v2.0.
+- Decimal phases (e.g. 5.1) are urgent insertions (marked with INSERTED).
+
+**Cross-cutting notes:**
+
+- Metrics for KOBS-01 are added as each component lands in Phases 4-7 (embedder, ingestion, search, consumer). Phase 8 completes coverage, scrape jobs and the dashboard, and verifies them.
+- Each phase records its decisions in its SUMMARY and in PROJECT.md Key Decisions, so Phase 9 compiles and justifies decisions that already exist.
+- Decided at milestone start, not open: appointments are embedded as policy and vocabulary only; the embedder is a separate memory-capped container with a measured fallback; ingestion and sync run on Temporal, not Celery; no upload endpoint; hybrid search is deferred (RET-09).
+- Sizing: this whole milestone is one assignment week. Phases 5 and 6 are the heaviest; each carries a split proposal below.
+
+- [ ] **Phase 4: Knowledge Foundation** - pgvector image swap and `knowledge_db`, authenticated `knowledge` service skeleton, benchmarked local embedder, guarded catalog export routes, existing suite still green
+- [ ] **Phase 5: Corpus and Ingestion** - Seeded synthetic clinic PDFs with hard cases, structure-aware parsing and chunking, operational catalog records, idempotent Temporal ingestion with generation swap, PHI canary, golden-query set v0
+- [ ] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter
+- [ ] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
+- [ ] **Phase 8: Retrieval Observability and Measured NFRs** - Retrieval metrics and traces, provisioned Grafana dashboard, retrieval NFRs defined and measured on the real stack, real-stack end-to-end test
+- [ ] **Phase 9: Part B Documentation and Decision Record** - Architecture docs, README and ERD, decision record, Architecture & Decision dashboard and re-embed runbook, Part B PRD with feature traceability
+
+## Phase Details
+
+### Phase 4: Knowledge Foundation
+
+**Goal**: The platform runs a pgvector-enabled Postgres with every existing database intact and a new authenticated `knowledge` service on its own `knowledge_db`. A local, memory-capped embedder serves vectors, with its cost on this machine measured. The knowledge service can read catalog data only through guarded export routes. The whole existing test suite stays green.
+**Depends on**: Phase 3 (the shipped v1.0 stack)
+**Requirements**: KNW-01, KNW-02, KNW-03, KNW-04, KNW-05
+**Success Criteria** (what must be TRUE):
+
+  1. After the Postgres image is swapped to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume, every v1.0 database still holds its data. `knowledge_db` exists with the `vector` extension, created by the bootstrap script as superuser and not by a service migration.
+  2. Through the gateway, a knowledge endpoint answers 401 without a token and succeeds with a valid JWT verified from the JWKS. The service reports healthy and runs its own Alembic migrations under its own database role. Every other service's role is refused a connection to `knowledge_db`.
+  3. The `embedder` container returns vectors of the configured dimension (384 for the provisional `BAAI/bge-small-en-v1.5`) for a batch, with no network access at runtime, under a memory limit and thread caps. Its peak memory, throughput and query latency, measured on this machine, are recorded together with the fallback to use if the memory budget does not fit.
+  4. A knowledge service token reads clinics, departments and providers from the new Organization and Provider catalog export routes. A request with no token gets 401, a token from any other caller gets 403, and a test fails if the knowledge service gains a Patient-service client.
+  5. The existing test suite passes after the image swap and the new containers. This includes the Compose connection-budget test, updated together with its comment, and the Prometheus configuration test.
+
+**Notes**:
+
+- Blocking first step: swap the image on the existing volume. Never use the bookworm tag, and never run `docker compose down -v`. Take a `docker stats` snapshot before the new containers are added (about 1.7 GiB of the 7.65 GiB Docker VM is free).
+- Research spike: benchmark the embedder on the target machine. Compare the provisional `bge-small-en-v1.5` (fastembed, ONNX) against the fallback `all-MiniLM-L6-v2` on peak RSS, chunks/s, query p50, offline start and query/passage prefix handling. Choose a separate container or the in-process single-worker fallback from the measured budget.
+- The connection budget is 241 of 297 now and about 275 after the change. Keep the knowledge pools small.
+- Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected provider specialty-ordering test.
+- Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 4 to break down)
+
+### Phase 5: Corpus and Ingestion
+
+**Goal**: Synthetic clinic documents and operational catalog data become provenance-tagged, embedded chunks in `knowledge_db`. They arrive through an idempotent, recoverable Temporal ingestion that no patient data can enter. A hand-written golden-query set exists alongside the corpus.
+**Depends on**: Phase 4
+**Requirements**: ING-01, ING-02, ING-03, ING-04, ING-05, ING-06
+**Success Criteria** (what must be TRUE):
+
+  1. Running the seeded generator twice yields identical synthetic clinic PDFs: service catalogue, clinic policies, provider bios, FAQs, and appointment and billing/cancellation policy. They include the four hard cases: a two-column page, a table spanning pages with a repeated header, a running header and footer, and an image-only page. Parsing keeps headings and tables and drops the running header and footer. The image-only page fails the run loudly instead of storing empty text.
+  2. Every stored chunk is one unit of meaning: a table row rewritten as a self-contained sentence, a whole policy clause, or one FAQ question and answer. No chunk is truncated by the embedder's token budget. Each chunk carries document id, page, section, clinic scope, audience, model, dimension, chunker version and content hash.
+  3. Each active clinic, department and provider (with specialties and availability templates) is stored as exactly one self-contained text record built from the catalog export routes. No appointment record, slot row or patient-linked field is present in the store.
+  4. Re-running ingestion on unchanged input writes nothing, and changing one document replaces only its changed chunks. Killing the worker mid-run leaves the previous generation fully visible. Every run appears as a Temporal workflow with a per-document status.
+  5. A PHI canary test proves that a planted patient identifier never reaches the vector store or any log line. Ingestion logs carry only ids, hashes and counts.
+
+**Notes**:
+
+- Also written here: golden-query set v0, with paraphrase, exact-term, cross-document, out-of-scope and filtered buckets. It is written by hand from the corpus, never generated by the embedder, and is scored under RET-04 in Phase 6.
+- The corpus includes documents for clinic A only, clinic B only, and staff only, so the Phase 6 RBAC tests have something that could leak.
+- Research spike: test the extractor on the hard-case fixtures (pdfplumber chosen, pypdf as fallback, PyMuPDF excluded for its AGPL licence). Start chunks at 200-350 tokens minus the query/passage prefix. Strip invisible text and keep doc_id/page provenance for Week 5 prompt-injection hygiene. Size the Temporal activity executor for CPU-bound parsing.
+- Size flag: this is the largest phase (6 requirements across corpus, parsing and chunking, and durable ingestion). If planning shows it will not fit its share of the week, split it with /gsd-phase into "Corpus, parsing and chunking" (ING-01, ING-02, ING-03 and the golden set; pure code, no database) and "Durable ingestion into the vector store" (ING-04, ING-05, ING-06).
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 5 to break down)
+
+### Phase 6: Scoped Semantic Search and Relevance
+
+**Goal**: An authenticated user can search the knowledge base through the gateway. They get cited, relevant chunks limited to what their role and clinic may see. The relevance bar is one a broken embedder cannot pass. The same scoped search is available as a LangChain retriever for the Week 5 assistant.
+**Depends on**: Phase 5
+**Requirements**: RET-01, RET-02, RET-03, RET-04, RET-05, RET-07
+**Success Criteria** (what must be TRUE):
+
+  1. `POST /api/knowledge/search` through the gateway returns the top-k chunks with scores and citations (document, plus page or section) and never the embedding vectors. A canary test shows the query text appears in no log line and no span.
+  2. Negative tests across the four roles and two clinics show no result above the caller's role and none from another clinic. A request for another clinic returns 403. Role and clinic predicates run in the same SQL statement as the vector search.
+  3. A filtered search returns k results whenever at least k matching chunks exist. An `EXPLAIN` test with sequential scans disabled shows the HNSW index path.
+  4. The golden-query set from Phase 5 is scored with hit@1/3/5 and MRR against keyword and random baselines, from a CLI and as a non-skippable pytest. The real model clears the quality bar, a random embedder fails it, and out-of-scope queries fall below a calibrated abstain threshold.
+  5. An oversized request body or query is rejected. Search answers 503, not an empty result, when the embedder is down. The same scoped search is callable as a `langchain-core` `BaseRetriever` and returns the same results as the API.
+
+**Notes**:
+
+- Light spike: filtered HNSW at this corpus size. Set `SET LOCAL hnsw.iterative_scan = relaxed_order` per transaction, never with a session `SET`. Tune `ef_search` and check whether a materialized re-sort is needed. Tune chunk size on the golden set.
+- Use the eval numbers to decide whether hybrid search (RET-09, deferred) is worth a later pass. Record the decision.
+- Size flag: 6 requirements on one code path. If needed, split into "Scoped search API" (RET-01, RET-02, RET-03, RET-05) and "Relevance evaluation and retriever adapter" (RET-04, RET-07).
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 6 to break down)
+
+### Phase 7: Index Freshness
+
+**Goal**: When operational data changes, it is re-chunked, re-embedded and searchable within a documented delay, without one embed call per event. Clinic, department and provider edits are caught by a scheduled catalog sync. Availability changes are caught by an idempotent consumer of `provider.schedule_changed`.
+**Depends on**: Phase 6
+**Requirements**: FRESH-01, FRESH-02
+**Success Criteria** (what must be TRUE):
+
+  1. After an admin edits a provider's specialties or a clinic's details, the next scheduled catalog sync makes the new text searchable. It re-embeds only the records whose content hash changed, and a sync with nothing changed embeds nothing.
+  2. After a clinic, department or provider is deactivated, it stops appearing in search results once the sync has run.
+  3. An edit to an availability template becomes searchable within the documented delay through the `provider.schedule_changed` consumer. Replaying the same event changes nothing. A burst of events for one provider costs one re-embed of that provider's record, not one embed call per event.
+  4. A malformed `provider.schedule_changed` message goes to the knowledge dead-letter topic, and the consumer carries on with the next message.
+
+**Notes**:
+
+- Kafka is a change signal only, because events carry ids. Content is re-read from the Phase 4 export routes and goes through the Phase 5 hash-diff pipeline.
+- Appointment events are not consumed, because appointments are policy and vocabulary only. Clinic, department and provider-profile edits emit no events, so the scheduled sync covers them.
+- No deep research is needed. Reuse the v1.0 shared consumer base: `claim_event` in the same transaction as the effect, the DLQ conventions and start-offset pinning. Register the new topic and consumer group in the event catalog.
+- If time runs short, FRESH-02 is the easiest item to defer, because the sync alone also catches schedule changes, only later. Moving it out of v2.0 needs the owner's decision.
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 7 to break down)
+
+### Phase 8: Retrieval Observability and Measured NFRs
+
+**Goal**: A failure anywhere in the retrieval pipeline can be diagnosed from metrics, traces and a Grafana dashboard. The retrieval layer's quantified NFRs are measured on the real stack and stated plainly as met or not met. One end-to-end test proves the full path through the gateway.
+**Depends on**: Phase 7
+**Requirements**: KOBS-01, KOBS-02, RET-06, RET-08
+**Success Criteria** (what must be TRUE):
+
+  1. Prometheus shows the knowledge API, the knowledge worker and the embedder as up. It has metrics for search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog, index freshness and embedder latency. A search produces one connected trace across gateway, knowledge and embedder, and its spans carry counts and ids only.
+  2. A Grafana dashboard provisioned from files shows those metrics. An embedder outage or a slow search stage can be traced to its stage from the dashboard and the trace.
+  3. The retrieval NFRs are defined with justification in one source that the docs and tests read: search p95 and p99 latency, golden-set hit@k and MRR floors, ingest throughput, and freshness delay. Each is measured on the real Compose stack and recorded as met or not met, as plainly as the Part A NFRs.
+  4. One end-to-end test on the real Compose stack ingests the synthetic corpus. Through the gateway, it returns a cited, correctly scoped answer for a staff user and for a public user, and the public user never sees a staff-only chunk.
+
+**Notes**:
+
+- The NFR numbers are single-sourced, as `loadtest/nfr.json` is for Part A, and justified from a stated demand assumption. A not-met result is recorded as not met.
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 8 to break down)
+
+**UI hint**: yes
+
+### Phase 9: Part B Documentation and Decision Record
+
+**Goal**: A mentor can understand and challenge the Week 4 design from the repository alone. The architecture docs, README and ERD describe the knowledge service as built. The decision record justifies each choice against the defined stack. The Architecture & Decision dashboard and a re-embed and rollback runbook are current. A Part B PRD maps every requirement to code and tests.
+**Depends on**: Phase 8
+**Requirements**: KDOC-01, KDOC-02, KDOC-03
+**Success Criteria** (what must be TRUE):
+
+  1. `docs/architecture.md`, the README and the ERD describe the knowledge service, its data flow, event flow and RBAC model as built. A decision record justifies each choice against the defined stack, with assumptions and tradeoffs: pgvector as the Vector DB; the local embedding model; our own retrieval code with a LangChain adapter now and LangGraph plus the LLM provider in Week 5; Temporal over Celery; the separate embedder; de-identification and the appointment interpretation; availability as templates; SQL-level authorization; and the sync-plus-event freshness design.
+  2. The Architecture & Decision dashboard shows the Part B decisions. Following the runbook re-embeds the corpus after a model change and rolls back to the previous generation.
+  3. The Part B PRD section lists the AI use cases, the functional and non-functional requirements (with the Phase 8 measured results), the delivery milestones, and a traceability table that maps each of the 26 requirements to code and tests. A test checks that every mapped path exists, as the v1.0 traceability gate did.
+
+**Notes**:
+
+- The docs state only what the code does and what was measured, with unverified items listed next to the claims they qualify (v1.0 practice).
+
+**Plans**: TBD
+
+Plans:
+
+- [ ] TBD (run /gsd-plan-phase 9 to break down)
+
+**UI hint**: yes
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 4. Knowledge Foundation | v2.0 | 0/TBD | Not started | - |
+| 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
+| 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
+| 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
+| 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
+| 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |
