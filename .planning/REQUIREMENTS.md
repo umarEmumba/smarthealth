@@ -102,6 +102,8 @@ Quantified targets added in Phase 2.1 (mentor review D1) so "reliable and consis
 - [x] **NFR-07**: Correctness under contention: 200 concurrent requests for one slot produce exactly one active appointment, and no duplicate side effect under retry. Justification: arbitrated in PostgreSQL (partial unique index plus exclusion constraints) and by `Idempotency-Key`, so it holds at any request rate
 - [ ] **NFR-08**: Durability: RPO 0 for an accepted appointment (committed to PostgreSQL before the 202 is sent), RTO at most 15 minutes. Justification: a 202 is only returned after the commit; 15 minutes bounds the saga, reaper and starter windows
 
+**Known gaps carried forward from v1.0.** Only NFR-07 is met. NFR-01..NFR-06 and NFR-08 are carried forward as known gaps of v1.0: NFR-01..NFR-05 were measured with k6 on 2026-11-26 (NFR-01, NFR-03, NFR-04 and NFR-05 re-measured on 2026-12-02) and are not met, NFR-06 and the RTO half of NFR-08 are not measured, and the stack was not sized. Phase 3.1 was inserted into the roadmap to close them but was not executed. Per-NFR status: the traceability table below and `docs/nfr.md`.
+
 **Demand model.** The project constraint is "tens of thousands of appointment requests, concurrent provider schedule updates, peak booking windows, and multi-clinic operations". Taking 50,000 booking requests per day with 60 percent of them inside a 2-hour peak gives 30,000 / 7,200 s, about 4.2 requests per second. A 5x peak minute is about 21 per second, rounded up to 25 for margin (NFR-01). An opening-time spike of 100 requests per second for one minute (NFR-02) covers a clinic network releasing a day's slots at once. Reads are bounded the same way because every booking is followed by status polls.
 
 Machine-readable targets (must equal `loadtest/nfr.json`; keep in sync, a test fails otherwise):
@@ -198,21 +200,21 @@ Explicitly excluded to prevent scope creep.
 | OBS-03 | Phase 3 | Complete |
 | DASH-03 | Phase 3 | Complete |
 | DASH-04 | Phase 3 | Complete |
-| NFR-01 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
-| NFR-02 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
-| NFR-03 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
-| NFR-04 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
-| NFR-05 | Phase 2.1 | Measured 2026-11-26: not met on the local stack |
+| NFR-01 | Phase 2.1 | Re-measured 2026-12-02 on a quiet host: still not met; at 25 req/s x 600 s, 99.98 percent of bookings answered 202, but 203 iterations were dropped, so the full rate was not applied (measured 2026-11-26: not met, 91.2 percent accepted, 1,444 dropped) |
+| NFR-02 | Phase 2.1 | Measured 2026-11-26: not met (69.3 percent not accepted); not re-run on 2026-12-02 (it would fail on saga throughput and the backlog would confound it) |
+| NFR-03 | Phase 2.1 | Re-measured 2026-12-02: not met; accept p95 810 ms / p99 1.63 s vs 300 / 800 ms (measured 2026-11-26: not met, p95 10.79 s) |
+| NFR-04 | Phase 2.1 | Re-measured 2026-12-02: not met; appointment read p95 449 ms / p99 735 ms, slot list p95 345 ms / p99 642 ms vs 200 / 500 ms (measured 2026-11-26: not met, appointment read p95 4.97 s, slot list p95 6.06 s) |
+| NFR-05 | Phase 2.1 | Re-measured 2026-12-02: not met; `booking_confirm_seconds` p95 capped at 30 s (the poll limit) vs 5 s, with 1,444 confirm timeouts; saga completion is the bottleneck (about 6,400 appointments still pending after the run, older leftovers included, draining about 10/s against 25/s arrival); the single-worker explanation is a hypothesis, not proven (measured 2026-11-26: not met, 1,201 confirm timeouts) |
 | NFR-06 | Phase 2.1 | Targets defined; availability not measured |
-| NFR-07 | Phase 2.1 | Complete (measured 2026-11-26) |
-| NFR-08 | Phase 2.1 | Targets defined; RTO not measured |
+| NFR-07 | Phase 2.1 | Complete (measured 2026-11-26, met; not re-run on 2026-12-02) |
+| NFR-08 | Phase 2.1 | Targets defined; RPO 0 by design; RTO not measured |
 
 **Coverage:**
 
 - v1 requirements: 49 total
 - Mapped to phases: 49/49
 - Unmapped: 0
-- NFR-01..NFR-08 (8 non-functional requirements) are counted separately from the 49 functional v1 requirements; they are targets delivered in Phase 2.1 and measured in Phase 3
+- NFR-01..NFR-08 (8 non-functional requirements) are counted separately from the 49 functional v1 requirements; they are targets delivered in Phase 2.1, measured with k6 on 2026-11-26 and partly re-measured (the sustained profile only) on 2026-12-02; only NFR-07 is met, and NFR-06 and the RTO half of NFR-08 are not measured
 
 **v2 (deferred, not mapped to Part A phases):** SCHEDX-01, SCHEDX-02
 
