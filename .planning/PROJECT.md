@@ -1,5 +1,18 @@
 # SmartHealth — Intelligent Healthcare Operations Platform (Part A)
 
+## Current Milestone: v2.0 Part B GenAI Layer
+
+**Goal:** Searchable healthcare embeddings and a working semantic retrieval pipeline over SmartHealth's operational data and clinic documents (Week 4: Data Preparation + Retrieval). Week 5 (patient AI assistant, streaming, AI monitoring) follows in a later pass.
+
+**Target features:**
+- PDF parsing of synthetic clinic documents (service catalogue, policies, provider bios, FAQs)
+- Chunking of operational data (clinics, providers, availability, appointments) and documents
+- Embedding generation with a local open model
+- Vector storage and search in pgvector (Postgres)
+- Semantic retrieval pipeline with a way to check relevance
+
+**Decisions made at milestone start (2026-12-06):** local open embedding model (no data leaves the machine), pgvector in the existing Postgres, synthetic PDFs so the demo is repeatable and contains no real PHI.
+
 ## What This Is
 
 SmartHealth is MediNova's foundational healthcare-operations backend — a production-grade, distributed platform for patient/provider management, appointment scheduling, visit workflows, billing pre-checks, notifications, and operational analytics. This milestone builds **Part A (the core platform)**: scalable, consistent, reliable backend services for hospitals, clinics, diagnostic centers, and telemedicine providers. It is delivered as a mentor-reviewed engineering assignment, so **defensible architecture reasoning is a graded deliverable alongside working code**.
@@ -28,7 +41,7 @@ Booking, updating, and completing an appointment must be **reliable and consiste
 
 ### Out of Scope
 
-- **Part B — GenAI layer** (data parsing/ingestion, embeddings + vector search, RAG retrieval, patient AI assistant with streaming, AI evals) — deferred to the next milestone; Part A must be solid first.
+- **Part B Week 5 (AI assistant, streaming responses, AI monitoring)** — follows the Week 4 ingestion and retrieval pass; not in this milestone scope yet.
 - **Production PHI/HIPAA hardening beyond assignment scope** — this is a learning build; security fundamentals (AuthN/AuthZ, audit trail) are in scope, full compliance certification is not.
 - **Real payment-processor integration** — billing pre-check and status workflows are modeled; live payment gateways are out of scope for Part A.
 
@@ -104,4 +117,4 @@ This document evolves at phase transitions and milestone boundaries.
 v1.0 (Part A core platform) shipped 2026-12-06 as an override closeout: all functional requirements are satisfied, NFR-07 is met, NFR-01..05 were measured and not met on the local stack, NFR-06 and the NFR-08 RTO are unmeasured. See `.planning/MILESTONES.md` (Known Gaps) and `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
 
 ---
-*Last updated: 2026-12-06 after v1.0 milestone*
+*Last updated: 2026-12-06 after starting milestone v2.0*
