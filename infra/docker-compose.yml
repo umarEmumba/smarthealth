@@ -70,7 +70,14 @@ x-app-depends-on: &app-depends-on
 
 services:
   postgres:
-    image: postgres:15-trixie
+    # Phase 4 (plan 04-02, KNW-01): the pgvector image adds the `vector` extension
+    # that knowledge_db needs. It is the stock Postgres 15 server plus the extension
+    # files, so the existing smarthealth_postgres_data volume is reused as is. The
+    # trixie variant is required: the volume was initialised on Debian trixie and its
+    # glibc collation version must not change (the bookworm variant and floating tags
+    # are never used). The swap keeps the volume; see 04-02-PLAN.md for the procedure
+    # and rollback. db-init below stays on postgres:15-trixie because it only runs psql.
+    image: pgvector/pgvector:0.8.7-pg15-trixie
     # One server hosts the five service databases AND Temporal's two. Temporal
     # alone holds ~40 connections at idle and each application worker keeps its
     # own SQLAlchemy pool (default 5 + 10 overflow), so the stock limit of 100 is
@@ -131,6 +138,8 @@ services:
       VISIT_DB_PASSWORD: ${VISIT_DB_PASSWORD:-changeme-visit-local-dev-only}
       BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:-changeme-billing-local-dev-only}
       ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-changeme-analytics-local-dev-only}
+      # Phase 4 (plan 04-02): the SERVICES loop exits 1 without this variable.
+      KNOWLEDGE_DB_PASSWORD: ${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}
     volumes:
       - ./postgres-init:/postgres-init:ro
     # The Debezium and Grafana read-only role passwords arrive as Compose
