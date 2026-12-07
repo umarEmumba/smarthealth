@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 4
+current_phase: 04
 current_phase_name: Knowledge Foundation
-status: planning
-stopped_at: Phase 4 context gathered
-last_updated: "2026-12-06T19:35:35.248Z"
-last_activity: 2026-12-06
-last_activity_desc: Roadmap for milestone v2.0 created (Phases 4-9, 26 of 26 requirements mapped)
-state_head: f3790a3e00a2f776be3d30393b03d652c3cc48b6
+status: executing
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-12-07T17:23:33.821Z"
+last_activity: 2026-12-07
+last_activity_desc: Phase 04 execution started
+state_head: 2a66abab85af149dd7a765c35d7d0672cf5cf973
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 11
+  completed_plans: 1
   percent: 0
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 4 — Knowledge Foundation
+**Current focus:** Phase 04 — Knowledge Foundation
 
 ## Current Position
 
-Phase: 4 of 9 (Knowledge Foundation)
-Plan: Not planned yet
-Status: Ready to plan
-Last activity: 2026-12-06 — Roadmap for milestone v2.0 created (Phases 4-9, 26 of 26 requirements mapped)
+Phase: 04 (Knowledge Foundation) — EXECUTING
+Plan: 2 of 11
+Status: Ready to execute
+Last activity: 2026-12-07 — Phase 04 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -57,6 +57,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 04 P01 | 3h40m | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -69,6 +74,8 @@ Recent decisions affecting current work:
 - [v2.0 start]: Appointments are embedded as policy and vocabulary only; no appointment rows, slot state or Patient-service data. The knowledge service has no Patient client.
 - [v2.0 start]: Ingestion and sync run as Temporal workflows (not Celery). Kafka is a change signal only, and content is pulled from new internal catalog export routes. Authorization is a SQL predicate in the same statement as the vector search.
 - [Roadmap v2.0]: Six phases continue the numbering (4-9). RET-06 (retrieval NFRs) and RET-08 (end-to-end test) sit in Phase 8 so there is something real to measure. KDOC-03 (PRD traceability) and the decision record come last (Phase 9). The golden-query set is written in Phase 5 and scored under RET-04 in Phase 6.
+- [Phase 04]: 04-01: slot and connector states compared for equality with the recorded baseline (all dbz_* slots already lost); baseline failures: non-e2e 16, e2e 58
+- [Phase 04]: 04-01: D-08 bands 83.0/87.0 coded and unit-tested in docker_stats_snapshot.py before any pre-add number
 
 ### Pending Todos
 
@@ -130,9 +137,9 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-06T19:35:35.234Z
-Stopped at: Phase 4 context gathered
-Resume file: .planning/phases/04-knowledge-foundation/04-CONTEXT.md
+Last session: 2026-12-07T17:23:33.797Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 

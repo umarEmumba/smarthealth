@@ -70,11 +70,11 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` (it fails on specialty list ordering).
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-**Plans**: 11 plans
+**Plans**: 1/11 plans executed
 
 Plans:
 
-- [ ] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines (non-e2e and e2e failure lists); backup and rollback tooling; amended D-08 rule coded (wave 1)
+- [x] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines (non-e2e and e2e failure lists); backup and rollback tooling; amended D-08 rule coded (wave 1)
 - [ ] 04-02-PLAN.md — Compose and bootstrap changes proven on an empty pgvector cluster, owner go/no-go right before the first stop, live swap with rehearsal and exact before/after diff, post-swap regression against the baseline failure lists (wave 2)
 - [ ] 04-03-PLAN.md — Identity knowledge client, Organization clinic/department catalog exports, secrets --only-missing (wave 3)
 - [ ] 04-04-PLAN.md — Provider catalog export and availability-route widening for knowledge (wave 3)
@@ -216,7 +216,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 4. Knowledge Foundation | v2.0 | 0/8 | Planned | - |
+| 4. Knowledge Foundation | v2.0 | 1/11 | In Progress|  |
 | 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
