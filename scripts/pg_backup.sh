@@ -133,9 +133,15 @@ case "$MODE" in
     for db in $DBS; do
       docker exec -i "$PG_CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$1"' _ "$db" > "$DEST_ABS/$db.dump"
       chmod 600 "$DEST_ABS/$db.dump"
-      ENTRIES="$(docker exec -i "$PG_CONTAINER" pg_restore --list < "$DEST_ABS/$db.dump" | grep -vc '^;' || true)"
-      [ "${ENTRIES:-0}" -gt 0 ] || die 1 "dump of $db is empty or unreadable"
-      echo "dumped $db ($(wc -c < "$DEST_ABS/$db.dump" | tr -d ' ') bytes, $ENTRIES entries)"
+      # A readable archive lists a ';' header even when the database has no objects
+      # (the legacy `smarthealth` database holds no tables), so verify the archive by
+      # its header, not by a non-zero object count.
+      LISTING="$(docker exec -i "$PG_CONTAINER" pg_restore --list < "$DEST_ABS/$db.dump")" \
+        || die 1 "dump of $db is unreadable"
+      printf '%s\n' "$LISTING" | grep -q '^; Archive created at' \
+        || die 1 "dump of $db is empty or unreadable"
+      ENTRIES="$(printf '%s\n' "$LISTING" | grep -vc '^;' || true)"
+      echo "dumped $db ($(wc -c < "$DEST_ABS/$db.dump" | tr -d ' ') bytes, ${ENTRIES:-0} entries)"
     done
     docker exec -i "$PG_CONTAINER" sh -c 'pg_dumpall -U "$POSTGRES_USER" --globals-only' > "$DEST_ABS/globals.sql"
     chmod 600 "$DEST_ABS/globals.sql"

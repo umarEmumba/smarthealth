@@ -41,7 +41,14 @@ case "$1" in
     case "$*" in
       *pg_dumpall*) echo "-- globals"; exit 0 ;;
       *pg_dump*) echo "PGDMP-fake"; exit 0 ;;
-      *pg_restore*) cat > /dev/null; echo "1; 2615 2200 SCHEMA - public x"; exit 0 ;;
+      *pg_restore*)
+        cat > /dev/null
+        # A real archive always lists a header; FAKE_PG_EMPTY_DB=1 models a database
+        # with no objects (header only), FAKE_PG_BAD_ARCHIVE=1 an unreadable archive.
+        [ "${FAKE_PG_BAD_ARCHIVE:-0}" = "1" ] && exit 1
+        echo "; Archive created at 2026-01-01 00:00:00 UTC"
+        [ "${FAKE_PG_EMPTY_DB:-0}" = "1" ] || echo "1; 2615 2200 SCHEMA - public x"
+        exit 0 ;;
       *psql*) printf 'alpha_db\\nbeta_db\\n'; exit 0 ;;
     esac ;;
 esac
@@ -160,6 +167,26 @@ def test_backup_logical_modes(fake: dict[str, object], tmp_path: Path) -> None:
     # File contents are never printed.
     assert "PGDMP-fake" not in result.stdout
     assert "-- globals" not in result.stdout
+
+
+def test_backup_logical_accepts_a_database_with_no_objects(
+    fake: dict[str, object], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The legacy `smarthealth` database holds no tables: its archive lists only a header."""
+    monkeypatch.setenv("FAKE_PG_EMPTY_DB", "1")
+    dest = tmp_path / "backups" / "logical"
+    result = _run(BACKUP, ["--logical", str(dest)], fake)
+    assert result.returncode == 0, result.stderr
+    assert "0 entries" in result.stdout
+
+
+def test_backup_logical_rejects_an_unreadable_archive(
+    fake: dict[str, object], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FAKE_PG_BAD_ARCHIVE", "1")
+    result = _run(BACKUP, ["--logical", str(tmp_path / "backups" / "logical")], fake)
+    assert result.returncode == 1
+    assert "unreadable" in result.stderr
 
 
 def test_backup_check_is_read_only(fake: dict[str, object], tmp_path: Path) -> None:
