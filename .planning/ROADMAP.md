@@ -67,24 +67,24 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Blocking first step: swap the image on the existing volume. Never use the bookworm tag, and never run `docker compose down -v`. Take a `docker stats` snapshot before the new containers are added (about 1.7 GiB of the 7.65 GiB Docker VM is free).
 - Research spike: benchmark the embedder on the target machine. Compare the provisional `bge-small-en-v1.5` (fastembed, ONNX) against the fallback `all-MiniLM-L6-v2` on peak RSS, chunks/s, query p50, offline start and query/passage prefix handling. Choose a separate container or the in-process single-worker fallback from the measured budget.
 - The connection budget is 241 of 297 now and about 275 after the change. Keep the knowledge pools small.
-- Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected provider specialty-ordering test.
+- Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` (it fails on specialty list ordering).
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
 **Plans**: 11 plans
 
 Plans:
 
-- [ ] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines (non-e2e and e2e); backup and rollback tooling; amended D-08 rule coded; go/no-go for the swap (wave 1)
-- [ ] 04-02-PLAN.md — Compose and bootstrap changes proven on an empty pgvector cluster, then the live swap with rehearsal and exact before/after diff, post-swap regression (non-e2e and e2e) (wave 2)
+- [ ] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines (non-e2e and e2e failure lists); backup and rollback tooling; amended D-08 rule coded (wave 1)
+- [ ] 04-02-PLAN.md — Compose and bootstrap changes proven on an empty pgvector cluster, owner go/no-go right before the first stop, live swap with rehearsal and exact before/after diff, post-swap regression against the baseline failure lists (wave 2)
 - [ ] 04-03-PLAN.md — Identity knowledge client, Organization clinic/department catalog exports, secrets --only-missing (wave 3)
 - [ ] 04-04-PLAN.md — Provider catalog export and availability-route widening for knowledge (wave 3)
 - [ ] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model, shared libs/embedding backend and offline selfcheck (wave 3)
 - [ ] 04-06-PLAN.md — Knowledge service skeleton: status via gateway, health and readiness, gateway row, harness registration (wave 3)
-- [ ] 04-07-PLAN.md — Knowledge Alembic baseline, database isolation, Dockerfile, no-Patient architecture test, D-12 dependency guard (wave 4)
-- [ ] 04-08-PLAN.md — D-08 projection before any new container, knowledge on the live stack, image roll through the gateway, catalog client, budget 251/297 (wave 5)
+- [ ] 04-07-PLAN.md — Knowledge Alembic baseline, database isolation, no-Patient architecture test, knowledge Dockerfile built under the approved pin (wave 4)
+- [ ] 04-08-PLAN.md — Pre-add snapshot and D-08 projection first, then knowledge on the live stack with CMD-contract and D-12 guards, image roll through the gateway, catalog client, budget 251/297 (wave 5)
 - [ ] 04-09-PLAN.md — Owner confirms the embedder topology from the projection; separate-container branch deploys the embedder (wave 6)
 - [ ] 04-10-PLAN.md — Conditional D-08 in-process fallback: embedder inside the knowledge image with one worker (no-op when separate container) (wave 7)
-- [ ] 04-11-PLAN.md — Embedder benchmark at real limits, model decision, full suite (non-e2e and e2e) against the baseline, Semgrep and code-review gate (wave 8)
+- [ ] 04-11-PLAN.md — Embedder benchmark at real limits, model decision (including a documented-gap path), regression against the baseline failure lists, then the Semgrep and code-review gate (wave 8)
 
 ### Phase 5: Corpus and Ingestion
 
