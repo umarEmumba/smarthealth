@@ -70,11 +70,18 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected provider specialty-ordering test.
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-**Plans**: TBD
+**Plans**: 8 plans
 
 Plans:
 
-- [ ] TBD (run /gsd-plan-phase 4 to break down)
+- [ ] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines; backup and rollback tooling (wave 1)
+- [ ] 04-02-PLAN.md — Go/no-go, then the live pgvector swap with knowledge_db + vector bootstrap, rehearsal, exact before/after diff (wave 2)
+- [ ] 04-03-PLAN.md — Identity knowledge client, Organization clinic/department catalog exports, secrets --only-missing (wave 3)
+- [ ] 04-04-PLAN.md — Provider catalog export and availability-route widening for knowledge (wave 3)
+- [ ] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model and offline selfcheck (wave 3)
+- [ ] 04-06-PLAN.md — Knowledge service skeleton: status via gateway, Alembic baseline, isolation and no-Patient tests (wave 3)
+- [ ] 04-07-PLAN.md — Compose wiring of knowledge and embedder, catalog client on the live stack, budget 251/297, Prometheus jobs (wave 4)
+- [ ] 04-08-PLAN.md — Embedder benchmark at real limits, model/topology decision, full suite against the baseline (wave 5)
 
 ### Phase 5: Corpus and Ingestion
 
@@ -206,7 +213,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 4. Knowledge Foundation | v2.0 | 0/TBD | Not started | - |
+| 4. Knowledge Foundation | v2.0 | 0/8 | Planned | - |
 | 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
