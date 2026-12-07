@@ -70,18 +70,21 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected provider specialty-ordering test.
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-**Plans**: 8 plans
+**Plans**: 11 plans
 
 Plans:
 
-- [ ] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines; backup and rollback tooling (wave 1)
-- [ ] 04-02-PLAN.md — Go/no-go, then the live pgvector swap with knowledge_db + vector bootstrap, rehearsal, exact before/after diff (wave 2)
+- [ ] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines (non-e2e and e2e); backup and rollback tooling; amended D-08 rule coded; go/no-go for the swap (wave 1)
+- [ ] 04-02-PLAN.md — Compose and bootstrap changes proven on an empty pgvector cluster, then the live swap with rehearsal and exact before/after diff, post-swap regression (non-e2e and e2e) (wave 2)
 - [ ] 04-03-PLAN.md — Identity knowledge client, Organization clinic/department catalog exports, secrets --only-missing (wave 3)
 - [ ] 04-04-PLAN.md — Provider catalog export and availability-route widening for knowledge (wave 3)
-- [ ] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model and offline selfcheck (wave 3)
-- [ ] 04-06-PLAN.md — Knowledge service skeleton: status via gateway, Alembic baseline, isolation and no-Patient tests (wave 3)
-- [ ] 04-07-PLAN.md — Compose wiring of knowledge and embedder, catalog client on the live stack, budget 251/297, Prometheus jobs (wave 4)
-- [ ] 04-08-PLAN.md — Embedder benchmark at real limits, model/topology decision, full suite against the baseline (wave 5)
+- [ ] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model, shared libs/embedding backend and offline selfcheck (wave 3)
+- [ ] 04-06-PLAN.md — Knowledge service skeleton: status via gateway, health and readiness, gateway row, harness registration (wave 3)
+- [ ] 04-07-PLAN.md — Knowledge Alembic baseline, database isolation, Dockerfile, no-Patient architecture test, D-12 dependency guard (wave 4)
+- [ ] 04-08-PLAN.md — D-08 projection before any new container, knowledge on the live stack, image roll through the gateway, catalog client, budget 251/297 (wave 5)
+- [ ] 04-09-PLAN.md — Owner confirms the embedder topology from the projection; separate-container branch deploys the embedder (wave 6)
+- [ ] 04-10-PLAN.md — Conditional D-08 in-process fallback: embedder inside the knowledge image with one worker (no-op when separate container) (wave 7)
+- [ ] 04-11-PLAN.md — Embedder benchmark at real limits, model decision, full suite (non-e2e and e2e) against the baseline, Semgrep and code-review gate (wave 8)
 
 ### Phase 5: Corpus and Ingestion
 
