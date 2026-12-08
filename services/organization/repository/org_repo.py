@@ -61,6 +61,28 @@ async def count_clinics(db: AsyncSession, *, include_inactive: bool = False) -> 
     return int(result.scalar_one())
 
 
+async def page_clinics(
+    db: AsyncSession,
+    *,
+    after: uuid.UUID | None,
+    limit: int,
+    include_inactive: bool,
+) -> tuple[list[Clinic], uuid.UUID | None]:
+    """One keyset page of clinics ordered by primary key (D-15).
+
+    Fetches `limit + 1` rows so "is there a next page" costs no second query. The
+    cursor is the id of the last returned row, and only when a further row exists.
+    """
+    stmt = _clinic_filter(select(Clinic), include_inactive)
+    if after is not None:
+        stmt = stmt.where(Clinic.id > after)
+    result = await db.execute(stmt.order_by(Clinic.id).limit(limit + 1))
+    rows = list(result.scalars().all())
+    page = rows[:limit]
+    next_after = page[-1].id if len(rows) > limit else None
+    return page, next_after
+
+
 async def update_clinic(
     db: AsyncSession,
     clinic_id: uuid.UUID,
