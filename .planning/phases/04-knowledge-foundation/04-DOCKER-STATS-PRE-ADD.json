@@ -1,0 +1,151 @@
+{
+  "captured_at": "2026-12-08T06:11:07+00:00",
+  "container_count": 28,
+  "containers": {
+    "smarthealth-analytics-1": {
+      "cpu_percent": 0.42,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 77898711
+    },
+    "smarthealth-analytics-consumer-1": {
+      "cpu_percent": 2.24,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 54337208
+    },
+    "smarthealth-billing-1": {
+      "cpu_percent": 0.56,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 195139994
+    },
+    "smarthealth-connect-1": {
+      "cpu_percent": 0.75,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 668257485
+    },
+    "smarthealth-gateway-1": {
+      "cpu_percent": 0.4,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 158334976
+    },
+    "smarthealth-grafana-1": {
+      "cpu_percent": 0.95,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 187695104
+    },
+    "smarthealth-identity-1": {
+      "cpu_percent": 0.94,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 195139994
+    },
+    "smarthealth-jaeger-1": {
+      "cpu_percent": 0.01,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 185702810
+    },
+    "smarthealth-kafka-1": {
+      "cpu_percent": 3.15,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 653367706
+    },
+    "smarthealth-mongo-1": {
+      "cpu_percent": 32.69,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 169449882
+    },
+    "smarthealth-notification-celery-1": {
+      "cpu_percent": 0.08,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 49534730
+    },
+    "smarthealth-notification-consumer-1": {
+      "cpu_percent": 1.88,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 31163679
+    },
+    "smarthealth-notification-temporal-worker-1": {
+      "cpu_percent": 0.03,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 33239859
+    },
+    "smarthealth-organization-1": {
+      "cpu_percent": 0.47,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 193567130
+    },
+    "smarthealth-patient-1": {
+      "cpu_percent": 0.56,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 204052890
+    },
+    "smarthealth-postgres-1": {
+      "cpu_percent": 0.33,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 293915853
+    },
+    "smarthealth-prometheus-1": {
+      "cpu_percent": 0.37,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 94225039
+    },
+    "smarthealth-provider-1": {
+      "cpu_percent": 1.15,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 202480026
+    },
+    "smarthealth-rabbitmq-1": {
+      "cpu_percent": 0.15,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 95776932
+    },
+    "smarthealth-redis-1": {
+      "cpu_percent": 0.33,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 10947133
+    },
+    "smarthealth-scheduling-1": {
+      "cpu_percent": 0.5,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 168820736
+    },
+    "smarthealth-scheduling-worker-1": {
+      "cpu_percent": 0.3,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 115867648
+    },
+    "smarthealth-schema-registry-1": {
+      "cpu_percent": 0.38,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 240019046
+    },
+    "smarthealth-temporal-1": {
+      "cpu_percent": 4.77,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 174797619
+    },
+    "smarthealth-temporal-ui-1": {
+      "cpu_percent": 0.0,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 17301504
+    },
+    "smarthealth-visit-1": {
+      "cpu_percent": 0.54,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 151519232
+    },
+    "smarthealth-visit-consumer-1": {
+      "cpu_percent": 2.36,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 46850376
+    },
+    "smarthealth-visit-worker-1": {
+      "cpu_percent": 0.11,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 113036493
+    }
+  },
+  "label": "pre-add",
+  "percent_of_vm": 58.2,
+  "total_cpu_percent": 56.42,
+  "total_mem_usage_bytes": 4782439795,
+  "vm_mem_total_bytes": 8217665536
+}
