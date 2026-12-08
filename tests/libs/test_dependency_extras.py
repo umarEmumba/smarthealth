@@ -1,0 +1,89 @@
+"""D-12 guard (plan 04-08): the Phase 4 packages live in optional extras only.
+
+Static scans of pyproject.toml and the service Dockerfiles; no Docker, no install. The base
+`dependencies` list must not contain the embedding stack, the two extras must be exactly the
+pins approved at the 04-05 package-legitimacy gate, every pre-existing service image must still
+install the bare project (so none of them grew), and the two new images install their own extra
+and run as a non-root user (T-04-47, T-04-32).
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PYPROJECT = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+
+EXISTING_SERVICES = (
+    "identity",
+    "organization",
+    "provider",
+    "patient",
+    "scheduling",
+    "billing",
+    "visit",
+    "analytics",
+    "gateway",
+    "notification",
+)
+FORBIDDEN_IN_BASE = ("fastembed", "pgvector", "onnxruntime", "numpy")
+
+
+def _package_name(requirement: str) -> str:
+    return re.split(r"[\[<>=!~; ]", requirement.strip(), maxsplit=1)[0].lower().replace("_", "-")
+
+
+def _install_lines(service: str) -> list[str]:
+    text = (REPO_ROOT / "services" / service / "Dockerfile").read_text()
+    return [line.strip() for line in text.splitlines() if "pip install" in line]
+
+
+def _user_lines(service: str) -> list[str]:
+    text = (REPO_ROOT / "services" / service / "Dockerfile").read_text()
+    return [line.split(None, 1)[1].strip() for line in text.splitlines() if line.startswith("USER ")]
+
+
+def test_base_dependencies_contain_none_of_the_phase_4_packages() -> None:
+    base = {_package_name(requirement) for requirement in PYPROJECT["project"]["dependencies"]}
+    assert base, "no base dependencies parsed"
+    assert [name for name in base if name in FORBIDDEN_IN_BASE] == []
+
+
+def test_the_knowledge_extra_is_exactly_the_approved_pgvector_pin() -> None:
+    assert PYPROJECT["project"]["optional-dependencies"]["knowledge"] == ["pgvector==0.5.1"]
+
+
+def test_the_embedder_extra_is_exactly_the_approved_fastembed_pin() -> None:
+    assert PYPROJECT["project"]["optional-dependencies"]["embedder"] == ["fastembed==0.9.1"]
+
+
+@pytest.mark.parametrize("service", EXISTING_SERVICES)
+def test_existing_service_images_install_the_bare_project(service: str) -> None:
+    lines = _install_lines(service)
+    assert len(lines) == 1, lines
+    # `pip install --no-cache-dir .` : the project itself, no extra in brackets.
+    assert re.fullmatch(r"(RUN )?pip install --no-cache-dir \.", lines[0]), lines[0]
+
+
+def test_the_embedder_image_installs_its_own_extra() -> None:
+    lines = _install_lines("embedder")
+    assert len(lines) == 1, lines
+    assert 'pip install --no-cache-dir ".[embedder]"' in lines[0]
+    assert "[knowledge]" not in lines[0]
+
+
+def test_the_knowledge_image_installs_its_own_extra() -> None:
+    lines = _install_lines("knowledge")
+    assert len(lines) == 1, lines
+    assert lines[0] == 'RUN pip install --no-cache-dir ".[knowledge]"'
+
+
+@pytest.mark.parametrize("service", ("embedder", "knowledge"))
+def test_the_new_images_run_as_a_non_root_user(service: str) -> None:
+    users = _user_lines(service)
+    assert users, f"{service}: no USER line"
+    assert users[-1] not in {"root", "0"}, users

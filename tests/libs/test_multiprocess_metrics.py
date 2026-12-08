@@ -29,7 +29,7 @@ API_DOCKERFILES: dict[str, tuple[bool, str, tuple[str, ...]]] = {
     "gateway": (False, "services.gateway.app:app", ("0.0.0.0:8000", "0.0.0.0:9100")),
     **{
         name: (True, f"services.{name}.app:app", ("0.0.0.0:8000",))
-        for name in ("billing", "analytics", "identity", "patient", "provider", "organization", "visit")
+        for name in ("billing", "analytics", "identity", "patient", "provider", "organization", "visit", "knowledge")
     },
 }
 

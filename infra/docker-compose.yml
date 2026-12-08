@@ -32,12 +32,13 @@ x-app-env: &app-env
   # Worst case against the dev Postgres, every term derived by
   # tests/libs/test_postgres_registry.py::test_compose_connection_budget:
   #   8 DB-using APIs x 2 gunicorn workers x (5 + 5)               = 160
+  #   knowledge API, 2 gunicorn workers x (3 + 2)                  =  10
   #   scheduling-worker + visit-worker, 1 process x (5 + 5) each   =  20
   #   visit-consumer + analytics-consumer, 1 process x (2 + 2) each =   8
   #   Temporal (default + visibility stores, observed)             =  40
   #   Debezium, 4 connectors x 2 connections (assumed)             =   8
   #   Grafana, one datasource, maxOpenConns 5                      =   5
-  # Worst-case connection total: 241 of 297 (max_connections 300 minus 3 reserved)
+  # Worst-case connection total: 251 of 297 (max_connections 300 minus 3 reserved)
   # Change a pool value or add a DB-using service and the test fails until this
   # comment states the new total.
   DB_POOL_SIZE: "5"
@@ -450,7 +451,9 @@ services:
       # Service-token mint (plan 02-01, D-06): Identity reads `<client>.secret`
       # from this directory for every client named in SERVICE_TOKEN_AUDIENCES.
       # The files arrive as Compose secrets, never as env values or image content.
-      # Billing calls no other service, so it has no secret here.
+      # Billing calls no other service, so it has no secret here. Phase 4 (plan 04-08):
+      # the knowledge client (audiences organization and provider) is mounted too; it
+      # takes effect when this container is recreated.
       SERVICE_CLIENT_SECRETS_DIR: /run/secrets
     depends_on: *app-depends-on
     healthcheck: *app-healthcheck
@@ -461,6 +464,8 @@ services:
         target: scheduling.secret
       - source: visit_client_secret
         target: visit.secret
+      - source: knowledge_client_secret
+        target: knowledge.secret
 
   # Organization: clinics and departments. No host port; reached via the gateway.
   organization:
@@ -770,6 +775,45 @@ services:
       retries: 6
       start_period: 40s
 
+  # Knowledge (Phase 4, plan 04-08, KNW-02, D-10): the API role only, reached through the
+  # gateway at /api/knowledge, with no host port. It owns knowledge_db (its own role,
+  # knowledge_svc, and Alembic baseline) and never talks to the Patient service (D-16):
+  # the catalog is read only through Organization's and Provider's /internal/catalog
+  # export routes with a token minted from its own client secret (Compose secret, mode
+  # 0600 on the host, mounted only here and in identity). depends_on is explicit and
+  # deliberately NOT the app-depends-on anchor, which chains to schema-init and Kafka
+  # this service does not use; it never waits for the embedder (research Pitfall 12:
+  # the status route reports the embedder, a slow embedder must not block this API).
+  # mem_limit/memswap_limit are a starting value from the D-08 projection, tuned from
+  # the measured idle use (04-08 summary). Pools: 2 workers x (3 + 2) = 10 connections.
+  knowledge:
+    build:
+      context: ..
+      dockerfile: services/knowledge/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      KNOWLEDGE_DATABASE_URL: postgresql+asyncpg://knowledge_svc:${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}@postgres:5432/knowledge_db
+      KNOWLEDGE_EMBEDDER_URL: http://embedder:8000
+      KNOWLEDGE_CLIENT_SECRET_PATH: /run/secrets/knowledge.secret
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *app-healthcheck
+    mem_limit: 384m
+    memswap_limit: 384m
+    secrets:
+      - source: knowledge_client_secret
+        target: knowledge.secret
+
   # --- Notification (plan 03-14): delivery, event triggers, reminders -------------------
   # One image (services/notification/Dockerfile), four roles. None publishes a host port:
   # the Celery worker and the consumer serve Prometheus /metrics on 9100 inside the
@@ -917,11 +961,16 @@ secrets:
     file: ./secrets/jwt_private.pem
   # Per-service client secrets for the service-token mint (plan 02-01, D-06),
   # written by scripts/generate_service_secrets.py into the gitignored
-  # infra/secrets/service-clients/. Identity gets both; each caller only its own.
+  # infra/secrets/service-clients/. Identity gets every client secret; each caller only its own.
   scheduling_client_secret:
     file: ./secrets/service-clients/scheduling.secret
   visit_client_secret:
     file: ./secrets/service-clients/visit.secret
+  # Phase 4 (plan 04-08, KNW-04, D-16): the knowledge service's client secret, created by
+  # `scripts/generate_service_secrets.py --only-missing` (never rotates the others).
+  # Mounted only in identity (to verify the mint) and knowledge (to ask for a token).
+  knowledge_client_secret:
+    file: ./secrets/service-clients/knowledge.secret
   # Phase 3 infrastructure secrets (plan 03-03 generates them under the
   # gitignored infra/secrets/infra/). debezium.properties holds `password=<value>`
   # (read by db-init and, via FileConfigProvider, by Connect); grafana_ro.secret
