@@ -615,20 +615,30 @@ Memory: the parse+tokenizer+semchunk path peaked at about 72 MiB RSS in the spik
 | A11 | Allow-listed name fields (clinic, department, provider, specialty) need length and character bounds as an extra PHI guard | C9 | A patient identifier typed into a name field would be embedded; optional hardening |
 | A12 | An ingestion run-level audit event is wanted (Phase 4 reviewer note: re-verify audit posture for writes) | Open Question 4 | Missing audit for admin-triggered corpus writes |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All eight are resolved as of 2026-12-08 (`--auto` planning). Each question below ends with its resolution and the CONTEXT amendment or plan that carries it. Question 1 is an owner-level call taken by auto mode; it is recorded as an auto decision, not as owner confirmation, and the owner may override it before execution.
 
 1. **What does D-33 mean by a canary "PDF line" (C9)?**
    - Known: no scrubber exists (deferred); a canary inside a manifest-listed PDF would be chunked verbatim.
    - Unclear: whether the owner expects an in-corpus detector.
    - Recommendation: test (a) an un-manifested PDF and a hash-mismatched PDF are refused, (b) a manifest entry with a decoy key is rejected by a strict schema, (c) decoy keys in export rows are dropped. Add the optional name-field bounds as a cheap extra. Needs owner confirmation.
+   - **RESOLVED (auto decision, CONTEXT A9; owner may override):** the recommendation is adopted, plus a runtime detector over chunk text during staging (6+ digit run, `@`, phone pattern) that fails the document with ids only, so a patient-shaped string inside a pinned PDF is also stopped.
 2. **Who creates "clinic A" and "clinic B" in the catalog (C2)?**
    - Recommendation: an idempotent `scripts/seed_knowledge_catalog.py` through the gateway with an admin login (pattern of `scripts/loadtest_seed.py`): two clinics with IANA timezones, departments, providers with specialties, weekly templates; the manifest maps slug to exact clinic name; the resolver fails on 0 or >=2 active matches.
+   - **RESOLVED (CONTEXT A2):** adopted as recommended.
 3. **Golden queries about operational records.** Catalog UUIDs differ per environment, so `expected` entries for catalog records cannot hold UUIDs. Recommendation: v0 `expected` references corpus `document_id`s only, plus a few catalog entries by `(source_kind, entity_name)` resolved at scoring time; document this in the YAML schema.
+   - **RESOLVED (CONTEXT D-35, plan 05-05):** adopted; catalog-record references are by `(source_kind, entity_name)`.
 4. **Audit event per ingestion run?** Recommendation: one `write_audit(... action="knowledge.ingest", entity_type="ingestion_run", dedupe_key=f"{workflow_id}")` per corpus run with ids/counts only (`libs/audit/writer.py` supports `dedupe_key` for retries); the worker already receives `MONGO_URL` from `*app-env`.
+   - **RESOLVED (CONTEXT A12 note, plan 05-07):** adopted; one run-level audit entry per corpus run.
 5. **Parent-inactive rule and effective-dated templates.** Recommendation: render only when entity and parents are active; apply template effective windows against an injected `as_of`; never print dates.
+   - **RESOLVED (plan 05-04 render rule):** adopted as recommended.
 6. **Corpus in image vs bind mount.** Recommendation: `COPY data/corpus ./data/corpus` in the knowledge Dockerfile (single image, reproducible, no mount to forget).
+   - **RESOLVED (plan 05-08 Dockerfile COPY):** adopted.
 7. **Vendor the tokenizer or download at build.** Recommendation: vendor (711,649 bytes, Apache-2.0 model asset) with the sha256 pinned.
+   - **RESOLVED (CONTEXT A10):** adopted.
 8. **Optional embedder hardening.** Adding `token_counts: list[int]` to the `/embed` response would let the worker compare its own counts at runtime; it changes the embedder contract and image, so it is optional. The `truncated` flag assertion is the required guard.
+   - **RESOLVED (declined):** not adopted; the embedder contract and image stay unchanged and the `truncated` flag check is the guard.
 
 ## Environment Availability
 
