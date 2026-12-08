@@ -106,11 +106,19 @@ Plans:
 - Research spike: test the extractor on the hard-case fixtures (pdfplumber chosen, pypdf as fallback, PyMuPDF excluded for its AGPL licence). Start chunks at 200-350 tokens minus the query/passage prefix. Strip invisible text and keep doc_id/page provenance for Week 5 prompt-injection hygiene. Size the Temporal activity executor for CPU-bound parsing.
 - Size flag: this is the largest phase (6 requirements across corpus, parsing and chunking, and durable ingestion). If planning shows it will not fit its share of the week, split it with /gsd-phase into "Corpus, parsing and chunking" (ING-01, ING-02, ING-03 and the golden set; pure code, no database) and "Durable ingestion into the vector store" (ING-04, ING-05, ING-06).
 
-**Plans**: TBD
+**Plans**: 9 plans
 
 Plans:
 
-- [ ] TBD (run /gsd-plan-phase 5 to break down)
+- [ ] 05-01-PLAN.md — Legitimacy gate for reportlab, pdfplumber, semchunk, tokenizers; extras and install; seeded reportlab generator, 13-PDF corpus with hard cases, 7 named fixtures, strict hash-pinned manifest, two-process determinism (wave 1)
+- [ ] 05-04-PLAN.md — Provider availability-templates export (costly contract) and CATALOG_ROUTES entry; allow-listed clinic, department and provider record renderers; clinic-slug resolver (wave 1)
+- [ ] 05-02-PLAN.md — pdfplumber parser: headings, joined tables, furniture removal (60 percent and margin-band rules), two-column order, hidden text, render mode 3, OCR gate in the A4 order (wave 2)
+- [ ] 05-05-PLAN.md — Golden-query set v0 with schema and corpus-consistency validator, owner review checkpoint (D-36) (wave 2)
+- [ ] 05-06-PLAN.md — One-way vector(384) decision, knowledge_0002 (three tables, HNSW), generation repository with carry-over in the flip transaction, xmin proofs, live API at the new head (wave 2)
+- [ ] 05-03-PLAN.md — Vendored MiniLM tokenizer, chunker by type within 200 tokens with provenance, stable keys and scope-aware hashes, Half A purity test (wave 3)
+- [ ] 05-07-PLAN.md — Temporal ingestion: corpus parent, document and catalog children, activities with ids-only payloads, validating embedder client, FAIL+ALLOW_DUPLICATE starter, catalog scope setting (wave 4)
+- [ ] 05-08-PLAN.md — knowledge-worker container, ingest CLI, corpus in the image, budget 256/297 and Prometheus pins, catalog-scope owner decision, catalog seed, real-stack e2e with Temporal visibility (wave 5)
+- [ ] 05-09-PLAN.md — PHI canary over five channels and seven sinks, subprocess kill at three points, architecture guards, regression, Semgrep and atlas-code-reviewer-agent gates (wave 6)
 
 ### Phase 6: Scoped Semantic Search and Relevance
 
@@ -217,7 +225,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
-| 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
+| 5. Corpus and Ingestion | v2.0 | 0/9 | Planned | - |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
