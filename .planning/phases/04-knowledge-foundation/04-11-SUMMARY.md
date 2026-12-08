@@ -158,7 +158,7 @@ None. The benchmark containers ran `--network none`, printed numbers only, and n
 ## Requirements
 
 - **KNW-03 complete:** the separate embedder serves from a locally baked pinned model with no network at runtime, under a 768 MiB limit with swap equal to it and thread caps; peak memory, throughput and query latency were measured on this machine and recorded (04-EMBEDDER-BENCH.json) with the fallback model measured and the owner's confirmed decision.
-- **KNW-05 complete:** after all Phase 4 changes there is no new failure in either section against the 04-TEST-BASELINE failure list (per-section counts above), including the Compose connection-budget and Prometheus configuration tests (quick run and full suite).
+- **KNW-05 complete, accepted as "no worse than baseline" (owner decision "accept-baseline", 2026-12-08):** the suite is not green; the v1.0 e2e section is still red (54 ids) because the Phase 3 Debezium slots are lost, which predates Phase 4 and is a Phase 3 carry-over. After all Phase 4 changes there is no new failure in either section against the 04-TEST-BASELINE failure list (per-section counts above), including the Compose connection-budget and Prometheus configuration tests (quick run and full suite).
 
 ## Self-Check: PASSED
 

@@ -40,7 +40,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Decided at milestone start, not open: appointments are embedded as policy and vocabulary only; the embedder is a separate memory-capped container with a measured fallback; ingestion and sync run on Temporal, not Celery; no upload endpoint; hybrid search is deferred (RET-09).
 - Sizing: this whole milestone is one assignment week. Phases 5 and 6 are the heaviest; each carries a split proposal below.
 
-- [ ] **Phase 4: Knowledge Foundation** - pgvector image swap and `knowledge_db`, authenticated `knowledge` service skeleton, benchmarked local embedder, guarded catalog export routes, existing suite still green
+- [x] **Phase 4: Knowledge Foundation** - pgvector image swap and `knowledge_db`, authenticated `knowledge` service skeleton, benchmarked local embedder, guarded catalog export routes, existing suite still green (completed 2026-12-08)
 - [ ] **Phase 5: Corpus and Ingestion** - Seeded synthetic clinic PDFs with hard cases, structure-aware parsing and chunking, operational catalog records, idempotent Temporal ingestion with generation swap, PHI canary, golden-query set v0
 - [ ] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter
 - [ ] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
@@ -70,7 +70,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` (it fails on specialty list ordering).
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-**Plans**: 11/11 plans executed
+**Plans**: 11/11 plans complete
 
 Plans:
 
@@ -216,7 +216,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 4. Knowledge Foundation | v2.0 | 11/11 | In Progress|  |
+| 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
