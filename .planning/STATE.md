@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 04
 current_phase_name: Knowledge Foundation
 status: executing
-stopped_at: Completed 04-07-PLAN.md
-last_updated: "2026-12-08T06:10:16.006Z"
+stopped_at: Completed 04-08-PLAN.md
+last_updated: "2026-12-08T06:30:28.809Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: fba3a07332d9c6f2faac129b9728e70fe2e898f0
+state_head: 0ec303e79585371a5ea3a860f55f4016d6818344
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 7
+  completed_plans: 8
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 04 (Knowledge Foundation) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -68,6 +68,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P06 | 15min | 2 tasks | 14 files |
 | Phase 04 P05 | 35min | 3 tasks | 11 files |
 | Phase 04 P07 | 20min | 3 tasks | 10 files |
+| Phase 04 P08 | 40min | 4 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-05: embedder backend lives in libs/embedding.py (lazy fastembed import) so the separate container and the 04-10 in-process fallback share one implementation; query instruction applied once in the app; truncated from tokenizer overflow
 - [Phase 04]: 04-05: owner approved fastembed 0.9.1 and pgvector 0.5.1 at the legitimacy gate; extras knowledge and embedder only, base dependencies unchanged (D-12)
 - [Phase 04]: 04-07: knowledge_0001 is a version marker that only verifies the vector extension (never creates it; D-04, D-11); no-Patient scanner uses its own absolute-import collector; all-settings walk re-rooted at PlatformSettings
+- [Phase 04]: 04-08: knowledge keeps mem_limit 384m (idle 204.8 MiB, 53 percent); D-08 projection 72.9 percent, outcome separate-container recorded for the 04-09 owner checkpoint
+- [Phase 04]: 04-08: catalog CLI keeps stdout for counts only (structlog to stderr, httpx logger at WARNING)
 
 ### Pending Todos
 
@@ -153,8 +156,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-08T06:10:15.969Z
-Stopped at: Completed 04-07-PLAN.md
+Last session: 2026-12-08T06:30:28.779Z
+Stopped at: Completed 04-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
