@@ -70,7 +70,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` (it fails on specialty list ordering).
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-**Plans**: 9/11 plans executed
+**Plans**: 10/11 plans executed
 
 Plans:
 
@@ -83,7 +83,7 @@ Plans:
 - [x] 04-07-PLAN.md — Knowledge Alembic baseline, database isolation, no-Patient architecture test, knowledge Dockerfile built under the approved pin (wave 4)
 - [x] 04-08-PLAN.md — Pre-add snapshot and D-08 projection first, then knowledge on the live stack with CMD-contract and D-12 guards, image roll through the gateway, catalog client, budget 251/297 (wave 5)
 - [x] 04-09-PLAN.md — Owner confirms the embedder topology from the projection; separate-container branch deploys the embedder (wave 6)
-- [ ] 04-10-PLAN.md — Conditional D-08 in-process fallback: embedder inside the knowledge image with one worker (no-op when separate container) (wave 7)
+- [x] 04-10-PLAN.md — Conditional D-08 in-process fallback: embedder inside the knowledge image with one worker (no-op when separate container) (wave 7)
 - [ ] 04-11-PLAN.md — Embedder benchmark at real limits, model decision (including a documented-gap path), regression against the baseline failure lists, then the Semgrep and code-review gate (wave 8)
 
 ### Phase 5: Corpus and Ingestion
@@ -216,7 +216,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 4. Knowledge Foundation | v2.0 | 9/11 | In Progress|  |
+| 4. Knowledge Foundation | v2.0 | 10/11 | In Progress|  |
 | 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
