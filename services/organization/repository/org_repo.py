@@ -163,6 +163,30 @@ async def list_departments(
     return list(result.scalars().all())
 
 
+async def page_departments(
+    db: AsyncSession,
+    *,
+    after: uuid.UUID | None,
+    limit: int,
+    include_inactive: bool,
+) -> tuple[list[Department], uuid.UUID | None]:
+    """One keyset page of departments ordered by primary key (D-15).
+
+    Same contract as `page_clinics`. This is a deliberate all-clinics read for the
+    knowledge-only internal export; it is never reachable from a public route.
+    """
+    stmt = select(Department)
+    if not include_inactive:
+        stmt = stmt.where(Department.is_active.is_(True))
+    if after is not None:
+        stmt = stmt.where(Department.id > after)
+    result = await db.execute(stmt.order_by(Department.id).limit(limit + 1))
+    rows = list(result.scalars().all())
+    page = rows[:limit]
+    next_after = page[-1].id if len(rows) > limit else None
+    return page, next_after
+
+
 async def get_department(db: AsyncSession, department_id: uuid.UUID) -> Department | None:
     """Fetch a department by id alone.
 

@@ -175,3 +175,31 @@ async def export_clinics(
         outcome="ok",
     )
     return ClinicCatalogPage(items=items, next_after=next_after)
+
+
+@router.get("/catalog/departments", response_model=DepartmentCatalogPage)
+async def export_departments(
+    limit: int = Query(default=100, ge=1, le=500),
+    after: uuid.UUID | None = Query(default=None),
+    include_inactive: bool = Query(default=True),
+    _caller: InternalCaller = Depends(
+        require_internal_caller(audience="organization", allowed_services=frozenset({"knowledge"}))
+    ),
+    db: AsyncSession = Depends(get_db),
+) -> DepartmentCatalogPage:
+    """One keyset page of departments for the knowledge service (D-14, D-15)."""
+    departments, next_after = await org_repo.page_departments(
+        db, after=after, limit=limit, include_inactive=include_inactive
+    )
+    items = [
+        DepartmentExport(id=d.id, clinic_id=d.clinic_id, name=d.name, is_active=d.is_active)
+        for d in departments
+    ]
+    log.info(
+        "internal.catalog_export",
+        entity="department",
+        count=len(items),
+        has_more=next_after is not None,
+        outcome="ok",
+    )
+    return DepartmentCatalogPage(items=items, next_after=next_after)
