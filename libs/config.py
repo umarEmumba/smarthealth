@@ -1,10 +1,16 @@
 """Shared infrastructure settings, common to every service process.
 
-`SharedSettings` holds ONLY what every service needs and none of them owns:
-the shared Mongo audit sink, the shared Redis (JWT denylist, rate limits),
-the OTLP endpoint, the internal base URLs of the other services, and the
-JWKS-cache / internal-HTTP knobs. Each service subclasses it (e.g.
-`IdentitySettings`) to add its OWN prefixed database URL and secrets.
+`PlatformSettings` is what every process needs and none of them owns: the shared
+Mongo audit sink, the shared Redis (JWT denylist, rate limits), the OTLP endpoint,
+Identity's base URL (every service verifies JWTs through its JWKS), and the
+JWKS-cache / internal-HTTP knobs. `SharedSettings(PlatformSettings)` adds the
+internal base URLs of the other services; each existing service subclasses it
+(e.g. `IdentitySettings`) to add its OWN prefixed database URL and secrets.
+
+A service that must not reach some peer subclasses `PlatformSettings` and declares
+only the peer URLs it calls: the knowledge service must never reach Patient (D-16,
+KNW-04), and Pydantic cannot delete an inherited field, so it does not inherit
+`patient_service_url` in the first place.
 
 Deliberately absent: any database URL and any JWT secret. A bare
 `DATABASE_URL` shared across services would silently point a new service at
@@ -28,7 +34,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class SharedSettings(BaseSettings):
+class PlatformSettings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -50,14 +56,9 @@ class SharedSettings(BaseSettings):
     # --- OpenTelemetry / Jaeger (OTLP ingestion) ---
     otlp_endpoint: str = "http://localhost:4317"
 
-    # --- Internal service base URLs (docker-compose network names) ---
+    # --- Identity base URL (docker-compose network name) ---
+    # Every service verifies JWTs through Identity's JWKS, so this stays in the base.
     identity_service_url: str = "http://identity:8000"
-    organization_service_url: str = "http://organization:8000"
-    provider_service_url: str = "http://provider:8000"
-    patient_service_url: str = "http://patient:8000"
-    scheduling_service_url: str = "http://scheduling:8000"
-    visit_service_url: str = "http://visit:8000"
-    billing_service_url: str = "http://billing:8000"
 
     # --- Temporal (plan 02-06, D-05) ---
     # The API process connects lazily (it must boot and serve reads while
@@ -92,9 +93,6 @@ class SharedSettings(BaseSettings):
     kafka_bootstrap_servers: str = "localhost:9092"
     schema_registry_url: str = "http://localhost:8081"
 
-    # --- Analytics service (plan 03-01; read-only metrics API, D-10) ---
-    analytics_service_url: str = "http://analytics:8000"
-
     # --- JWKS cache + internal HTTP behaviour ---
     jwks_cache_ttl_seconds: int = 300
     jwks_miss_backoff_seconds: int = 30
@@ -109,6 +107,24 @@ class SharedSettings(BaseSettings):
     @property
     def jwks_url(self) -> str:
         return f"{self.identity_service_url}/.well-known/jwks.json"
+
+
+class SharedSettings(PlatformSettings):
+    """`PlatformSettings` plus the internal base URLs of the other services."""
+
+    # --- Internal service base URLs (docker-compose network names) ---
+    organization_service_url: str = "http://organization:8000"
+    provider_service_url: str = "http://provider:8000"
+    patient_service_url: str = "http://patient:8000"
+    scheduling_service_url: str = "http://scheduling:8000"
+    visit_service_url: str = "http://visit:8000"
+    billing_service_url: str = "http://billing:8000"
+
+    # --- Analytics service (plan 03-01; read-only metrics API, D-10) ---
+    analytics_service_url: str = "http://analytics:8000"
+
+    # --- Knowledge service (Phase 4; read-only status API on the gateway, D-10) ---
+    knowledge_service_url: str = "http://knowledge:8000"
 
 
 shared_settings = SharedSettings()

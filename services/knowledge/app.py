@@ -1,0 +1,56 @@
+"""Knowledge service app factory: the API role over knowledge_db (Phase 4; D-10).
+
+Phase 4 serves health, readiness and one authenticated status route; ingestion,
+search and freshness arrive in later phases. The service owns knowledge_db and has
+no URL, role or import for any other service's database (D-16).
+
+Every bearer token is verified LOCALLY with a `JwksClient` over Identity's public JWKS.
+The module imports neither pgvector nor fastembed: the test harness imports every
+registered app at collection (research Pitfall 9), and the embedder is a separate
+container reached over HTTP.
+"""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+from fastapi import FastAPI
+
+from libs.auth.jwks_client import JwksClient
+from libs.health import build_health_router
+from libs.observability.http_metrics import instrument_http
+from libs.observability.logging import configure_logging
+from libs.observability.otel import setup_tracing
+from services.knowledge.api.status import router as status_router
+from services.knowledge.config import settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    yield
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="SmartHealth Knowledge Service", lifespan=lifespan)
+
+    # /health is database-only: an embedder still loading must not mark knowledge unhealthy.
+    app.include_router(build_health_router("knowledge", lambda: settings.database_url))
+    app.include_router(status_router)
+
+    # Every token is verified locally against Identity's cached public JWKS.
+    app.state.key_resolver = JwksClient.from_settings(settings)
+    # None = use the process-default timeout-bounded client; the test harness
+    # injects its in-process mesh here (also what the JWKS fetch goes through).
+    app.state.internal_http_client = None
+
+    # No request/response body capture anywhere (see libs/observability/otel.py).
+    setup_tracing(app, service_name="smarthealth-knowledge")
+
+    instrument_http(app).expose(app)
+
+    return app
+
+
+app = create_app()

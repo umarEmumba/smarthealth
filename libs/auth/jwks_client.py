@@ -31,7 +31,7 @@ from typing import Any
 import httpx
 
 from libs.auth.verification import JWT_ALGORITHM, KeysUnavailable, TokenError
-from libs.config import SharedSettings
+from libs.config import PlatformSettings
 from libs.http import outgoing_headers
 from libs.observability.logging import get_logger
 
@@ -58,7 +58,7 @@ class JwksClient:
         self.fetch_count = 0
 
     @classmethod
-    def from_settings(cls, settings: SharedSettings) -> "JwksClient":
+    def from_settings(cls, settings: PlatformSettings) -> "JwksClient":
         return cls(
             settings.jwks_url,
             cache_ttl_seconds=settings.jwks_cache_ttl_seconds,

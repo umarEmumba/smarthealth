@@ -62,7 +62,7 @@ def _ensure_test_signing_key() -> None:
 _ensure_test_signing_key()
 
 
-SERVICE_CLIENTS: tuple[str, ...] = ("scheduling", "visit", "billing")
+SERVICE_CLIENTS: tuple[str, ...] = ("scheduling", "visit", "billing", "knowledge")
 
 
 def _ensure_test_service_client_secrets() -> None:
@@ -119,6 +119,7 @@ HARNESS_SERVICES: tuple[str, ...] = (
     "billing",
     "visit",
     "analytics",
+    "knowledge",
     "gateway",
 )
 ENTRY_SERVICE = "gateway"
