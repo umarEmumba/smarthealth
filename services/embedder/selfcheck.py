@@ -16,6 +16,7 @@ import json
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from typing import Any
@@ -76,11 +77,15 @@ def _run(app_factory: Callable[[], FastAPI] | None) -> tuple[list[str], dict[str
 
 def probe(base_url: str, wait_seconds: float = 120) -> list[str]:
     """Poll `/health` until 200 (up to wait_seconds), then require one 384-float vector."""
+    # urllib also opens file:// URLs; the probe target is an operator-supplied value, so only
+    # http(s) is accepted.
+    if urllib.parse.urlparse(base_url).scheme not in ("http", "https"):
+        return ["probe URL must be http or https"]
     base = base_url.rstrip("/")
     deadline = time.monotonic() + wait_seconds
     while True:
         try:
-            with urllib.request.urlopen(f"{base}/health", timeout=5) as response:  # noqa: S310
+            with urllib.request.urlopen(f"{base}/health", timeout=5) as response:  # noqa: S310  # nosemgrep: dynamic-urllib-use-detected
                 if response.status == 200:
                     break
         except (urllib.error.URLError, OSError):
@@ -96,7 +101,7 @@ def probe(base_url: str, wait_seconds: float = 120) -> list[str]:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310  # nosemgrep: dynamic-urllib-use-detected
             status = response.status
             payload = json.loads(response.read())
     except (urllib.error.URLError, OSError, ValueError) as exc:
