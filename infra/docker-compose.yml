@@ -543,6 +543,9 @@ services:
         condition: service_healthy
       analytics:
         condition: service_healthy
+      # Phase 4 (plan 04-08, D-13): routed like every other service (/api/knowledge).
+      knowledge:
+        condition: service_healthy
       redis:
         condition: service_healthy
     healthcheck: *app-healthcheck

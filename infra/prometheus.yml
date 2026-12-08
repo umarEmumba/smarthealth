@@ -82,3 +82,8 @@ scrape_configs:
   - job_name: "rabbitmq"
     static_configs:
       - targets: ["rabbitmq:15692"]
+
+  # --- Phase 4 (plan 04-08): the knowledge API (D-13), scraped on its gunicorn port ---
+  - job_name: "smarthealth-knowledge"
+    static_configs:
+      - targets: ["knowledge:8000"]

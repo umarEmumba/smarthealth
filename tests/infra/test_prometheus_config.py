@@ -32,6 +32,7 @@ EXPECTED_JOBS = {
     "smarthealth-billing",
     "smarthealth-visit",
     "smarthealth-analytics",
+    "smarthealth-knowledge",
     "smarthealth-scheduling-worker",
     "smarthealth-visit-worker",
     "smarthealth-notification-temporal-worker",
@@ -137,3 +138,7 @@ def test_the_celery_worker_and_the_kafka_consumers_are_scraped_on_9100(
         assert scrape_configs[job] == [f"{service}:9100"]
     assert scrape_configs["rabbitmq"] == ["rabbitmq:15692"]
     assert scrape_configs["smarthealth-analytics"] == ["analytics:8000"]
+
+
+def test_the_knowledge_api_is_scraped_on_its_application_port(scrape_configs: dict[str, list[str]]) -> None:
+    assert scrape_configs["smarthealth-knowledge"] == ["knowledge:8000"]

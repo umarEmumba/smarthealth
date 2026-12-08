@@ -88,3 +88,6 @@ def test_only_identity_and_knowledge_mount_the_knowledge_secret(compose: dict[st
     assert mounted == {"identity", "knowledge"}
     assert compose["secrets"]["knowledge_client_secret"]["file"].endswith("service-clients/knowledge.secret")
 
+
+def test_the_gateway_waits_for_knowledge_like_every_routed_service(compose: dict[str, Any]) -> None:
+    assert compose["services"]["gateway"]["depends_on"]["knowledge"]["condition"] == "service_healthy"
