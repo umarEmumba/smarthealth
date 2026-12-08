@@ -11,7 +11,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 
 ### Foundation
 
-- [ ] **KNW-01**: The shared Postgres runs the pgvector-enabled image pinned to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume with every existing database intact, and a `knowledge_db` exists with the `vector` extension created at bootstrap (superuser, not in a service migration).
+- [x] **KNW-01**: The shared Postgres runs the pgvector-enabled image pinned to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume with every existing database intact, and a `knowledge_db` exists with the `vector` extension created at bootstrap (superuser, not in a service migration).
 - [ ] **KNW-02**: A `knowledge` service with its own database role and Alembic migrations runs behind the gateway, verifies JWTs from the JWKS like every other service, reports health, and no other service can connect to `knowledge_db`.
 - [ ] **KNW-03**: A separate `embedder` container serves embeddings from a locally baked model with no network access at runtime, under a memory limit and thread caps; peak memory, throughput and query latency are measured on the real stack and recorded, with a documented fallback if the budget does not fit.
 - [ ] **KNW-04**: The knowledge service reads clinic, department and provider data only through new internal catalog export routes on Organization and Provider guarded by service-token audience and allowed-caller checks (401 without a token, 403 for other callers), and it has no client for the Patient service (enforced by a test).
@@ -84,7 +84,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| KNW-01 | Phase 4 | Pending |
+| KNW-01 | Phase 4 | Complete |
 | KNW-02 | Phase 4 | Pending |
 | KNW-03 | Phase 4 | Pending |
 | KNW-04 | Phase 4 | Pending |

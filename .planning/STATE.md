@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 04
 current_phase_name: Knowledge Foundation
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-12-07T17:23:33.821Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-12-08T05:26:45.463Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 2a66abab85af149dd7a765c35d7d0672cf5cf973
+state_head: f9a4f99e617e3a81eac537a1908020117e41f29f
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 04 (Knowledge Foundation) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -62,6 +62,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 04 P01 | 3h40m | 2 tasks | 10 files |
+| Phase 04 P02 | 13min outage window (e2e wait many hours) | 4 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -76,6 +77,8 @@ Recent decisions affecting current work:
 - [Roadmap v2.0]: Six phases continue the numbering (4-9). RET-06 (retrieval NFRs) and RET-08 (end-to-end test) sit in Phase 8 so there is something real to measure. KDOC-03 (PRD traceability) and the decision record come last (Phase 9). The golden-query set is written in Phase 5 and scored under RET-04 in Phase 6.
 - [Phase 04]: 04-01: slot and connector states compared for equality with the recorded baseline (all dbz_* slots already lost); baseline failures: non-e2e 16, e2e 58
 - [Phase 04]: 04-01: D-08 bands 83.0/87.0 coded and unit-tested in docker_stats_snapshot.py before any pre-add number
+- [Phase 04]: 04-02: D-02 connector and slot state judged as equality with the recorded baseline (all dbz_* slots already lost); swap diff covers data, roles, extensions, slots only
+- [Phase 04]: 04-02: only KNW-01 marked complete; KNW-02 needs the knowledge service and KNW-05 spans later plans new containers
 
 ### Pending Todos
 
@@ -137,8 +140,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-07T17:23:33.797Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-12-08T05:26:45.436Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
