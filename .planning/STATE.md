@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 04
 current_phase_name: Knowledge Foundation
-status: executing
-stopped_at: Completed 04-10-PLAN.md (not applicable, separate-container)
-last_updated: "2026-12-08T06:41:39.042Z"
+status: verifying
+stopped_at: Completed 04-11-PLAN.md
+last_updated: "2026-12-08T10:36:35.116Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 155adbd425de2b5aa1d50a16081d7a69adbc1569
+state_head: 4c69eba9d7383812b4a021e91a4ecd93a198606f
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 10
+  completed_plans: 11
   percent: 0
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 Phase: 04 (Knowledge Foundation) — EXECUTING
 Plan: 11 of 11
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-07 — Phase 04 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -71,6 +71,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P08 | 40min | 4 tasks | 11 files |
 | Phase 04 P09 | 5 min | 2 tasks | 5 files |
 | Phase 04 P10 | 3min | 0 tasks | 0 files |
+| Phase 04 P11 | 5h | 4 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -98,6 +99,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-08: knowledge keeps mem_limit 384m (idle 204.8 MiB, 53 percent); D-08 projection 72.9 percent, outcome separate-container recorded for the 04-09 owner checkpoint
 - [Phase 04]: 04-08: catalog CLI keeps stdout for counts only (structlog to stderr, httpx logger at WARNING)
 - [Phase 04]: 04-09: owner confirmed separate-container embedder topology from the D-08 projection (idle 58.2, projected 72.9); equals the computed outcome, not an override. Embedder idle 252 MiB of 768 MiB.
+- [Phase 04]: 04-11: embedder model switched to all-MiniLM-L6-v2 (D-07 amended; owner accept; bge-small 14.80 vs 15 chunks/s, MiniLM 25.54); Phase 5 caps chunks near 200 tokens
 
 ### Pending Todos
 
@@ -159,8 +161,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-08T06:41:39.016Z
-Stopped at: Completed 04-10-PLAN.md (not applicable, separate-container)
+Last session: 2026-12-08T10:36:35.086Z
+Stopped at: Completed 04-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
