@@ -207,7 +207,13 @@
     "ok": true,
     "retried": false
   },
-  "owner_decision": null,
+  "owner_decision": {
+    "answer": "accept",
+    "decided_at": "2026-12-08T06:55:16+00:00",
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "overrides_computed_outcome": false,
+    "reason": "Owner accepted the computed D-07 outcome (switch-minilm): bge-small missed throughput (median 14.80 vs 15 chunks/s), MiniLM passed every threshold. Not an override. Phase 5 caps chunks near 200 tokens (256-token window)."
+  },
   "rule": "rule: D-07 as amended by owner decision 3 (2026-12-07)",
   "runs": {
     "bge-small": [
@@ -441,7 +447,7 @@
     },
     "minilm": true
   },
-  "status": "provisional",
+  "status": "confirmed",
   "stopped_during_runs": "embedder",
   "thresholds": {
     "dim": 384,

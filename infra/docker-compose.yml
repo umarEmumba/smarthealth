@@ -831,6 +831,16 @@ services:
     build:
       context: ..
       dockerfile: services/embedder/Dockerfile
+      # Model switched to all-MiniLM-L6-v2 at 04-11 (D-07 as amended by owner decision 3,
+      # 2026-12-07; owner answer "accept", 2026-12-08). Measured in 04-EMBEDDER-BENCH.json:
+      # bge-small missed 15 chunks/s (median 14.80) while MiniLM passed every threshold
+      # (25.54 chunks/s, p95 3.78 ms, peak RSS 346 MiB). 256-token window: Phase 5 caps
+      # chunks near 200 tokens. Pinned revision; reverting = delete these four args.
+      args:
+        MODEL_NAME: sentence-transformers/all-MiniLM-L6-v2
+        MODEL_REPO: Qdrant/all-MiniLM-L6-v2-onnx
+        MODEL_REVISION: d13954661f83248295ba75c1ed411eef3b7b936e
+        MODEL_FILES: config.json,model.onnx,special_tokens_map.json,tokenizer.json,tokenizer_config.json
     environment:
       OTLP_ENDPOINT: http://jaeger:4317
       HF_HUB_OFFLINE: "1"
