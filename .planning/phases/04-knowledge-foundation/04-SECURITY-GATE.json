@@ -21,9 +21,52 @@
   },
   "code_review": {
     "agent": "atlas-code-reviewer-agent",
-    "verdict": "PENDING",
-    "files_reviewed": 0,
-    "findings": [],
+    "verdict": "APPROVED",
+    "files_reviewed": 32,
+    "findings": [
+      {
+        "severity": "minor",
+        "path": "services/embedder/app.py",
+        "line": 217,
+        "summary": "get_logger('embedder') is created per request; hoist to module scope.",
+        "action": "follow-up, not fixed in 04-11"
+      },
+      {
+        "severity": "minor",
+        "path": "services/embedder/app.py",
+        "line": 92,
+        "summary": "Duplicate Content-Length headers: the last value wins; refuse the request when they disagree.",
+        "action": "follow-up, not fixed in 04-11"
+      },
+      {
+        "severity": "minor",
+        "path": "services/knowledge/catalog_client.py",
+        "line": 162,
+        "summary": "Imports the private libs.http._get_default_client; expose a public helper.",
+        "action": "follow-up, not fixed in 04-11"
+      },
+      {
+        "severity": "minor",
+        "path": "services/knowledge/catalog_client.py",
+        "line": 107,
+        "summary": "Page-shape check iterates every item (bounded by the 500-row limit); add a comment saying so.",
+        "action": "follow-up, not fixed in 04-11"
+      },
+      {
+        "severity": "minor",
+        "path": "services/knowledge/catalog_client.py",
+        "line": 103,
+        "summary": "Builds the URL string then passes it back to httpx; pass params directly.",
+        "action": "follow-up, not fixed in 04-11"
+      },
+      {
+        "severity": "minor",
+        "path": "services/knowledge/api/status.py",
+        "line": 89,
+        "summary": "/ready 503 log line has no correlation id (covered by HTTP instrumentation).",
+        "action": "follow-up, not fixed in 04-11"
+      }
+    ],
     "files_for_review": [
       "infra/.env.example",
       "infra/docker-compose.yml",
@@ -96,7 +139,12 @@
       "tests/provider/test_catalog_export.py",
       "tests/tools/test_generate_service_secrets.py"
     ],
-    "note": "The executor cannot spawn atlas-code-reviewer-agent. The orchestrator runs the gate and replaces verdict, files_reviewed and findings; the phase is not closed until verdict is APPROVED.",
-    "recorded_at": "2026-12-08T10:29:23+00:00"
+    "recorded_at": "2026-12-08T10:35:42+00:00",
+    "files_in_scope": 70,
+    "coverage_note": "The reviewer read 32 of the 70 files in scope (every production-code and infra file plus a test slice), not all 70. No critical, high or medium findings. HIPAA, HITRUST, Semgrep and test coverage: PASS/ADEQUATE.",
+    "reviewer_notes": [
+      "When Phase 5 adds ingestion tables, re-verify the audit-event posture for writes."
+    ],
+    "reviewed_diff": "git diff d171051..03241dc -- . ':!.planning'"
   }
 }
