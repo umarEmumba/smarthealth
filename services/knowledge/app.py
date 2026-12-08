@@ -22,6 +22,7 @@ from libs.health import build_health_router
 from libs.observability.http_metrics import instrument_http
 from libs.observability.logging import configure_logging
 from libs.observability.otel import setup_tracing
+from services.knowledge.api.status import ops_router
 from services.knowledge.api.status import router as status_router
 from services.knowledge.config import settings
 
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
 
     # /health is database-only: an embedder still loading must not mark knowledge unhealthy.
     app.include_router(build_health_router("knowledge", lambda: settings.database_url))
+    app.include_router(ops_router)  # /ready: database plus the vector extension
     app.include_router(status_router)
 
     # Every token is verified locally against Identity's cached public JWKS.
