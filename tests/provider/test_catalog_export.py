@@ -19,6 +19,7 @@ import pytest
 from httpx import AsyncClient
 
 from tests.conftest import bootstrap_admin_and_login, service_base_url, unique_email
+from tests.provider.test_internal_providers import AVAILABILITY_KEYS, _templates
 
 PASSWORD = "correct-horse-battery"
 PROVIDER_KEYS = {"id", "department_id", "full_name", "specialties", "is_active"}
@@ -218,6 +219,43 @@ async def test_linked_provider_never_exposes_the_account_link(
     assert item["id"] == provider_id
     assert set(item) == PROVIDER_KEYS
     assert user_id not in resp.text
+
+
+# --- availability widening (D-14) --------------------------------------------
+
+
+async def test_availability_admits_exactly_admin_scheduling_and_knowledge(
+    client: AsyncClient, mesh: httpx.AsyncClient
+) -> None:
+    from services.identity.security.signing import create_service_token  # noqa: PLC0415
+
+    admin = await bootstrap_admin_and_login(client)
+    _clinic_id, department_id = await _department(client, admin, "Availability Widening")
+    provider_id = await _create_provider(client, admin, department_id, "Dr. Widened", ["General"])
+    active_id, inactive_id = await _templates(client, admin, provider_id)
+    path = _internal(f"/internal/providers/{provider_id}/availability")
+
+    knowledge_resp = await mesh.get(path, headers=knowledge("provider"))
+    scheduling_resp = await mesh.get(
+        path, headers=_bearer(create_service_token("scheduling", audience="provider"))
+    )
+    visit_resp = await mesh.get(
+        path, headers=_bearer(create_service_token("visit", audience="provider"))
+    )
+    admin_resp = await mesh.get(path, headers=_auth(admin))
+    wrong_audience = await mesh.get(path, headers=knowledge("organization"))
+    anonymous = await mesh.get(path)
+
+    assert knowledge_resp.status_code == 200, knowledge_resp.text
+    items = knowledge_resp.json()
+    assert items and all(set(item) == AVAILABILITY_KEYS for item in items)
+    assert {item["id"] for item in items} == {active_id, inactive_id}
+    assert scheduling_resp.status_code == 200
+    assert scheduling_resp.json() == items
+    assert admin_resp.status_code == 200
+    assert visit_resp.status_code == 403
+    assert wrong_audience.status_code == 401
+    assert anonymous.status_code == 401
 
 
 # --- inactive providers (D-15) -----------------------------------------------

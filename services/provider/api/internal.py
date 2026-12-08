@@ -52,6 +52,9 @@ guarded route is the only way provider content reaches it.
     this one. Deactivated providers are returned with `is_active: false` by default
     (`include_inactive=true`) so the consumer can retire them; `include_inactive=false`
     hides them.
+  * The availability-template route is widened to the knowledge service token as well
+    (callers: ADMIN users, scheduling and knowledge service tokens; a visit service
+    token stays 403).
   * Logs carry entity, count, has_more and outcome only, never a name.
 
 Design rules:
@@ -160,7 +163,7 @@ async def lookup_provider_by_user(
 async def lookup_provider_availability(
     provider_id: uuid.UUID,
     caller: InternalCaller = Depends(
-        require_internal_caller(Role.ADMIN, audience="provider", allowed_services=frozenset({"scheduling"}))
+        require_internal_caller(Role.ADMIN, audience="provider", allowed_services=frozenset({"scheduling", "knowledge"}))
     ),
     db: AsyncSession = Depends(get_db),
 ) -> list[AvailabilityRef]:
