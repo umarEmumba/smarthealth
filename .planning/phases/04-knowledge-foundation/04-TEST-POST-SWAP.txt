@@ -1,0 +1,18 @@
+# section non-e2e: OTEL_SDK_DISABLED=true .venv/bin/python -m pytest tests/ -m "not e2e" -q -rfE -p no:cacheprovider --deselect tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway
+FAILED tests/e2e/test_trace_propagation.py::test_gateway_request_is_one_connected_trace
+FAILED tests/e2e/test_trace_propagation.py::test_provider_create_is_one_connected_trace_across_three_services
+FAILED tests/e2e/test_trace_propagation.py::test_audit_trace_id_matches_connected_trace
+FAILED tests/e2e/test_trace_propagation.py::test_outgoing_headers_inject_w3c_context_and_never_mutate_input
+FAILED tests/events/test_consumer_base.py::test_envelope_equals_record_and_offset_is_committed
+FAILED tests/events/test_consumer_base.py::test_missing_traceparent_header_is_processed_as_root_span
+FAILED tests/events/test_outbox_roundtrip.py::test_traceparent_is_the_active_span
+FAILED tests/events/test_trace_chain.py::test_producer_outbox_consumer_celery_form_one_parent_chain
+FAILED tests/libs/test_internal_client.py::test_post_returns_parsed_body_with_auth_idempotency_and_trace_headers
+FAILED tests/libs/test_observability.py::test_celery_send_logs_json_with_the_task_span_trace_id
+FAILED tests/libs/test_observability.py::test_consumer_processing_logs_json_inside_the_consumer_span
+FAILED tests/libs/test_service_client.py::test_request_inside_an_active_span_carries_traceparent
+FAILED tests/notification/test_tasks.py::test_send_is_delivered_once_and_recorded_in_one_trace
+FAILED tests/scheduling/test_outbox.py::test_outbox_row_carries_the_active_spans_traceparent
+FAILED tests/workflows/test_trace.py::test_booking_request_workflow_and_activities_share_one_trace
+SUMMARY non-e2e: 15 failed, 2142 passed, 12 skipped, 98 deselected, 110 warnings in 1793.19s (0:29:53)
+# e2e section: PENDING - see 04-02-SWAP-LOG.md (run was still in progress; host sleeping on battery)
