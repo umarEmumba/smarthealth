@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 04
 current_phase_name: Knowledge Foundation
 status: executing
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-12-08T06:04:48.423Z"
+stopped_at: Completed 04-07-PLAN.md
+last_updated: "2026-12-08T06:10:16.006Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: 2fb2cef182a9538820e8d1a4210e5ed9d2bf8581
+state_head: fba3a07332d9c6f2faac129b9728e70fe2e898f0
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 04 (Knowledge Foundation) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -67,6 +67,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P04 | 4 min | 2 tasks | 3 files |
 | Phase 04 P06 | 15min | 2 tasks | 14 files |
 | Phase 04 P05 | 35min | 3 tasks | 11 files |
+| Phase 04 P07 | 20min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -90,6 +91,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-06: knowledge /health is database-only; embedder reported on authenticated status; /ready checks vector extension, not gateway-routed
 - [Phase 04]: 04-05: embedder backend lives in libs/embedding.py (lazy fastembed import) so the separate container and the 04-10 in-process fallback share one implementation; query instruction applied once in the app; truncated from tokenizer overflow
 - [Phase 04]: 04-05: owner approved fastembed 0.9.1 and pgvector 0.5.1 at the legitimacy gate; extras knowledge and embedder only, base dependencies unchanged (D-12)
+- [Phase 04]: 04-07: knowledge_0001 is a version marker that only verifies the vector extension (never creates it; D-04, D-11); no-Patient scanner uses its own absolute-import collector; all-settings walk re-rooted at PlatformSettings
 
 ### Pending Todos
 
@@ -151,8 +153,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-08T06:04:48.392Z
-Stopped at: Completed 04-05-PLAN.md
+Last session: 2026-12-08T06:10:15.969Z
+Stopped at: Completed 04-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
