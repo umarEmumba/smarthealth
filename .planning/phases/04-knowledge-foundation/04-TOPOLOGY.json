@@ -1,0 +1,19 @@
+{
+  "topology": "separate-container",
+  "d08_outcome": "separate-container",
+  "idle_pct": 58.2,
+  "projected_pct": 72.9,
+  "owner_answer": "separate-container",
+  "overrides_computed_outcome": false,
+  "reason": "The owner's answer equals the computed D-08 outcome (clear, not borderline: projected 72.9 percent is at or under the 83 percent band). Knowledge measured idle use 204.8 MiB of its 384 MiB limit (53.3 percent), under the 75 percent trigger. Not an owner override.",
+  "decided_at": "2026-12-08T06:37:00Z",
+  "source_projection": "04-D08-PROJECTION.json",
+  "projection_inputs": {
+    "idle_total_bytes": 4782439795,
+    "vm_total_bytes": 8217665536,
+    "added_limits_bytes": {"knowledge": 402653184, "embedder": 805306368},
+    "projected_bytes": 5990399347,
+    "separate_max_pct": 83.0,
+    "fallback_above_pct": 87.0
+  }
+}

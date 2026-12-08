@@ -87,3 +87,8 @@ scrape_configs:
   - job_name: "smarthealth-knowledge"
     static_configs:
       - targets: ["knowledge:8000"]
+
+  # --- Phase 4 (plan 04-09): the embedder (D-13), scraped on its uvicorn port ---
+  - job_name: "smarthealth-embedder"
+    static_configs:
+      - targets: ["embedder:8000"]

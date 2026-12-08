@@ -33,6 +33,7 @@ EXPECTED_JOBS = {
     "smarthealth-visit",
     "smarthealth-analytics",
     "smarthealth-knowledge",
+    "smarthealth-embedder",
     "smarthealth-scheduling-worker",
     "smarthealth-visit-worker",
     "smarthealth-notification-temporal-worker",

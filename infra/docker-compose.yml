@@ -817,6 +817,33 @@ services:
       - source: knowledge_client_secret
         target: knowledge.secret
 
+  # Embedder (Phase 4, plan 04-09, KNW-03, D-06): turns text into vectors for knowledge.
+  # The model is baked into the image at a pinned revision, so no network is needed at
+  # runtime (HF_HUB_OFFLINE=1; the build's selfcheck proves the offline load, and the
+  # image serves under --network none). It sits on the Compose network only to serve
+  # knowledge and Prometheus: no host port. One uvicorn process, set in the Dockerfile;
+  # no worker-count or multiprocess-metrics variable here (one copy of the model in one
+  # memory-capped process). Thread caps are explicit because nproc reports every VM core
+  # inside a cpus-limited container. /health is 503 until the model is warm. The memory
+  # cap is 768 MiB with swap equal to it. Topology (separate container) confirmed by the
+  # owner at 04-09 from the D-08 projection (04-TOPOLOGY.json).
+  embedder:
+    build:
+      context: ..
+      dockerfile: services/embedder/Dockerfile
+    environment:
+      OTLP_ENDPOINT: http://jaeger:4317
+      HF_HUB_OFFLINE: "1"
+      EMBEDDER_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+      TOKENIZERS_PARALLELISM: "false"
+      EMBEDDER_BATCH_SIZE: "8"
+    healthcheck: *app-healthcheck
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 2
+    restart: unless-stopped
+
   # --- Notification (plan 03-14): delivery, event triggers, reminders -------------------
   # One image (services/notification/Dockerfile), four roles. None publishes a host port:
   # the Celery worker and the consumer serve Prometheus /metrics on 9100 inside the
