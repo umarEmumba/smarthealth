@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 04
 current_phase_name: Knowledge Foundation
 status: executing
-stopped_at: Completed 04-06-PLAN.md
-last_updated: "2026-12-08T05:45:02.292Z"
+stopped_at: Completed 04-05-PLAN.md
+last_updated: "2026-12-08T06:04:48.423Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase 04 execution started
-state_head: a7fa32cd8c6af9a514d5b0e7fbd070febd9e8b26
+state_head: 2fb2cef182a9538820e8d1a4210e5ed9d2bf8581
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 11
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 04 (Knowledge Foundation) — EXECUTING
-Plan: 6 of 11
+Plan: 7 of 11
 Status: Ready to execute
 Last activity: 2026-12-07 — Phase 04 execution started
 
@@ -66,6 +66,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04 P03 | 7min | 3 tasks | 8 files |
 | Phase 04 P04 | 4 min | 2 tasks | 3 files |
 | Phase 04 P06 | 15min | 2 tasks | 14 files |
+| Phase 04 P05 | 35min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -87,6 +88,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-04: D-16 amendment (owner, 2026-12-07) wrong audience is 401, shared guard unchanged; D-14 amendment existing columns only, is_active, description and type omitted (Provider export)
 - [Phase 04]: 04-06: PlatformSettings base keeps Patient URL out of KnowledgeSettings; SharedSettings keeps 26 fields plus knowledge_service_url (D-16)
 - [Phase 04]: 04-06: knowledge /health is database-only; embedder reported on authenticated status; /ready checks vector extension, not gateway-routed
+- [Phase 04]: 04-05: embedder backend lives in libs/embedding.py (lazy fastembed import) so the separate container and the 04-10 in-process fallback share one implementation; query instruction applied once in the app; truncated from tokenizer overflow
+- [Phase 04]: 04-05: owner approved fastembed 0.9.1 and pgvector 0.5.1 at the legitimacy gate; extras knowledge and embedder only, base dependencies unchanged (D-12)
 
 ### Pending Todos
 
@@ -148,8 +151,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-08T05:45:02.264Z
-Stopped at: Completed 04-06-PLAN.md
+Last session: 2026-12-08T06:04:48.392Z
+Stopped at: Completed 04-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

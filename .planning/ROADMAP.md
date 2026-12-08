@@ -70,7 +70,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` (it fails on specialty list ordering).
 - Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-**Plans**: 5/11 plans executed
+**Plans**: 6/11 plans executed
 
 Plans:
 
@@ -78,7 +78,7 @@ Plans:
 - [x] 04-02-PLAN.md — Compose and bootstrap changes proven on an empty pgvector cluster, owner go/no-go right before the first stop, live swap with rehearsal and exact before/after diff, post-swap regression against the baseline failure lists (wave 2)
 - [x] 04-03-PLAN.md — Identity knowledge client, Organization clinic/department catalog exports, secrets --only-missing (wave 3)
 - [x] 04-04-PLAN.md — Provider catalog export and availability-route widening for knowledge (wave 3)
-- [ ] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model, shared libs/embedding backend and offline selfcheck (wave 3)
+- [x] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model, shared libs/embedding backend and offline selfcheck (wave 3)
 - [x] 04-06-PLAN.md — Knowledge service skeleton: status via gateway, health and readiness, gateway row, harness registration (wave 3)
 - [ ] 04-07-PLAN.md — Knowledge Alembic baseline, database isolation, no-Patient architecture test, knowledge Dockerfile built under the approved pin (wave 4)
 - [ ] 04-08-PLAN.md — Pre-add snapshot and D-08 projection first, then knowledge on the live stack with CMD-contract and D-12 guards, image roll through the gateway, catalog client, budget 251/297 (wave 5)
@@ -216,7 +216,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 4. Knowledge Foundation | v2.0 | 5/11 | In Progress|  |
+| 4. Knowledge Foundation | v2.0 | 6/11 | In Progress|  |
 | 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
