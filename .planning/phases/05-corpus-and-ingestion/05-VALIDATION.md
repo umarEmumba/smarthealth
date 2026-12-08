@@ -27,7 +27,7 @@ created: "2026-12-08"
 
 ## Sampling Rate
 
-- **After every task commit:** the quick command for the touched package (`tests/knowledge/<subpackage>`)
+- **After every task commit:** the task's own targeted `<automated>` command (the touched test modules), never the full suite; the full non-e2e suite and the e2e selection run only in the two tasks labelled "phase gate" (05-08 Task 3 real stack, 05-09 Task 3)
 - **After every plan wave:** `pytest tests/knowledge tests/provider/test_availability_export.py tests/libs/test_dependency_extras.py tests/libs/test_postgres_registry.py tests/libs/test_service_isolation.py tests/infra -q -m "not e2e"`
 - **Before `/gsd-verify-work`:** full non-e2e suite and the e2e selection green, "no new failures" against `04-TEST-FINAL.txt`; Semgrep and `atlas-code-reviewer-agent` gate
 - **Max feedback latency:** 30 seconds for Half A tasks; 120 seconds for Half B
@@ -43,41 +43,44 @@ Filled in by the planner from the plans' `<automated>` commands (all prefixed `O
 | ING-01 | Two-process byte-identical PDFs; four hard cases; strict manifest; coverage of clinic A / B / network / staff / admin | unit + subprocess | `pytest tests/knowledge/corpus -q` | ❌ W0 (05-01) |
 | ING-02 | Column order, table header joined once, furniture dropped (incl. 2-page doc), hidden text, `OcrRequiredError` with id and page, no text | unit (named fixtures) | `pytest tests/knowledge/parsing -q` | ❌ W0 (05-02) |
 | ING-03 | Real-tokenizer budget, zero truncated, chunk shapes, stable keys, hash covers audience and clinic, tokenizer asset sha256 | unit | `pytest tests/knowledge/chunking -q` | ❌ W0 (05-03) |
-| ING-04 | Allow-list renderer, decoy fields absent, one record per active entity, new Provider route caller matrix | unit + integration | `pytest tests/knowledge/records tests/provider/test_availability_export.py -q` | ❌ W0 (05-04) |
+| ING-04 | Allow-list renderer, decoy fields absent, one record per active entity, token-bounded lists and per-record failure isolation with the worst case (A15), new Provider route caller matrix | unit + integration | `pytest tests/knowledge/records tests/knowledge/test_phi_guard.py tests/provider/test_availability_export.py -q` | ❌ W0 (05-04, 05-10) |
 | ING-05 | Migration, swap invariants (xmin), partial change, workflows, per-document status, worker config, Compose budget, kill recovery | integration | `pytest tests/knowledge/test_migrations.py tests/knowledge/store tests/knowledge/ingest tests/knowledge/test_worker_config.py -q` | ❌ W0 (05-06..05-09) |
-| ING-05 (real stack) | Full run visible in Temporal with child statuses; repeat run writes nothing | e2e | `SMARTHEALTH_E2E_REQUIRE_STACK=1 pytest tests/e2e/test_knowledge_ingest.py -m e2e -q` | ❌ W0 (05-08) |
-| ING-06 | Canary absent from store, logs, metrics and Temporal history; architecture and Half A purity tests | default run (no marker) | `pytest tests/knowledge/ingest/test_phi_canary.py tests/knowledge/test_no_patient_client.py tests/knowledge/test_half_a_purity.py -q` | partly (05-03, 05-09) |
-| Golden set | Schema, bucket minimums, expected documents exist, manifest pin, human review recorded | unit + checkpoint | `pytest tests/knowledge/test_golden_set.py -q` | ❌ W0 (05-05) |
+| ING-05 (real stack) | Full run visible in Temporal with child statuses; scope "all" (A14); repeat run writes nothing | e2e (phase gate) | `SMARTHEALTH_E2E_REQUIRE_STACK=1 pytest tests/e2e/test_knowledge_ingest.py -m e2e -q` | ❌ W0 (05-08) |
+| ING-06 | Canary absent from store, logs, metrics and Temporal history over six channels including a manifest-pinned PDF refused by the staging detector (A16); architecture and Half A purity tests | default run (no marker) | `pytest tests/knowledge/ingest/test_phi_canary.py tests/knowledge/ingest/test_activities.py tests/knowledge/test_no_patient_client.py tests/knowledge/test_half_a_purity.py -q` | partly (05-03, 05-07, 05-09) |
+| Golden set (D-35, RET-04 input) | Schema, bucket minimums, expected documents exist, role-to-audience table checked for every role (A18), manifest pin, human review recorded | unit + checkpoint | `pytest tests/knowledge/test_golden_set.py -q` | ❌ W0 (05-05) |
 
 Per-task map:
 
 | Task | Plan | Wave | Requirement | Threat Ref | Automated Command | Status |
 |------|------|------|-------------|------------|-------------------|--------|
-| 05-01-T1 | 05-01 | 1 | ING-01 | T-05-SC | checkpoint (blocking-human legitimacy) | ⬜ pending |
+| 05-01-T1 | 05-01 | 1 | ING-01 | T-05-SC | checkpoint (blocking-human legitimacy, one verdict per package, A17) | ⬜ pending |
 | 05-01-T2 | 05-01 | 1 | ING-01 | T-05-01, T-05-SC | `python scripts/generate_corpus.py --check && pytest tests/knowledge/corpus/test_generator_determinism.py tests/libs/test_dependency_extras.py -q` | ⬜ pending |
 | 05-01-T3 | 05-01 | 1 | ING-01 | T-05-01..04 | `python scripts/generate_corpus.py --check && pytest tests/knowledge/corpus -q` | ⬜ pending |
-| 05-04-T1 | 05-04 | 1 | ING-04 | T-05-12, T-05-13 | `pytest tests/provider/test_availability_export.py tests/provider/test_catalog_export.py tests/knowledge/test_catalog_client.py -q` | ⬜ pending |
-| 05-04-T2 | 05-04 | 1 | ING-04, ING-06 | T-05-14..16 | `pytest tests/knowledge/records -q` | ⬜ pending |
+| 05-04-T1 | 05-04 | 1 | ING-04, ING-06 | T-05-14, T-05-15 | `pytest tests/knowledge/test_phi_guard.py tests/knowledge/records -q` | ⬜ pending |
+| 05-04-T2 | 05-04 | 1 | ING-04, ING-06 | T-05-14..16, T-05-40 | `pytest tests/knowledge/records -q` | ⬜ pending |
 | 05-02-T1 | 05-02 | 2 | ING-02 | T-05-06 | `pytest tests/knowledge/parsing/test_hard_cases.py -q` | ⬜ pending |
 | 05-02-T2 | 05-02 | 2 | ING-02 | T-05-05, T-05-08 | `pytest tests/knowledge/parsing/test_hard_cases.py -q` | ⬜ pending |
 | 05-02-T3 | 05-02 | 2 | ING-02 | T-05-05 | `pytest tests/knowledge/parsing -q` | ⬜ pending |
-| 05-05-T1 | 05-05 | 2 | ING-01 (golden set) | T-05-17, T-05-18 | `pytest tests/knowledge/test_golden_set.py -q` | ⬜ pending |
+| 05-05-T1 | 05-05 | 2 | RET-04 input (D-35, A18) | T-05-17, T-05-18 | `pytest tests/knowledge/test_golden_set.py -q` | ⬜ pending |
 | 05-05-T2 | 05-05 | 2 | golden set (D-36) | T-05-17 | checkpoint (blocking-human review) | ⬜ pending |
 | 05-05-T3 | 05-05 | 2 | golden set (D-36) | T-05-17 | `pytest tests/knowledge/test_golden_set.py -q` plus the reviewed-status check | ⬜ pending |
 | 05-06-T1 | 05-06 | 2 | ING-05 | T-05-22 | checkpoint (one-way decision, vector(384)) | ⬜ pending |
 | 05-06-T2 | 05-06 | 2 | ING-05, ING-03 | T-05-21, T-05-22 | `pytest tests/knowledge/test_migrations.py tests/knowledge/store/test_generations.py tests/libs/test_service_isolation.py -q` and `alembic current` in the live container | ⬜ pending |
 | 05-06-T3 | 05-06 | 2 | ING-05 | T-05-19, T-05-20 | `pytest tests/knowledge/store -q` | ⬜ pending |
-| 05-03-T1 | 05-03 | 3 | ING-03 | T-05-09 | `pytest tests/knowledge/chunking/test_tokenizer_asset.py tests/knowledge/chunking/test_corpus_budget.py tests/embedder -q` | ⬜ pending |
-| 05-03-T2 | 05-03 | 3 | ING-03, ING-04 | T-05-10, T-05-11 | `pytest tests/knowledge/chunking -q` | ⬜ pending |
+| 05-10-T1 | 05-10 | 2 | ING-04 | T-05-12, T-05-13 | `pytest tests/provider/test_availability_export.py tests/knowledge/test_catalog_client.py -q` | ⬜ pending |
+| 05-10-T2 | 05-10 | 2 | ING-04 | T-05-12, T-05-13 | `pytest tests/provider/test_availability_export.py tests/provider/test_catalog_export.py -q` | ⬜ pending |
+| 05-03-T1 | 05-03 | 3 | ING-03 | T-05-09 | `pytest tests/knowledge/chunking/test_tokenizer_asset.py tests/knowledge/chunking/test_corpus_budget.py tests/embedder/test_api.py -q` | ⬜ pending |
+| 05-03-T2 | 05-03 | 3 | ING-03, ING-04 | T-05-10, T-05-11, T-05-40 | `pytest tests/knowledge/chunking -q` | ⬜ pending |
 | 05-03-T3 | 05-03 | 3 | ING-03 (D-01) | n/a | `pytest tests/knowledge/test_half_a_purity.py tests/knowledge/test_no_patient_client.py -q` | ⬜ pending |
-| 05-07-T1 | 05-07 | 4 | ING-05 | T-05-23, T-05-25..27 | `pytest tests/knowledge/ingest/test_document_ingest.py -q` | ⬜ pending |
-| 05-07-T2 | 05-07 | 4 | ING-05, ING-04, ING-02 | T-05-24, T-05-28 | `pytest tests/knowledge/ingest -q` | ⬜ pending |
-| 05-08-T1 | 05-08 | 5 | ING-05 | T-05-29, T-05-30, T-05-32, T-05-34 | `docker compose -f infra/docker-compose.yml config -q && pytest tests/knowledge/test_compose_knowledge.py tests/knowledge/test_worker_config.py tests/infra/test_prometheus_config.py tests/libs/test_postgres_registry.py::test_compose_connection_budget tests/libs/test_multiprocess_metrics.py tests/libs/test_dependency_extras.py -q` plus the one-document CLI run | ⬜ pending |
-| 05-08-T2 | 05-08 | 5 | ING-04 | T-05-31 | checkpoint (catalog scope decision) | ⬜ pending |
-| 05-08-T3 | 05-08 | 5 | ING-05, ING-04, ING-03 | T-05-31, T-05-32 | `pytest tests/knowledge/test_seed_corpus_clinics.py tests/knowledge/test_compose_knowledge.py -q && SMARTHEALTH_E2E_REQUIRE_STACK=1 pytest tests/e2e/test_knowledge_ingest.py tests/e2e/test_knowledge_stack.py -m e2e -q` | ⬜ pending |
+| 05-07-T1 | 05-07 | 4 | ING-05, ING-06 | T-05-23, T-05-27, T-05-41 | `pytest tests/knowledge/ingest/test_activities.py -q` | ⬜ pending |
+| 05-07-T2 | 05-07 | 4 | ING-05 | T-05-25, T-05-26 | `pytest tests/knowledge/ingest/test_document_ingest.py tests/knowledge/ingest/test_embedder_client.py -q` | ⬜ pending |
+| 05-07-T3 | 05-07 | 4 | ING-05, ING-04, ING-02 | T-05-24, T-05-28, T-05-42 | `pytest tests/knowledge/ingest/test_corpus_workflow.py -q` | ⬜ pending |
+| 05-08-T1 | 05-08 | 5 | ING-05 | T-05-29, T-05-30, T-05-32, T-05-34, T-05-43 | `docker compose -f infra/docker-compose.yml config -q && pytest tests/knowledge/test_compose_knowledge.py tests/knowledge/test_worker_config.py tests/infra/test_prometheus_config.py tests/libs/test_postgres_registry.py::test_compose_connection_budget tests/libs/test_multiprocess_metrics.py tests/libs/test_dependency_extras.py -q` plus the one-document CLI run | ⬜ pending |
+| 05-08-T2 | 05-08 | 5 | ING-04 | T-05-43 | checkpoint (D-18 waiver, defaults to all, A14) | ⬜ pending |
+| 05-08-T3 | 05-08 | 5 | ING-05, ING-04, ING-03 | T-05-31, T-05-32, T-05-43 | phase gate (real stack): `pytest tests/knowledge/test_seed_corpus_clinics.py tests/knowledge/test_compose_knowledge.py -q && SMARTHEALTH_E2E_REQUIRE_STACK=1 pytest tests/e2e/test_knowledge_ingest.py tests/e2e/test_knowledge_stack.py -m e2e -q` | ⬜ pending |
 | 05-09-T1 | 05-09 | 6 | ING-06 | T-05-35, T-05-36 | `pytest tests/knowledge/ingest/test_phi_canary.py -q` | ⬜ pending |
-| 05-09-T2 | 05-09 | 6 | ING-05, ING-06 | T-05-37, T-05-38 | `pytest tests/knowledge/ingest/test_kill_recovery.py tests/knowledge/test_no_patient_client.py tests/knowledge/test_compose_knowledge.py tests/knowledge/ingest -q` | ⬜ pending |
-| 05-09-T3 | 05-09 | 6 | all (phase gate) | T-05-39 | `python scripts/compare_test_outcomes.py .planning/phases/04-knowledge-foundation/04-TEST-FINAL.txt .planning/phases/05-corpus-and-ingestion/05-TEST-FINAL.txt` plus the 05-SECURITY-GATE.json check | ⬜ pending |
+| 05-09-T2 | 05-09 | 6 | ING-05, ING-06 | T-05-37, T-05-38 | `pytest tests/knowledge/ingest/test_kill_recovery.py tests/knowledge/test_no_patient_client.py tests/knowledge/test_compose_knowledge.py tests/knowledge/ingest/test_activities.py -q` | ⬜ pending |
+| 05-09-T3 | 05-09 | 6 | all (phase gate) | T-05-39 | phase gate: `python scripts/compare_test_outcomes.py .planning/phases/04-knowledge-foundation/04-TEST-FINAL.txt .planning/phases/05-corpus-and-ingestion/05-TEST-FINAL.txt` plus the 05-SECURITY-GATE.json check | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -85,12 +88,13 @@ Per-task map:
 
 ## Wave 0 Requirements
 
-- [ ] Legitimacy checkpoint, then `pip install -e ".[knowledge,corpus,dev]"` into `.venv` (none of pgvector, pdfplumber, semchunk, tokenizers, reportlab is installed yet)
+- [ ] Legitimacy checkpoint with one verdict per package (A17), then one `pip install "<package>==<pin>"` per approved package plus `pgvector==0.5.1` into `.venv`, never an extras install (none of pgvector, pdfplumber, semchunk, tokenizers, reportlab is installed yet)
 - [ ] `tests/knowledge/{corpus,parsing,chunking,records,ingest}/` packages with `__init__.py`; shared fixtures: fake token counter, fake embedder, per-test schema fixture, log and Temporal-history capture fixture
 - [ ] Named hard-case fixtures built by the generator (two-column, table-span, furniture, image-only incl. header/footer, hidden-text incl. render mode 3)
 - [ ] Vendored `services/knowledge/assets/minilm-l6-v2/tokenizer.json` with its sha256 test
 - [ ] Update the eight existing tests named in research Pitfall 11 in the same commits as their production changes
 - [ ] Catalog seed script and its e2e use
+- [ ] `services/knowledge/phi_guard.py` with its test (05-04), shared by the name bounds and the staging detector (A16)
 
 ---
 
@@ -98,10 +102,10 @@ Per-task map:
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Golden-query set v0 reviewed by a human before Phase 6 scores it | RET-04 input (D-36) | The expected answers must not be written or tuned by the embedder or its author | Owner reads `data/golden/golden_queries_v0.yaml` against the corpus and signs off in the plan summary |
-| Package legitimacy for reportlab, pdfplumber, semchunk, tokenizers | ING-01..03 | Owner approval gate (precedent 04-05) | `checkpoint:human-verify` before install (05-01 Task 1) |
+| Golden-query set v0 reviewed by a human before Phase 6 scores it, including the ROLE_AUDIENCES stand-in (A18) | RET-04 input (D-35, D-36) | The expected answers must not be written or tuned by the embedder or its author | Owner reads `data/golden/golden_queries_v0.yaml` against the corpus and signs off in the plan summary |
+| Package legitimacy for reportlab, pdfplumber, semchunk, tokenizers | ING-01..03 | Owner approval gate (precedent 04-05), one verdict per package (A17) | `checkpoint:human-verify` before install (05-01 Task 1); only approved packages are installed, each by its pin |
 | One-way vector(384) column | ING-05 (D-23) | One-way door rated in CONTEXT, taken in auto mode | `checkpoint:decision` before the migration (05-06 Task 1) |
-| Live catalog scope (all active entities or the corpus clinics) | ING-04 (D-18, SC3) | About 30,000 live throwaway catalog rows make "all" a 20-minute, Phase-6-polluting first run | `checkpoint:decision` after the tracer run (05-08 Task 2) |
+| Live catalog scope waiver | ING-04 (D-18, SC3) | Scope is "all" by default (A14); only the owner may waive D-18, and run time is not a justification | `checkpoint:decision` defaulting to "all" (05-08 Task 2); the first full run is measured and its duration recorded (05-08 Task 3) |
 
 ---
 

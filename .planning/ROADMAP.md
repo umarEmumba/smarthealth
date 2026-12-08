@@ -106,19 +106,20 @@ Plans:
 - Research spike: test the extractor on the hard-case fixtures (pdfplumber chosen, pypdf as fallback, PyMuPDF excluded for its AGPL licence). Start chunks at 200-350 tokens minus the query/passage prefix. Strip invisible text and keep doc_id/page provenance for Week 5 prompt-injection hygiene. Size the Temporal activity executor for CPU-bound parsing.
 - Size flag: this is the largest phase (6 requirements across corpus, parsing and chunking, and durable ingestion). If planning shows it will not fit its share of the week, split it with /gsd-phase into "Corpus, parsing and chunking" (ING-01, ING-02, ING-03 and the golden set; pure code, no database) and "Durable ingestion into the vector store" (ING-04, ING-05, ING-06).
 
-**Plans**: 9 plans
+**Plans**: 10 plans (A13 accepted nine; the plan-check revision moved the Provider export out of Half A into 05-10)
 
 Plans:
 
-- [ ] 05-01-PLAN.md — Legitimacy gate for reportlab, pdfplumber, semchunk, tokenizers; extras and install; seeded reportlab generator, 13-PDF corpus with hard cases, 7 named fixtures, strict hash-pinned manifest, two-process determinism (wave 1)
-- [ ] 05-04-PLAN.md — Provider availability-templates export (costly contract) and CATALOG_ROUTES entry; allow-listed clinic, department and provider record renderers; clinic-slug resolver (wave 1)
+- [ ] 05-01-PLAN.md — Per-package legitimacy gate for reportlab, pdfplumber, semchunk, tokenizers; install of approved packages only; seeded reportlab generator, 13-PDF corpus with hard cases, 7 named fixtures, strict hash-pinned manifest, two-process determinism, generated outputs in a commit-only step (wave 1)
+- [ ] 05-04-PLAN.md — Half A: allow-listed, token-bounded clinic, department and provider record renderers with per-record failure isolation; patient-shape detector; clinic-slug resolver (wave 1)
 - [ ] 05-02-PLAN.md — pdfplumber parser: headings, joined tables, furniture removal (60 percent and margin-band rules), two-column order, hidden text, render mode 3, OCR gate in the A4 order (wave 2)
-- [ ] 05-05-PLAN.md — Golden-query set v0 with schema and corpus-consistency validator, owner review checkpoint (D-36) (wave 2)
+- [ ] 05-05-PLAN.md — Golden-query set v0 (RET-04 input) with schema, role-to-audience table and corpus-consistency validator, owner review checkpoint (D-36) (wave 2)
 - [ ] 05-06-PLAN.md — One-way vector(384) decision, knowledge_0002 (three tables, HNSW), generation repository with carry-over in the flip transaction, xmin proofs, live API at the new head (wave 2)
-- [ ] 05-03-PLAN.md — Vendored MiniLM tokenizer, chunker by type within 200 tokens with provenance, stable keys and scope-aware hashes, Half A purity test (wave 3)
-- [ ] 05-07-PLAN.md — Temporal ingestion: corpus parent, document and catalog children, activities with ids-only payloads, validating embedder client, FAIL+ALLOW_DUPLICATE starter, catalog scope setting (wave 4)
-- [ ] 05-08-PLAN.md — knowledge-worker container, ingest CLI, corpus in the image, budget 256/297 and Prometheus pins, catalog-scope owner decision, catalog seed, real-stack e2e with Temporal visibility (wave 5)
-- [ ] 05-09-PLAN.md — PHI canary over five channels and seven sinks, subprocess kill at three points, architecture guards, regression, Semgrep and atlas-code-reviewer-agent gates (wave 6)
+- [ ] 05-10-PLAN.md — Half B: Provider availability-templates export (costly contract) and CATALOG_ROUTES entry, caller matrix, rows-to-record slice (wave 2)
+- [ ] 05-03-PLAN.md — Vendored MiniLM tokenizer, chunker by type within 200 tokens with provenance, record fits predicate, stable keys and scope-aware hashes, Half A purity test (wave 3)
+- [ ] 05-07-PLAN.md — Temporal ingestion: activity-chain tracer with the staging patient-shape detector, document workflow, corpus parent and catalog children with per-record isolation, validating embedder client, FAIL+ALLOW_DUPLICATE starter, catalog scope setting defaulting to all (wave 4)
+- [ ] 05-08-PLAN.md — knowledge-worker container, ingest CLI, corpus in the image, budget 256/297 and Prometheus pins, scope all with a D-18 waiver checkpoint, catalog seed, measured first full run, real-stack e2e with Temporal visibility (wave 5)
+- [ ] 05-09-PLAN.md — PHI canary over six channels (including a manifest-pinned PDF) and seven sinks, subprocess kill at three points, architecture guards, regression, Semgrep and atlas-code-reviewer-agent gates (wave 6)
 
 ### Phase 6: Scoped Semantic Search and Relevance
 
