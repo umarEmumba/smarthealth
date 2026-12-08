@@ -25,6 +25,35 @@ The availability list includes INACTIVE templates (`is_active: false`); slot
 generation decides what to do with them. `by-user` is declared before
 `{provider_id}` so the literal segment is matched first.
 
+Catalog export for the knowledge service (Phase 4, KNW-04, D-14..D-16):
+
+    GET /internal/catalog/providers -> {items: [{id, department_id, full_name, specialties, is_active}], next_after}
+
+Database-per-service forbids the knowledge service from reading provider_db, so this
+guarded route is the only way provider content reaches it.
+  * Knowledge service tokens only (`aud=provider`, `sub=service:knowledge`) and NO user
+    role at all: an admin, front desk, provider or patient token is 403, as is any
+    other service token (T-04-18). No token is 401. A token minted for another
+    audience (for example `organization`) is 401, not 403, because the shared guard
+    decodes with the expected audience first and maps that failure to 401 (owner
+    decision 1, 2026-12-07, an amendment of D-16's "403 for a wrong audience"; the
+    guard is unchanged).
+  * Explicit field-by-field allow-list (D-14): the export model is built from named
+    row attributes, never from the ORM row, and `response_model` is the second line
+    of defence. The account link, timestamps and specialty ids are never exported;
+    `specialties` is the list of specialty NAMES in name order.
+  * D-14's description and type fields are omitted because the provider schema has no
+    such columns, and the flag is exported as `is_active` (owner decision 2,
+    2026-12-07, an amendment of D-14).
+  * Keyset paging by primary key (D-15): `limit` 1..500 (default 100), `after` is the
+    previous page's `next_after`; no total, stable under concurrent writes (no
+    duplicates, no shifting). Caveat (research Pitfall 11): ids are random UUIDs, so a
+    row inserted mid-walk with an id below the cursor is seen on the next walk, not
+    this one. Deactivated providers are returned with `is_active: false` by default
+    (`include_inactive=true`) so the consumer can retire them; `include_inactive=false`
+    hides them.
+  * Logs carry entity, count, has_more and outcome only, never a name.
+
 Design rules:
   * Not routed by the gateway (it has no `/internal` prefix) and excluded from
     OpenAPI (`include_in_schema=False`).
@@ -75,6 +104,19 @@ class AvailabilityRef(BaseModel):
     effective_from: date
     effective_to: date | None = None
     is_active: bool
+
+
+class ProviderExport(BaseModel):
+    id: uuid.UUID
+    department_id: uuid.UUID
+    full_name: str
+    specialties: list[str]
+    is_active: bool
+
+
+class ProviderCatalogPage(BaseModel):
+    items: list[ProviderExport]
+    next_after: uuid.UUID | None
 
 
 class ScheduleChangeRef(BaseModel):
@@ -148,6 +190,40 @@ async def lookup_provider_availability(
         )
         for t in templates
     ]
+
+
+@router.get("/catalog/providers", response_model=ProviderCatalogPage)
+async def export_providers(
+    limit: int = Query(default=100, ge=1, le=500),
+    after: uuid.UUID | None = Query(default=None),
+    include_inactive: bool = Query(default=True),
+    _caller: InternalCaller = Depends(
+        require_internal_caller(audience="provider", allowed_services=frozenset({"knowledge"}))
+    ),
+    db: AsyncSession = Depends(get_db),
+) -> ProviderCatalogPage:
+    """One keyset page of providers for the knowledge service (D-14, D-15)."""
+    providers, next_after = await provider_repo.page_providers(
+        db, after=after, limit=limit, include_inactive=include_inactive
+    )
+    items = [
+        ProviderExport(
+            id=p.id,
+            department_id=p.department_id,
+            full_name=p.full_name,
+            specialties=[s.name for s in p.specialties],
+            is_active=p.is_active,
+        )
+        for p in providers
+    ]
+    log.info(
+        "internal.catalog_export",
+        entity="providers",
+        count=len(items),
+        has_more=next_after is not None,
+        outcome="ok",
+    )
+    return ProviderCatalogPage(items=items, next_after=next_after)
 
 
 @router.get("/providers/{provider_id}", response_model=ProviderRef)

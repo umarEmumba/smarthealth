@@ -172,6 +172,32 @@ async def list_providers(
     return list(result.scalars().all())
 
 
+async def page_providers(
+    db: AsyncSession,
+    *,
+    after: uuid.UUID | None,
+    limit: int,
+    include_inactive: bool,
+) -> tuple[list[Provider], uuid.UUID | None]:
+    """One keyset page of providers ordered by primary key, for the knowledge export (D-15).
+
+    Fetches `limit + 1` rows so "is there a next page" costs no second query. The
+    cursor is the id of the last returned row, and only when a further row exists.
+    Specialties are eager-loaded with `selectinload` (one extra `IN` query per page,
+    in name order) so building the export never lazy-loads.
+    """
+    stmt = _provider_filter(
+        select(Provider).options(selectinload(Provider.specialties)), None, include_inactive
+    )
+    if after is not None:
+        stmt = stmt.where(Provider.id > after)
+    result = await db.execute(stmt.order_by(Provider.id).limit(limit + 1))
+    rows = list(result.scalars().all())
+    page = rows[:limit]
+    next_after = page[-1].id if len(rows) > limit else None
+    return page, next_after
+
+
 async def count_providers(
     db: AsyncSession,
     department_id: uuid.UUID | None = None,
