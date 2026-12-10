@@ -1,0 +1,22 @@
+{
+  "clinics": {
+    "clinic-a": "Northbridge Family Clinic",
+    "clinic-b": "Riverside Diagnostic Centre"
+  },
+  "documents": [
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "faq",
+      "document_id": "network-faq",
+      "pages": 2,
+      "path": "network-faq.pdf",
+      "sha256": "3e285bf6891a88477739954e54aa97008ea7ee545ccd23d901547d81833d30b0",
+      "size_bytes": 8579,
+      "title": "Network Frequently Asked Questions"
+    }
+  ],
+  "generator": "reportlab==5.1.3 invariant=1 pageCompression=0",
+  "seed": 20261208,
+  "version": 1
+}
