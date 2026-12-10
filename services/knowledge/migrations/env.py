@@ -5,10 +5,10 @@ synchronous, so an async engine is opened here and bridged with
 `connection.run_sync(...)`. No sync driver is imported.
 
 `target_metadata = KnowledgeBase.metadata` — Knowledge's OWN metadata, never a
-shared one (RESEARCH Pitfall 2). It holds no table in Phase 4 (D-11): the chunk,
-document and generation tables arrive with the ingestion design in Phase 5. The
-engine is built from `settings.database_url` (KNOWLEDGE_DATABASE_URL) as a
-one-shot dedicated engine disposed at the end.
+shared one (RESEARCH Pitfall 2). It holds the chunk-store tables (generations,
+documents, chunks; revision knowledge_0002, D-23). The engine is built from
+`settings.database_url` (KNOWLEDGE_DATABASE_URL) as a one-shot dedicated engine
+disposed at the end.
 """
 
 from __future__ import annotations

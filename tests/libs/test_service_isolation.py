@@ -70,9 +70,9 @@ OWNED_TABLES: dict[str, set[str]] = {
     "visit": {"visits", "visit_state_history"},
     # Plan 03-10: the analytics projections (derived from Kafka events, D-10).
     "analytics": {"patients", "appointments", "visits_completed"},
-    # Phase 4: knowledge_db holds only alembic_version until the ingestion tables
-    # arrive in Phase 5 (D-11).
-    "knowledge": set(),
+    # Phase 5 (05-06): the chunk store (D-23). Phase 4 left knowledge_db with only
+    # alembic_version (D-11).
+    "knowledge": {"generations", "documents", "chunks"},
 }
 
 BASES = {
