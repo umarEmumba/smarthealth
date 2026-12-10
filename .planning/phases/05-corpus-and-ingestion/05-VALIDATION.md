@@ -2,7 +2,7 @@
 phase: "5"
 slug: "corpus-and-ingestion"
 status: draft
-nyquist_compliant: true
+nyquist_compliant: false
 wave_0_complete: false
 created: "2026-12-08"
 ---
