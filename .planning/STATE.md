@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Completed 05-10-PLAN.md
-last_updated: "2026-12-10T12:33:52.926Z"
+stopped_at: Completed 05-06-PLAN.md
+last_updated: "2026-12-10T16:52:47.178Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: 21bc3e77cefaaedddcb9515f977ce96307367dfa
+state_head: d187ea78426423933337e98f5b909d06e6b7d8cb
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 15
+  completed_plans: 16
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
-Plan: 5 of 10
+Plan: 6 of 10
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 05 execution started
 
@@ -76,6 +76,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 05 P01 | 16min | 3 tasks | 31 files |
 | Phase 05 P02 | 8min | 3 tasks | 5 files |
 | Phase 05 P10 | 12min | 2 tasks | 5 files |
+| Phase 05 P06 | 40min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -109,6 +110,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-02: pdfplumber confirmed (D-09); body font counts table chars
 - [Phase 05]: 05-02: parser ids-only ParseError family; third-party errors reduced to class name
 - [Phase 05]: 05-10: availability export contract fields fixed (id, provider_id, day_of_week, start_time, end_time, effective_from, effective_to, is_active); slot_duration_minutes and department_id never exported
+- [Phase 05]: 05-06: chunks.embedding is vector(384) NULL with HNSW cosine (owner: vector-384); ck_chunks_page_a19 requires page IS NOT NULL explicitly for document chunks
 
 ### Pending Todos
 
@@ -170,8 +172,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-10T12:33:52.890Z
-Stopped at: Completed 05-10-PLAN.md
+Last session: 2026-12-10T16:52:47.144Z
+Stopped at: Completed 05-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
