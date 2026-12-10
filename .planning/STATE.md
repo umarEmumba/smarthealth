@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-12-10T12:28:30.664Z"
+stopped_at: Completed 05-10-PLAN.md
+last_updated: "2026-12-10T12:33:52.926Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: c008798d4afdc6e362a844b6c1867f55c06fdfc6
+state_head: 21bc3e77cefaaedddcb9515f977ce96307367dfa
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 14
+  completed_plans: 15
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
-Plan: 4 of 10
+Plan: 5 of 10
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 05 execution started
 
@@ -75,6 +75,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 05 P04 | 5min | 2 tasks | 8 files |
 | Phase 05 P01 | 16min | 3 tasks | 31 files |
 | Phase 05 P02 | 8min | 3 tasks | 5 files |
+| Phase 05 P10 | 12min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -107,6 +108,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-01: manifest schema accepts traversal paths and refuses them in resolve_document_path (UnsafeManifestPath carries the document id); corpus PDFs state no audience, scope lives in the sidecar
 - [Phase 05]: 05-02: pdfplumber confirmed (D-09); body font counts table chars
 - [Phase 05]: 05-02: parser ids-only ParseError family; third-party errors reduced to class name
+- [Phase 05]: 05-10: availability export contract fields fixed (id, provider_id, day_of_week, start_time, end_time, effective_from, effective_to, is_active); slot_duration_minutes and department_id never exported
 
 ### Pending Todos
 
@@ -168,8 +170,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-10T12:28:30.609Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-12-10T12:33:52.890Z
+Stopped at: Completed 05-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
