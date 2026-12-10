@@ -106,11 +106,11 @@ Plans:
 - Research spike: test the extractor on the hard-case fixtures (pdfplumber chosen, pypdf as fallback, PyMuPDF excluded for its AGPL licence). Start chunks at 200-350 tokens minus the query/passage prefix. Strip invisible text and keep doc_id/page provenance for Week 5 prompt-injection hygiene. Size the Temporal activity executor for CPU-bound parsing.
 - Size flag: this is the largest phase (6 requirements across corpus, parsing and chunking, and durable ingestion). If planning shows it will not fit its share of the week, split it with /gsd-phase into "Corpus, parsing and chunking" (ING-01, ING-02, ING-03 and the golden set; pure code, no database) and "Durable ingestion into the vector store" (ING-04, ING-05, ING-06).
 
-**Plans**: 1/10 plans executed (A20 accepts ten: the plan-check revision moved the Provider export out of Half A into 05-10; the /gsd-phase split along Half A 05-01..05-05 / Half B 05-06..05-10 stays available)
+**Plans**: 2/10 plans executed (A20 accepts ten: the plan-check revision moved the Provider export out of Half A into 05-10; the /gsd-phase split along Half A 05-01..05-05 / Half B 05-06..05-10 stays available)
 
 Plans:
 **Wave 1**
-- [ ] 05-01-PLAN.md — Per-package legitimacy gate for reportlab, pdfplumber, semchunk, tokenizers; install of approved packages only; seeded reportlab generator, 13-PDF corpus with hard cases, 7 named fixtures, strict hash-pinned manifest, two-process determinism, generated outputs in a commit-only step (wave 1)
+- [x] 05-01-PLAN.md — Per-package legitimacy gate for reportlab, pdfplumber, semchunk, tokenizers; install of approved packages only; seeded reportlab generator, 13-PDF corpus with hard cases, 7 named fixtures, strict hash-pinned manifest, two-process determinism, generated outputs in a commit-only step (wave 1)
 - [x] 05-04-PLAN.md — Half A: allow-listed clinic, department and provider record renderers that split an oversized record into budget-sized numbered parts with nothing dropped (A23), name bounds in characters and tokens, per-record safety-failure isolation; patient-shape detector; clinic-slug resolver (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -236,7 +236,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
-| 5. Corpus and Ingestion | v2.0 | 1/10 | In Progress|  |
+| 5. Corpus and Ingestion | v2.0 | 2/10 | In Progress|  |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |

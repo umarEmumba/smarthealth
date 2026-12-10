@@ -19,7 +19,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 
 ### Ingestion
 
-- [ ] **ING-01**: A deterministic, seeded generator produces synthetic clinic PDFs (service catalogue, clinic policies, provider bios, FAQs, appointment and billing/cancellation policy), including hard cases: a two-column page, a table spanning pages with a repeated header, a running header and footer, and an image-only page.
+- [x] **ING-01**: A deterministic, seeded generator produces synthetic clinic PDFs (service catalogue, clinic policies, provider bios, FAQs, appointment and billing/cancellation policy), including hard cases: a two-column page, a table spanning pages with a repeated header, a running header and footer, and an image-only page.
 - [ ] **ING-02**: PDFs are parsed with heading structure and tables preserved and page furniture stripped; a page that would need OCR fails the run loudly instead of ingesting empty text.
 - [ ] **ING-03**: Documents are chunked by type (a table row rewritten as a self-contained sentence, a whole policy clause, one FAQ question-and-answer pair) within a token budget with zero truncated chunks, and every chunk carries provenance (document id, page, section, clinic scope, audience, model, dimension, chunker version, content hash).
 - [ ] **ING-04**: Operational data (clinics, departments, providers with specialties, availability templates) is rendered into one self-contained text record per entity from the export routes; no appointment records, slot rows or patient-linked fields are embedded.
@@ -89,7 +89,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KNW-03 | Phase 4 | Complete |
 | KNW-04 | Phase 4 | Complete |
 | KNW-05 | Phase 4 | Complete |
-| ING-01 | Phase 5 | Pending |
+| ING-01 | Phase 5 | Complete |
 | ING-02 | Phase 5 | Pending |
 | ING-03 | Phase 5 | Pending |
 | ING-04 | Phase 5 | Pending |

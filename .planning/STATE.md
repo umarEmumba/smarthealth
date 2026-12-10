@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Completed 05-04-PLAN.md
-last_updated: "2026-12-10T11:59:29.655Z"
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-12-10T12:21:52.999Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: ff7ca5bedcddfcdafba75aa1ebfa56f3c34cd20d
+state_head: 6cca1dd332989f0e6fc6152577a6cc777e651e51
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 12
+  completed_plans: 13
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 05 execution started
 
@@ -73,6 +73,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 04 P10 | 3min | 0 tasks | 0 files |
 | Phase 04 P11 | 5h | 4 tasks | 10 files |
 | Phase 05 P04 | 5min | 2 tasks | 8 files |
+| Phase 05 P01 | 16min | 3 tasks | 31 files |
 
 ## Accumulated Context
 
@@ -102,6 +103,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-09: owner confirmed separate-container embedder topology from the D-08 projection (idle 58.2, projected 72.9); equals the computed outcome, not an override. Embedder idle 252 MiB of 768 MiB.
 - [Phase 04]: 04-11: embedder model switched to all-MiniLM-L6-v2 (D-07 amended; owner accept; bge-small 14.80 vs 15 chunks/s, MiniLM 25.54); Phase 5 caps chunks near 200 tokens
 - [Phase 05]: 05-04: oversized operational records split into parts (A23); a part holding head plus one item always fits within the name bounds (120 chars, 42 tokens)
+- [Phase 05]: 05-01: manifest schema accepts traversal paths and refuses them in resolve_document_path (UnsafeManifestPath carries the document id); corpus PDFs state no audience, scope lives in the sidecar
 
 ### Pending Todos
 
@@ -163,8 +165,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-10T11:59:29.595Z
-Stopped at: Completed 05-04-PLAN.md
+Last session: 2026-12-10T12:21:52.959Z
+Stopped at: Completed 05-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
