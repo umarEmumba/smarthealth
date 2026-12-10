@@ -190,3 +190,128 @@ async def test_provider_record_renders_from_exported_rows(
     assert "slot" not in part.lower()
     assert "booked" not in part.lower()
     assert not re.search(r"\d{4}-\d{2}-\d{2}", part)
+
+
+# --- caller matrix (T-05-12, D-20) --------------------------------------------
+
+
+@pytest.mark.parametrize(("caller", "expected"), CALLERS)
+async def test_caller_matrix(
+    client: AsyncClient, mesh: httpx.AsyncClient, caller: str, expected: int
+) -> None:
+    assert len(CALLERS) >= 9
+    admin = await bootstrap_admin_and_login(client)
+    clinic_id, _department_id = await _department(client, admin, "Availability Matrix")
+    headers = await _headers_for(caller, client, admin, clinic_id)
+
+    resp = await _export(mesh, headers, limit=1)
+
+    assert resp.status_code == expected, resp.text
+
+
+# --- limit and cursor boundaries (edge: boundary) ------------------------------
+
+
+async def test_limit_and_cursor_boundaries(mesh: httpx.AsyncClient) -> None:
+    headers = knowledge("provider")
+
+    assert (await _export(mesh, headers, limit=0)).status_code == 422
+    assert (await _export(mesh, headers, limit=501)).status_code == 422
+    assert (await _export(mesh, headers, limit="abc")).status_code == 422
+    assert (await _export(mesh, headers, after="not-a-uuid")).status_code == 422
+
+    one = await _export(mesh, headers, limit=1)
+    assert one.status_code == 200 and len(one.json()["items"]) <= 1
+
+    biggest = await _export(mesh, headers, limit=500)
+    assert biggest.status_code == 200 and len(biggest.json()["items"]) <= 500
+
+    past_the_end = await _export(mesh, headers, after=LAST_UUID)
+    assert past_the_end.status_code == 200
+    assert past_the_end.json() == {"items": [], "next_after": None}
+
+
+# --- keyset ordering (edge: ordering) ------------------------------------------
+
+
+async def test_keyset_pages_are_ascending_and_the_cursor_is_the_last_id(
+    client: AsyncClient, mesh: httpx.AsyncClient
+) -> None:
+    admin = await bootstrap_admin_and_login(client)
+    _clinic_id, department_id = await _department(client, admin, "Availability Keyset")
+    provider_id = await _create_provider(client, admin, department_id, "Dr. Template Keyset", ["General"])
+    created = [
+        await _add_template(client, admin, provider_id, day, "09:00:00", "12:00:00") for day in range(3)
+    ]
+    smallest = min(created, key=lambda value: uuid.UUID(value).int)
+    headers = knowledge("provider")
+
+    first = await _export(mesh, headers, limit=1, after=_just_before(smallest))
+    body = first.json()
+    assert first.status_code == 200
+    assert [item["id"] for item in body["items"]] == [smallest]
+    # A further row exists (the other two created templates), so a cursor is given.
+    assert body["next_after"] == smallest
+
+    second = await _export(mesh, headers, limit=3, after=body["next_after"])
+    ids = [item["id"] for item in second.json()["items"]]
+    assert ids and all(uuid.UUID(value).int > uuid.UUID(smallest).int for value in ids)
+    assert ids == sorted(ids, key=lambda value: uuid.UUID(value).int)
+    assert len(set(ids)) == len(ids)
+
+
+async def test_last_page_has_a_null_cursor(mesh: httpx.AsyncClient) -> None:
+    resp = await _export(mesh, knowledge("provider"), limit=500, after=LAST_UUID)
+
+    assert resp.json()["next_after"] is None
+
+
+# --- inactive templates (D-15 pattern) -------------------------------------------
+
+
+async def test_inactive_template_is_filterable(
+    client: AsyncClient, mesh: httpx.AsyncClient
+) -> None:
+    admin = await bootstrap_admin_and_login(client)
+    _clinic_id, department_id = await _department(client, admin, "Availability Inactive")
+    provider_id = await _create_provider(client, admin, department_id, "Dr. Template Retired", ["General"])
+    active_id, inactive_id = await _templates(client, admin, provider_id)
+    url = _provider_url(TEMPLATES)
+    headers = knowledge("provider")
+    wanted = {active_id, inactive_id}
+
+    default = await _walk_until(mesh, url, headers, wanted)
+    explicit = await _walk_until(mesh, url, headers, wanted, include_inactive="true")
+    hidden = await _walk_until(mesh, url, headers, {active_id}, include_inactive="false")
+
+    by_id = {item["id"]: item for item in default}
+    assert by_id[active_id]["is_active"] is True
+    assert by_id[inactive_id]["is_active"] is False
+    assert {item["id"]: item for item in explicit}[inactive_id]["is_active"] is False
+    assert inactive_id not in {item["id"] for item in hidden}
+    assert active_id in {item["id"] for item in hidden}
+    assert all(item["is_active"] for item in hidden)
+
+
+# --- exposure --------------------------------------------------------------------
+
+
+async def test_not_reachable_through_the_gateway(client: AsyncClient) -> None:
+    admin = await bootstrap_admin_and_login(client)
+
+    resp = await client.get(f"/api{TEMPLATES}", headers=_auth(admin))
+
+    assert resp.status_code == 404
+
+
+def test_excluded_from_openapi() -> None:
+    from services.provider.app import app  # noqa: PLC0415
+
+    assert not [path for path in app.openapi()["paths"] if path.startswith("/internal")]
+
+
+def test_module_docstring_lists_the_route() -> None:
+    from services.provider.api import internal  # noqa: PLC0415
+
+    assert "/internal/catalog/availability-templates" in (internal.__doc__ or "")
+    assert set(internal.AvailabilityTemplateExport.model_fields) == TEMPLATE_KEYS
