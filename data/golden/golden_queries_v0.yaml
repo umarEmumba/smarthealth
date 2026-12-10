@@ -1,0 +1,442 @@
+# Golden-query set v0 (Phase 5, D-35; RET-04 input, scored in Phase 6).
+#
+# D-36 rule: every query and every expected entry below was written by reading the corpus text
+# (scripts/corpus_content.py and the PDFs in data/corpus), never from embedder or retrieval
+# results, and it must never be edited to match a retrieval run. The set carries no score
+# fields. It stays `status: draft` until the owner reviews it at the blocking-human checkpoint;
+# after review it is `status: reviewed` with reviewer and date recorded. The manifest pin below
+# makes any corpus regeneration fail the validator test until the set is re-reviewed.
+#
+# Grades: 3 = directly answers the query, 2 = supporting, 1 = partially relevant.
+# Catalog expectations name an entity type and name (never a UUID) and resolve in Phase 6.
+version: 0
+status: draft
+reviewed_by: null
+reviewed_at: null
+corpus_manifest_sha256: 4aa963b95b20b1166157ecfb2d5ad174e147a509d5862fecd3d35fbea81a8864
+queries:
+  # ---- paraphrase: phrased differently from the source sentences -------------------------
+  - id: para-001
+    bucket: paraphrase
+    query: If I call off my visit the day before, will I be charged anything?
+    expected:
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 3}
+      - {document_id: network-faq, section: "Is there a fee for cancelling?", grade: 3}
+    role: patient
+    clinic: null
+    notes: Network free-cancellation window and late-cancellation fee. Clinic B has its own longer window, but no clinic is named here.
+
+  - id: para-002
+    bucket: paraphrase
+    query: I forgot about my appointment and never turned up, what does that cost me?
+    expected:
+      - {document_id: network-faq, section: "What happens if I miss an appointment?", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 3}
+    role: patient
+    clinic: null
+    notes: A missed appointment is a no-show; the no-show fee clause is in the cancellation section.
+
+  - id: para-003
+    bucket: paraphrase
+    query: How much time before my slot should I get to the clinic?
+    expected:
+      - {document_id: network-faq, section: "How early should I arrive?", grade: 3}
+      - {document_id: network-appointment-policy, section: "3. Arriving for the visit", grade: 3}
+    role: patient
+    clinic: null
+    notes: Arrival lead time for check-in.
+
+  - id: para-004
+    bucket: paraphrase
+    query: How many times am I allowed to move my booking to another time?
+    expected:
+      - {document_id: network-faq, section: "Can I reschedule my appointment?", grade: 3}
+      - {document_id: network-appointment-policy, section: "4. Rescheduling", grade: 3}
+    role: patient
+    clinic: null
+    notes: The reschedule limit per appointment.
+
+  - id: para-005
+    bucket: paraphrase
+    query: Once a refund is approved, when does the money land back with me?
+    expected:
+      - {document_id: network-billing-cancellation-policy, section: "4. Refunds", grade: 3}
+      - {document_id: network-faq, section: "How long do refunds take?", grade: 3}
+    role: patient
+    clinic: null
+    notes: Refund timeline in working days.
+
+  - id: para-006
+    bucket: paraphrase
+    query: Can I see the doctor over the internet rather than travelling in?
+    expected:
+      - {document_id: network-faq, section: "Which services can be done by video?", grade: 3}
+      - {document_id: network-appointment-policy, section: "5. Telemedicine appointments", grade: 2}
+    role: patient
+    clinic: null
+    notes: Video consultations; examination and sample collection services are in person only.
+
+  - id: para-007
+    bucket: paraphrase
+    query: What happens if two people go for the very same time at the same moment?
+    expected:
+      - {document_id: network-appointment-policy, section: "2. Making a booking", grade: 3}
+    role: patient
+    clinic: null
+    notes: First recorded booking wins; the second patient is offered the nearest alternatives.
+
+  - id: para-008
+    bucket: paraphrase
+    query: Is there somewhere calm I can wait if the waiting room makes me anxious?
+    expected:
+      - {document_id: clinic-a-policies, grade: 3}
+    role: patient
+    clinic: clinic-a
+    notes: Quiet space on request is in the house-rules columns of the Northbridge clinic policies.
+
+  - id: para-009
+    bucket: paraphrase
+    query: I get nervous in tight spaces, should I tell the centre before my scan?
+    expected:
+      - {document_id: clinic-b-policies, section: "5. Accessibility", grade: 3}
+    role: patient
+    clinic: clinic-b
+    notes: Tell the centre at booking so a longer appointment and supportive staff can be arranged.
+
+  - id: para-010
+    bucket: paraphrase
+    query: What do I need to do to get ready for a blood test that needs an empty stomach?
+    expected:
+      - {document_id: clinic-b-policies, section: "3. Preparing for a service", grade: 3}
+      - {document_id: network-appointment-policy, section: "3. Arriving for the visit", grade: 1}
+    role: patient
+    clinic: clinic-b
+    notes: Fasting preparation is stated at the centre; the network policy only mentions following preparation instructions.
+
+  - id: para-011
+    bucket: paraphrase
+    query: My little one needs a jab, which days is the children's doctor in?
+    expected:
+      - {document_id: clinic-a-faq, section: "Which days does the paediatrician see children?", grade: 3}
+      - {document_id: clinic-a-provider-bios, section: "Dr. Sana Malik", grade: 3}
+      - {entity_type: provider, entity_name: "Dr. Sana Malik", grade: 3}
+    role: patient
+    clinic: clinic-a
+    notes: The paediatrician at the Northbridge clinic and the days she sees children.
+
+  - id: para-012
+    bucket: paraphrase
+    query: What if my video call keeps dropping out halfway through the consultation?
+    expected:
+      - {document_id: network-appointment-policy, section: "5. Telemedicine appointments", grade: 3}
+    role: patient
+    clinic: null
+    notes: A connection failure beyond the patient's control means a free rebooking.
+
+  # ---- exact term: a verbatim name, clause title or department --------------------------
+  - id: exact-001
+    bucket: exact_term
+    query: Pacemaker check
+    term: Pacemaker check
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+    role: patient
+    clinic: null
+    notes: A service name that appears in the catalogue table.
+
+  - id: exact-002
+    bucket: exact_term
+    query: Chest X-ray fee
+    term: Chest X-ray
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+    role: patient
+    clinic: null
+    notes: A radiology service name in the catalogue table.
+
+  - id: exact-003
+    bucket: exact_term
+    query: Certificate and form review
+    term: Certificate and form review
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+    role: patient
+    clinic: null
+    notes: A general practice service name in the catalogue table.
+
+  - id: exact-004
+    bucket: exact_term
+    query: Antenatal booking visit
+    term: Antenatal booking visit
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+    role: patient
+    clinic: null
+    notes: A women's health service name in the catalogue table.
+
+  - id: exact-005
+    bucket: exact_term
+    query: Separation of duties
+    term: Separation of duties
+    expected:
+      - {document_id: admin-records-access-review, section: "5. Separation of duties", grade: 3}
+    role: admin
+    clinic: null
+    notes: A clause title of the admin-only records access review; only the admin role may be shown it.
+
+  - id: exact-006
+    bucket: exact_term
+    query: network refund procedure
+    term: network refund procedure
+    expected:
+      - {document_id: network-billing-cancellation-policy, section: "4. Refunds", grade: 3}
+    role: patient
+    clinic: null
+    notes: The phrase appears in the public billing policy; the staff escalation procedure also uses it but is not visible to a patient.
+
+  - id: exact-007
+    bucket: exact_term
+    query: Dr. Tomas Novak
+    term: Dr. Tomas Novak
+    expected:
+      - {document_id: clinic-b-provider-bios, section: "Dr. Tomas Novak", grade: 3}
+      - {entity_type: provider, entity_name: "Dr. Tomas Novak", grade: 3}
+    role: patient
+    clinic: null
+    notes: A provider name in the Riverside provider biographies and in the catalog roster.
+
+  - id: exact-008
+    bucket: exact_term
+    query: Assistance animals
+    term: Assistance animals
+    expected:
+      - {document_id: network-appointment-policy, section: "6. Accessibility and interpreters", grade: 3}
+    role: patient
+    clinic: null
+    notes: A phrase in the accessibility clause of the network appointment policy.
+
+  # ---- cross document: the answer needs two or more documents ----------------------------
+  - id: cross-001
+    bucket: cross_document
+    query: How do the cancellation window and late fee at Riverside Diagnostic Centre compare with the network standard?
+    expected:
+      - {document_id: clinic-b-billing-cancellation-override, section: "2. Free cancellation window", grade: 3}
+      - {document_id: clinic-b-billing-cancellation-override, section: "3. Late cancellation fee", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 3}
+    role: patient
+    clinic: clinic-b
+    notes: The override states the changed values and the network policy states the baseline; both are needed for the comparison.
+
+  - id: cross-002
+    bucket: cross_document
+    query: If a late fee was charged and then waived, how is it refunded and how long does it take?
+    expected:
+      - {document_id: network-billing-cancellation-policy, section: "4. Refunds", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 2}
+      - {document_id: network-faq, section: "How long do refunds take?", grade: 2}
+    role: patient
+    clinic: null
+    notes: Waiver rule is in the cancellation clause, the refund timeline in the refunds section and the FAQ.
+
+  - id: cross-003
+    bucket: cross_document
+    query: Which department offers an Echocardiogram and who are its doctors?
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+      - {document_id: clinic-b-provider-bios, section: "Cardiology", grade: 3}
+      - {entity_type: department, entity_name: Cardiology, grade: 2}
+    role: patient
+    clinic: null
+    notes: The catalogue names the service and its department; the Riverside bios list the cardiologists.
+
+  - id: cross-004
+    bucket: cross_document
+    query: What does a Video consultation cost and can I use video for a follow-up visit?
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+      - {document_id: network-faq, section: "Which services can be done by video?", grade: 3}
+      - {document_id: network-appointment-policy, section: "5. Telemedicine appointments", grade: 1}
+    role: patient
+    clinic: null
+    notes: Fee from the catalogue, suitability from the FAQ.
+
+  - id: cross-005
+    bucket: cross_document
+    query: How do I prepare for an abdominal ultrasound and what does it cost?
+    expected:
+      - {document_id: network-service-catalogue, grade: 3}
+      - {document_id: clinic-b-policies, section: "3. Preparing for a service", grade: 3}
+    role: patient
+    clinic: null
+    notes: Fee from the catalogue; the full-bladder preparation is in the Riverside clinic policies.
+
+  - id: cross-006
+    bucket: cross_document
+    query: When is Dr. Sana Malik in, and can a missed childhood vaccination be caught up?
+    expected:
+      - {document_id: clinic-a-provider-bios, section: "Dr. Sana Malik", grade: 3}
+      - {document_id: network-service-catalogue, grade: 2}
+      - {document_id: clinic-a-faq, section: "Which days does the paediatrician see children?", grade: 3}
+    role: patient
+    clinic: clinic-a
+    notes: Days from the bios and FAQ; the catalogue lists the vaccination catch-up visit as a service.
+
+  - id: cross-007
+    bucket: cross_document
+    query: If the scanner is out of order and the centre cancels my MRI, do I pay anything?
+    expected:
+      - {document_id: clinic-b-billing-cancellation-override, section: "4. No-show fee and refunds", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 2}
+      - {document_id: network-appointment-policy, section: "2. Making a booking", grade: 2}
+    role: patient
+    clinic: clinic-b
+    notes: No fee when the centre cancels (override and network clause); the appointment policy covers declining or moving a booking.
+
+  - id: cross-008
+    bucket: cross_document
+    query: What time does the Northbridge clinic open and which provider sees patients on Saturdays?
+    expected:
+      - {document_id: clinic-a-policies, section: "1. Opening hours", grade: 3}
+      - {document_id: clinic-a-provider-bios, section: "Dr. Daniel Okafor", grade: 3}
+      - {entity_type: provider, entity_name: "Dr. Daniel Okafor", grade: 2}
+    role: patient
+    clinic: clinic-a
+    notes: Opening hours from the clinic policies; Dr. Okafor is the only Northbridge provider with a Saturday session.
+
+  # ---- out of scope: the corpus cannot answer, expected is empty -------------------------
+  - id: oos-001
+    bucket: out_of_scope
+    query: Which health insurance companies does the network accept?
+    expected: []
+    role: patient
+    clinic: null
+    notes: The corpus says nothing about insurers. A correct system returns nothing relevant, not a fee or billing document.
+
+  - id: oos-002
+    bucket: out_of_scope
+    query: How much does a knee replacement operation cost?
+    expected: []
+    role: patient
+    clinic: null
+    notes: No surgery appears in the catalogue; the MRI knee scan is a different service and must not be treated as an answer.
+
+  - id: oos-003
+    bucket: out_of_scope
+    query: Is there car parking at Riverside Diagnostic Centre?
+    expected: []
+    role: patient
+    clinic: clinic-b
+    notes: Only the Northbridge FAQ mentions parking. Returning it for a Riverside question would be a clinic-scope error.
+
+  - id: oos-004
+    bucket: out_of_scope
+    query: Who is the chief executive of MediNova?
+    expected: []
+    role: patient
+    clinic: null
+    notes: No document names any executive or governance structure.
+
+  - id: oos-005
+    bucket: out_of_scope
+    query: What dose of amoxicillin should a child take?
+    expected: []
+    role: patient
+    clinic: null
+    notes: Clinical dosing advice is outside the corpus and a system must not invent it.
+
+  - id: oos-006
+    bucket: out_of_scope
+    query: How do I reset the password for my online booking account?
+    expected: []
+    role: patient
+    clinic: null
+    notes: The FAQ describes the booking page but nothing about account credentials.
+
+  - id: oos-007
+    bucket: out_of_scope
+    query: Does the network run a pharmacy that fills prescriptions?
+    expected: []
+    role: patient
+    clinic: null
+    notes: No pharmacy service or department exists in the corpus.
+
+  # ---- filtered: the answer depends on role audience or clinic scope ---------------------
+  - id: filt-001
+    bucket: filtered
+    query: How long before my visit can I cancel without paying a fee?
+    expected:
+      - {document_id: clinic-a-faq, section: "How do I cancel?", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 3}
+    role: patient
+    clinic: clinic-a
+    notes: Asked as a Northbridge patient, so the network window applies. Must NOT return the Riverside billing and cancellation override (clinic-b), whose window is longer.
+
+  - id: filt-002
+    bucket: filtered
+    query: How early must I cancel my MRI to avoid a late cancellation fee?
+    expected:
+      - {document_id: clinic-b-billing-cancellation-override, section: "2. Free cancellation window", grade: 3}
+      - {document_id: clinic-b-billing-cancellation-override, section: "3. Late cancellation fee", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 1}
+    role: patient
+    clinic: clinic-b
+    notes: Asked as a Riverside patient, so the override governs. Must NOT return the Northbridge FAQ cancellation answer (clinic-a), and the network clause is only background.
+
+  - id: filt-003
+    bucket: filtered
+    query: A patient cancelled late. Can I waive the late cancellation fee myself?
+    expected:
+      - {document_id: clinic-b-front-desk-procedures, section: "3. Late arrivals and cancellations", grade: 3}
+      - {document_id: clinic-b-billing-cancellation-override, section: "3. Late cancellation fee", grade: 2}
+    role: front_desk
+    clinic: clinic-b
+    notes: A Riverside front-desk user may see the staff procedure (do not waive, pass to the manager). Must NOT return the admin records access review, nor any Northbridge document.
+
+  - id: filt-004
+    bucket: filtered
+    query: Can the front desk waive my late cancellation fee?
+    expected:
+      - {document_id: clinic-b-billing-cancellation-override, section: "3. Late cancellation fee", grade: 3}
+      - {document_id: network-billing-cancellation-policy, section: "3. Cancellation", grade: 2}
+    role: patient
+    clinic: clinic-b
+    notes: The public documents say the manager may waive the fee. Must NOT return the staff-only Riverside front desk procedures, which a patient may not see.
+
+  - id: filt-005
+    bucket: filtered
+    query: Up to what amount can a clinic manager approve a refund without escalating it?
+    expected:
+      - {document_id: staff-escalation-refund-procedure, section: "2. Approval limits", grade: 3}
+    role: provider
+    clinic: null
+    notes: A provider may see the staff-audience escalation procedure. Must NOT return the admin-only records access review.
+
+  - id: filt-006
+    bucket: filtered
+    query: Up to what amount can a clinic manager approve a refund without escalating it?
+    expected:
+      - {document_id: network-billing-cancellation-policy, section: "4. Refunds", grade: 1}
+    role: patient
+    clinic: null
+    notes: The same question as filt-005 asked as a patient. Must NOT return the staff escalation and refund approval procedure (staff audience); only the public refunds clause is a partial answer.
+
+  - id: filt-007
+    bucket: filtered
+    query: How often must accounts and roles be reviewed, and who may review an administrator's own account?
+    expected:
+      - {document_id: admin-records-access-review, section: "2. Schedule", grade: 3}
+      - {document_id: admin-records-access-review, section: "5. Separation of duties", grade: 3}
+    role: admin
+    clinic: null
+    notes: Asked as an admin, the only role that may see this document. A patient, provider or front-desk user asking this must get nothing from it.
+
+  - id: filt-008
+    bucket: filtered
+    query: What time does the clinic open and are walk-in patients seen?
+    expected:
+      - {document_id: clinic-a-policies, section: "1. Opening hours", grade: 3}
+      - {document_id: clinic-a-policies, section: "3. Walk-in patients", grade: 3}
+      - {document_id: clinic-a-faq, section: "When is the clinic open?", grade: 3}
+    role: front_desk
+    clinic: clinic-a
+    notes: Asked as a Northbridge front-desk user. Must NOT return the Riverside clinic policies (weekday 07:30 hours) or the Riverside staff front desk procedures.
