@@ -30,7 +30,16 @@ EXISTING_SERVICES = (
     "gateway",
     "notification",
 )
-FORBIDDEN_IN_BASE = ("fastembed", "pgvector", "onnxruntime", "numpy")
+FORBIDDEN_IN_BASE = (
+    "fastembed",
+    "pgvector",
+    "onnxruntime",
+    "numpy",
+    "pdfplumber",
+    "semchunk",
+    "tokenizers",
+    "reportlab",
+)
 
 
 def _package_name(requirement: str) -> str:
@@ -53,8 +62,29 @@ def test_base_dependencies_contain_none_of_the_phase_4_packages() -> None:
     assert [name for name in base if name in FORBIDDEN_IN_BASE] == []
 
 
-def test_the_knowledge_extra_is_exactly_the_approved_pgvector_pin() -> None:
-    assert PYPROJECT["project"]["optional-dependencies"]["knowledge"] == ["pgvector==0.5.1"]
+def test_the_knowledge_extra_is_exactly_the_approved_pins() -> None:
+    # pgvector approved at 04-05; pdfplumber, semchunk and tokenizers at the 05-01 gate (A10, A17).
+    assert PYPROJECT["project"]["optional-dependencies"]["knowledge"] == [
+        "pgvector==0.5.1",
+        "pdfplumber==0.11.11",
+        "semchunk==4.1.1",
+        "tokenizers==0.23.3",
+    ]
+
+
+def test_the_corpus_extra_is_exactly_reportlab() -> None:
+    assert PYPROJECT["project"]["optional-dependencies"]["corpus"] == ["reportlab==5.1.3"]
+
+
+def test_no_dockerfile_installs_the_corpus_extra() -> None:
+    # reportlab is host tooling for scripts/generate_corpus.py; no service image carries it.
+    offenders = [
+        str(path.relative_to(REPO_ROOT))
+        for path in sorted((REPO_ROOT / "services").glob("*/Dockerfile"))
+        for line in path.read_text().splitlines()
+        if "pip install" in line and "corpus" in line
+    ]
+    assert offenders == []
 
 
 def test_the_embedder_extra_is_exactly_the_approved_fastembed_pin() -> None:
