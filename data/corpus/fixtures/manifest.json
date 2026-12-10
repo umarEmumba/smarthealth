@@ -1,0 +1,88 @@
+{
+  "clinics": {
+    "clinic-a": "Northbridge Family Clinic",
+    "clinic-b": "Riverside Diagnostic Centre"
+  },
+  "documents": [
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "fixture-two-column",
+      "pages": 1,
+      "path": "fixture-two-column.pdf",
+      "sha256": "b21b9c7266ee3143393196094b21af03ee4e221a4a31f66fd8a6d8ec2e772f14",
+      "size_bytes": 4665,
+      "title": "Two Column Fixture"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "catalogue",
+      "document_id": "fixture-table-span",
+      "pages": 2,
+      "path": "fixture-table-span.pdf",
+      "sha256": "88eb67ebae873ea5de6e4775a4f9663dbdaa5d50edb75f4d48fdb00721901884",
+      "size_bytes": 16491,
+      "title": "Table Span Fixture"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "fixture-furniture",
+      "pages": 3,
+      "path": "fixture-furniture.pdf",
+      "sha256": "50bebe5eb1321bf6c9ec9c4d47738bb683ed6700937df543a6082e000576f0a7",
+      "size_bytes": 4499,
+      "title": "Furniture Fixture"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "fixture-furniture-two-page",
+      "pages": 2,
+      "path": "fixture-furniture-two-page.pdf",
+      "sha256": "e5d58b6319b34752c180a385e572a9b706b357ed993397b9198ec6980a3c157a",
+      "size_bytes": 3053,
+      "title": "Two Page Furniture Fixture"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "fixture-image-only",
+      "pages": 2,
+      "path": "fixture-image-only.pdf",
+      "sha256": "28af6621a6e4abc661ea8f93c44ff37cee4e9def24a3da289135692ac0d2ce2c",
+      "size_bytes": 17985,
+      "title": "Image Only Fixture"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "fixture-hidden-text",
+      "pages": 1,
+      "path": "fixture-hidden-text.pdf",
+      "sha256": "b660dce110a6a1ddb9ec40ee2782068a62609c8d81ea4587426dae191659064a",
+      "size_bytes": 2935,
+      "title": "Hidden Text Fixture"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "fixture-render-mode-3",
+      "pages": 1,
+      "path": "fixture-render-mode-3.pdf",
+      "sha256": "f4cbc51cae24425481ad3dc8e9dcba1c6003fc174d1ed0ef2ad083223c3c0817",
+      "size_bytes": 2392,
+      "title": "Render Mode Three Fixture"
+    }
+  ],
+  "generator": "reportlab==5.1.3 invariant=1 pageCompression=0",
+  "seed": 20261208,
+  "version": 1
+}

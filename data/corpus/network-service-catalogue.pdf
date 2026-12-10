@@ -1,0 +1,553 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 9 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/Contents 10 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author (SmartHealth synthetic corpus) /CreationDate (D:20000101000000+00'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (Synthetic demo content) /Title (Network Service Catalogue) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Length 7964
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+0 0 0 rg
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 752 Tm (MediNova Network | Network Service Catalogue) Tj T* ET
+BT 1 0 0 1 72 40 Tm (Synthetic demo content | Page 1 of 2) Tj T* ET
+Q
+q
+1 0 0 1 72 698 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL (Network Service Catalogue) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 648 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 32 Tm /F1 10 Tf 14 TL (This catalogue lists the services offered across the MediNova network, the department that provides each) Tj T* -0.057895 Tw (one, the usual duration of the visit and the standard fee in US dollars. Not every clinic offers every service;) Tj T* 0 Tw (the booking page shows what a particular clinic provides.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 614 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (Durations are planning values used to size appointment slots. A visit may finish sooner or run a little) Tj T* (longer depending on the patient's needs.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 83 cm
+q
+.88 .88 .88 rg
+n 0 525 468 -15 re f*
+0 0 0 rg
+BT /F2 10 Tf 11 TL ET
+BT 1 0 0 1 4 513 Tm (Service) Tj T* ET
+BT 1 0 0 1 194 513 Tm (Department) Tj T* ET
+BT 1 0 0 1 304 513 Tm (Duration \(min\)) Tj T* ET
+BT 1 0 0 1 394 513 Tm (Fee \(USD\)) Tj T* ET
+BT /F1 10 Tf 11 TL ET
+BT 1 0 0 1 4 498 Tm (Standard consultation) Tj T* ET
+BT 1 0 0 1 194 498 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 498 Tm (60) Tj T* ET
+BT 1 0 0 1 394 498 Tm (45) Tj T* ET
+BT 1 0 0 1 4 483 Tm (Extended consultation) Tj T* ET
+BT 1 0 0 1 194 483 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 483 Tm (45) Tj T* ET
+BT 1 0 0 1 394 483 Tm (45) Tj T* ET
+BT 1 0 0 1 4 468 Tm (Follow-up consultation) Tj T* ET
+BT 1 0 0 1 194 468 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 468 Tm (30) Tj T* ET
+BT 1 0 0 1 394 468 Tm (40) Tj T* ET
+BT 1 0 0 1 4 453 Tm (Medication review) Tj T* ET
+BT 1 0 0 1 194 453 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 453 Tm (15) Tj T* ET
+BT 1 0 0 1 394 453 Tm (55) Tj T* ET
+BT 1 0 0 1 4 438 Tm (Chronic condition review) Tj T* ET
+BT 1 0 0 1 194 438 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 438 Tm (30) Tj T* ET
+BT 1 0 0 1 394 438 Tm (60) Tj T* ET
+BT 1 0 0 1 4 423 Tm (Preventive health check) Tj T* ET
+BT 1 0 0 1 194 423 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 423 Tm (20) Tj T* ET
+BT 1 0 0 1 394 423 Tm (40) Tj T* ET
+BT 1 0 0 1 4 408 Tm (Travel health advice) Tj T* ET
+BT 1 0 0 1 194 408 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 408 Tm (20) Tj T* ET
+BT 1 0 0 1 394 408 Tm (40) Tj T* ET
+BT 1 0 0 1 4 393 Tm (Certificate and form review) Tj T* ET
+BT 1 0 0 1 194 393 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 393 Tm (20) Tj T* ET
+BT 1 0 0 1 394 393 Tm (50) Tj T* ET
+BT 1 0 0 1 4 378 Tm (Minor wound care) Tj T* ET
+BT 1 0 0 1 194 378 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 378 Tm (20) Tj T* ET
+BT 1 0 0 1 394 378 Tm (45) Tj T* ET
+BT 1 0 0 1 4 363 Tm (Blood pressure monitoring) Tj T* ET
+BT 1 0 0 1 194 363 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 363 Tm (20) Tj T* ET
+BT 1 0 0 1 394 363 Tm (40) Tj T* ET
+BT 1 0 0 1 4 348 Tm (Child consultation) Tj T* ET
+BT 1 0 0 1 194 348 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 348 Tm (20) Tj T* ET
+BT 1 0 0 1 394 348 Tm (45) Tj T* ET
+BT 1 0 0 1 4 333 Tm (Infant growth review) Tj T* ET
+BT 1 0 0 1 194 333 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 333 Tm (45) Tj T* ET
+BT 1 0 0 1 394 333 Tm (55) Tj T* ET
+BT 1 0 0 1 4 318 Tm (Childhood vaccination) Tj T* ET
+BT 1 0 0 1 194 318 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 318 Tm (20) Tj T* ET
+BT 1 0 0 1 394 318 Tm (45) Tj T* ET
+BT 1 0 0 1 4 303 Tm (School health check) Tj T* ET
+BT 1 0 0 1 194 303 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 303 Tm (30) Tj T* ET
+BT 1 0 0 1 394 303 Tm (55) Tj T* ET
+BT 1 0 0 1 4 288 Tm (Developmental review) Tj T* ET
+BT 1 0 0 1 194 288 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 288 Tm (45) Tj T* ET
+BT 1 0 0 1 394 288 Tm (55) Tj T* ET
+BT 1 0 0 1 4 273 Tm (Feeding and nutrition advice) Tj T* ET
+BT 1 0 0 1 194 273 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 273 Tm (30) Tj T* ET
+BT 1 0 0 1 394 273 Tm (60) Tj T* ET
+BT 1 0 0 1 4 258 Tm (Childhood asthma review) Tj T* ET
+BT 1 0 0 1 194 258 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 258 Tm (20) Tj T* ET
+BT 1 0 0 1 394 258 Tm (60) Tj T* ET
+BT 1 0 0 1 4 243 Tm (Minor illness consultation) Tj T* ET
+BT 1 0 0 1 194 243 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 243 Tm (30) Tj T* ET
+BT 1 0 0 1 394 243 Tm (45) Tj T* ET
+BT 1 0 0 1 4 228 Tm (Vaccination catch-up visit) Tj T* ET
+BT 1 0 0 1 194 228 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 228 Tm (60) Tj T* ET
+BT 1 0 0 1 394 228 Tm (45) Tj T* ET
+BT 1 0 0 1 4 213 Tm (Adolescent health review) Tj T* ET
+BT 1 0 0 1 194 213 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 213 Tm (30) Tj T* ET
+BT 1 0 0 1 394 213 Tm (55) Tj T* ET
+BT 1 0 0 1 4 198 Tm (Gynaecology consultation) Tj T* ET
+BT 1 0 0 1 194 198 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 198 Tm (20) Tj T* ET
+BT 1 0 0 1 394 198 Tm (55) Tj T* ET
+BT 1 0 0 1 4 183 Tm (Antenatal booking visit) Tj T* ET
+BT 1 0 0 1 194 183 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 183 Tm (20) Tj T* ET
+BT 1 0 0 1 394 183 Tm (70) Tj T* ET
+BT 1 0 0 1 4 168 Tm (Antenatal follow-up) Tj T* ET
+BT 1 0 0 1 194 168 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 168 Tm (30) Tj T* ET
+BT 1 0 0 1 394 168 Tm (60) Tj T* ET
+BT 1 0 0 1 4 153 Tm (Postnatal check) Tj T* ET
+BT 1 0 0 1 194 153 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 153 Tm (45) Tj T* ET
+BT 1 0 0 1 394 153 Tm (75) Tj T* ET
+BT 1 0 0 1 4 138 Tm (Family planning advice) Tj T* ET
+BT 1 0 0 1 194 138 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 138 Tm (20) Tj T* ET
+BT 1 0 0 1 394 138 Tm (60) Tj T* ET
+BT 1 0 0 1 4 123 Tm (Cervical screening) Tj T* ET
+BT 1 0 0 1 194 123 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 123 Tm (60) Tj T* ET
+BT 1 0 0 1 394 123 Tm (70) Tj T* ET
+BT 1 0 0 1 4 108 Tm (Menopause review) Tj T* ET
+BT 1 0 0 1 194 108 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 108 Tm (30) Tj T* ET
+BT 1 0 0 1 394 108 Tm (65) Tj T* ET
+BT 1 0 0 1 4 93 Tm (Contraception review) Tj T* ET
+BT 1 0 0 1 194 93 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 93 Tm (20) Tj T* ET
+BT 1 0 0 1 394 93 Tm (70) Tj T* ET
+BT 1 0 0 1 4 78 Tm (Breast health consultation) Tj T* ET
+BT 1 0 0 1 194 78 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 78 Tm (45) Tj T* ET
+BT 1 0 0 1 394 78 Tm (75) Tj T* ET
+BT 1 0 0 1 4 63 Tm (Pregnancy ultrasound review) Tj T* ET
+BT 1 0 0 1 194 63 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 63 Tm (60) Tj T* ET
+BT 1 0 0 1 394 63 Tm (70) Tj T* ET
+BT 1 0 0 1 4 48 Tm (Chest X-ray) Tj T* ET
+BT 1 0 0 1 194 48 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 48 Tm (45) Tj T* ET
+BT 1 0 0 1 394 48 Tm (100) Tj T* ET
+BT 1 0 0 1 4 33 Tm (Limb X-ray) Tj T* ET
+BT 1 0 0 1 194 33 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 33 Tm (60) Tj T* ET
+BT 1 0 0 1 394 33 Tm (90) Tj T* ET
+BT 1 0 0 1 4 18 Tm (Spine X-ray) Tj T* ET
+BT 1 0 0 1 194 18 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 18 Tm (15) Tj T* ET
+BT 1 0 0 1 394 18 Tm (100) Tj T* ET
+BT 1 0 0 1 4 3 Tm (Abdominal ultrasound) Tj T* ET
+BT 1 0 0 1 194 3 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 3 Tm (60) Tj T* ET
+BT 1 0 0 1 394 3 Tm (85) Tj T* ET
+q
+1 J
+1 j
+0 0 0 RG
+.5 w
+n 0 525 m 468 525 l S
+n 0 0 m 0 525 l S
+n 468 0 m 468 525 l S
+n 0 0 m 468 0 l S
+n 0 510 m 468 510 l S
+n 0 495 m 468 495 l S
+n 0 480 m 468 480 l S
+n 0 465 m 468 465 l S
+n 0 450 m 468 450 l S
+n 0 435 m 468 435 l S
+n 0 420 m 468 420 l S
+n 0 405 m 468 405 l S
+n 0 390 m 468 390 l S
+n 0 375 m 468 375 l S
+n 0 360 m 468 360 l S
+n 0 345 m 468 345 l S
+n 0 330 m 468 330 l S
+n 0 315 m 468 315 l S
+n 0 300 m 468 300 l S
+n 0 285 m 468 285 l S
+n 0 270 m 468 270 l S
+n 0 255 m 468 255 l S
+n 0 240 m 468 240 l S
+n 0 225 m 468 225 l S
+n 0 210 m 468 210 l S
+n 0 195 m 468 195 l S
+n 0 180 m 468 180 l S
+n 0 165 m 468 165 l S
+n 0 150 m 468 150 l S
+n 0 135 m 468 135 l S
+n 0 120 m 468 120 l S
+n 0 105 m 468 105 l S
+n 0 90 m 468 90 l S
+n 0 75 m 468 75 l S
+n 0 60 m 468 60 l S
+n 0 45 m 468 45 l S
+n 0 30 m 468 30 l S
+n 0 15 m 468 15 l S
+n 190 0 m 190 525 l S
+n 300 0 m 300 525 l S
+n 390 0 m 390 525 l S
+Q
+Q
+Q
+ 
+endstream
+endobj
+10 0 obj
+<<
+/Length 7936
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+0 0 0 rg
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 752 Tm (MediNova Network | Network Service Catalogue) Tj T* ET
+BT 1 0 0 1 72 40 Tm (Synthetic demo content | Page 2 of 2) Tj T* ET
+Q
+q
+1 0 0 1 72 165 cm
+q
+.88 .88 .88 rg
+n 0 555 468 -15 re f*
+0 0 0 rg
+BT /F2 10 Tf 11 TL ET
+BT 1 0 0 1 4 543 Tm (Service) Tj T* ET
+BT 1 0 0 1 194 543 Tm (Department) Tj T* ET
+BT 1 0 0 1 304 543 Tm (Duration \(min\)) Tj T* ET
+BT 1 0 0 1 394 543 Tm (Fee \(USD\)) Tj T* ET
+BT /F1 10 Tf 11 TL ET
+BT 1 0 0 1 4 528 Tm (Pelvic ultrasound) Tj T* ET
+BT 1 0 0 1 194 528 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 528 Tm (20) Tj T* ET
+BT 1 0 0 1 394 528 Tm (85) Tj T* ET
+BT 1 0 0 1 4 513 Tm (Thyroid ultrasound) Tj T* ET
+BT 1 0 0 1 194 513 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 513 Tm (20) Tj T* ET
+BT 1 0 0 1 394 513 Tm (80) Tj T* ET
+BT 1 0 0 1 4 498 Tm (MRI head scan) Tj T* ET
+BT 1 0 0 1 194 498 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 498 Tm (15) Tj T* ET
+BT 1 0 0 1 394 498 Tm (80) Tj T* ET
+BT 1 0 0 1 4 483 Tm (MRI knee scan) Tj T* ET
+BT 1 0 0 1 194 483 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 483 Tm (45) Tj T* ET
+BT 1 0 0 1 394 483 Tm (90) Tj T* ET
+BT 1 0 0 1 4 468 Tm (MRI spine scan) Tj T* ET
+BT 1 0 0 1 194 468 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 468 Tm (15) Tj T* ET
+BT 1 0 0 1 394 468 Tm (95) Tj T* ET
+BT 1 0 0 1 4 453 Tm (CT chest scan) Tj T* ET
+BT 1 0 0 1 194 453 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 453 Tm (30) Tj T* ET
+BT 1 0 0 1 394 453 Tm (80) Tj T* ET
+BT 1 0 0 1 4 438 Tm (Full blood count) Tj T* ET
+BT 1 0 0 1 194 438 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 438 Tm (20) Tj T* ET
+BT 1 0 0 1 394 438 Tm (30) Tj T* ET
+BT 1 0 0 1 4 423 Tm (Liver function panel) Tj T* ET
+BT 1 0 0 1 194 423 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 423 Tm (60) Tj T* ET
+BT 1 0 0 1 394 423 Tm (40) Tj T* ET
+BT 1 0 0 1 4 408 Tm (Kidney function panel) Tj T* ET
+BT 1 0 0 1 194 408 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 408 Tm (30) Tj T* ET
+BT 1 0 0 1 394 408 Tm (30) Tj T* ET
+BT 1 0 0 1 4 393 Tm (Lipid profile) Tj T* ET
+BT 1 0 0 1 194 393 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 393 Tm (45) Tj T* ET
+BT 1 0 0 1 394 393 Tm (35) Tj T* ET
+BT 1 0 0 1 4 378 Tm (Thyroid function panel) Tj T* ET
+BT 1 0 0 1 194 378 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 378 Tm (15) Tj T* ET
+BT 1 0 0 1 394 378 Tm (35) Tj T* ET
+BT 1 0 0 1 4 363 Tm (Blood glucose profile) Tj T* ET
+BT 1 0 0 1 194 363 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 363 Tm (20) Tj T* ET
+BT 1 0 0 1 394 363 Tm (40) Tj T* ET
+BT 1 0 0 1 4 348 Tm (Iron studies) Tj T* ET
+BT 1 0 0 1 194 348 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 348 Tm (45) Tj T* ET
+BT 1 0 0 1 394 348 Tm (50) Tj T* ET
+BT 1 0 0 1 4 333 Tm (Vitamin level panel) Tj T* ET
+BT 1 0 0 1 194 333 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 333 Tm (15) Tj T* ET
+BT 1 0 0 1 394 333 Tm (45) Tj T* ET
+BT 1 0 0 1 4 318 Tm (Urine analysis) Tj T* ET
+BT 1 0 0 1 194 318 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 318 Tm (20) Tj T* ET
+BT 1 0 0 1 394 318 Tm (35) Tj T* ET
+BT 1 0 0 1 4 303 Tm (Culture and sensitivity test) Tj T* ET
+BT 1 0 0 1 194 303 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 303 Tm (30) Tj T* ET
+BT 1 0 0 1 394 303 Tm (50) Tj T* ET
+BT 1 0 0 1 4 288 Tm (Cardiology consultation) Tj T* ET
+BT 1 0 0 1 194 288 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 288 Tm (15) Tj T* ET
+BT 1 0 0 1 394 288 Tm (110) Tj T* ET
+BT 1 0 0 1 4 273 Tm (Resting ECG) Tj T* ET
+BT 1 0 0 1 194 273 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 273 Tm (20) Tj T* ET
+BT 1 0 0 1 394 273 Tm (100) Tj T* ET
+BT 1 0 0 1 4 258 Tm (Exercise ECG) Tj T* ET
+BT 1 0 0 1 194 258 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 258 Tm (15) Tj T* ET
+BT 1 0 0 1 394 258 Tm (105) Tj T* ET
+BT 1 0 0 1 4 243 Tm (Echocardiogram) Tj T* ET
+BT 1 0 0 1 194 243 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 243 Tm (60) Tj T* ET
+BT 1 0 0 1 394 243 Tm (105) Tj T* ET
+BT 1 0 0 1 4 228 Tm (Ambulatory ECG monitor fitting) Tj T* ET
+BT 1 0 0 1 194 228 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 228 Tm (30) Tj T* ET
+BT 1 0 0 1 394 228 Tm (95) Tj T* ET
+BT 1 0 0 1 4 213 Tm (Blood pressure monitor fitting) Tj T* ET
+BT 1 0 0 1 194 213 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 213 Tm (60) Tj T* ET
+BT 1 0 0 1 394 213 Tm (95) Tj T* ET
+BT 1 0 0 1 4 198 Tm (Cardiac risk assessment) Tj T* ET
+BT 1 0 0 1 194 198 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 198 Tm (45) Tj T* ET
+BT 1 0 0 1 394 198 Tm (90) Tj T* ET
+BT 1 0 0 1 4 183 Tm (Cardiac rehabilitation session) Tj T* ET
+BT 1 0 0 1 194 183 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 183 Tm (20) Tj T* ET
+BT 1 0 0 1 394 183 Tm (110) Tj T* ET
+BT 1 0 0 1 4 168 Tm (Pacemaker check) Tj T* ET
+BT 1 0 0 1 194 168 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 168 Tm (20) Tj T* ET
+BT 1 0 0 1 394 168 Tm (90) Tj T* ET
+BT 1 0 0 1 4 153 Tm (Heart failure review) Tj T* ET
+BT 1 0 0 1 194 153 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 153 Tm (60) Tj T* ET
+BT 1 0 0 1 394 153 Tm (110) Tj T* ET
+BT 1 0 0 1 4 138 Tm (Video consultation) Tj T* ET
+BT 1 0 0 1 194 138 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 138 Tm (30) Tj T* ET
+BT 1 0 0 1 394 138 Tm (30) Tj T* ET
+BT 1 0 0 1 4 123 Tm (Video follow-up) Tj T* ET
+BT 1 0 0 1 194 123 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 123 Tm (15) Tj T* ET
+BT 1 0 0 1 394 123 Tm (35) Tj T* ET
+BT 1 0 0 1 4 108 Tm (Video medication review) Tj T* ET
+BT 1 0 0 1 194 108 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 108 Tm (15) Tj T* ET
+BT 1 0 0 1 394 108 Tm (40) Tj T* ET
+BT 1 0 0 1 4 93 Tm (Video results discussion) Tj T* ET
+BT 1 0 0 1 194 93 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 93 Tm (30) Tj T* ET
+BT 1 0 0 1 394 93 Tm (30) Tj T* ET
+BT 1 0 0 1 4 78 Tm (Video chronic care check-in) Tj T* ET
+BT 1 0 0 1 194 78 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 78 Tm (20) Tj T* ET
+BT 1 0 0 1 394 78 Tm (35) Tj T* ET
+BT 1 0 0 1 4 63 Tm (Video child consultation) Tj T* ET
+BT 1 0 0 1 194 63 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 63 Tm (30) Tj T* ET
+BT 1 0 0 1 394 63 Tm (45) Tj T* ET
+BT 1 0 0 1 4 48 Tm (Video antenatal check-in) Tj T* ET
+BT 1 0 0 1 194 48 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 48 Tm (60) Tj T* ET
+BT 1 0 0 1 394 48 Tm (30) Tj T* ET
+BT 1 0 0 1 4 33 Tm (Video second opinion) Tj T* ET
+BT 1 0 0 1 194 33 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 33 Tm (20) Tj T* ET
+BT 1 0 0 1 394 33 Tm (40) Tj T* ET
+BT 1 0 0 1 4 18 Tm (Video mental wellbeing check-in) Tj T* ET
+BT 1 0 0 1 194 18 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 18 Tm (60) Tj T* ET
+BT 1 0 0 1 394 18 Tm (40) Tj T* ET
+BT 1 0 0 1 4 3 Tm (Video discharge follow-up) Tj T* ET
+BT 1 0 0 1 194 3 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 3 Tm (30) Tj T* ET
+BT 1 0 0 1 394 3 Tm (50) Tj T* ET
+q
+1 J
+1 j
+0 0 0 RG
+.5 w
+n 0 555 m 468 555 l S
+n 0 540 m 0 555 l S
+n 0 0 m 0 540 l S
+n 468 540 m 468 555 l S
+n 468 0 m 468 540 l S
+n 0 0 m 468 0 l S
+n 0 540 m 468 540 l S
+n 190 540 m 190 555 l S
+n 300 540 m 300 555 l S
+n 390 540 m 390 555 l S
+n 0 525 m 468 525 l S
+n 0 510 m 468 510 l S
+n 0 495 m 468 495 l S
+n 0 480 m 468 480 l S
+n 0 465 m 468 465 l S
+n 0 450 m 468 450 l S
+n 0 435 m 468 435 l S
+n 0 420 m 468 420 l S
+n 0 405 m 468 405 l S
+n 0 390 m 468 390 l S
+n 0 375 m 468 375 l S
+n 0 360 m 468 360 l S
+n 0 345 m 468 345 l S
+n 0 330 m 468 330 l S
+n 0 315 m 468 315 l S
+n 0 300 m 468 300 l S
+n 0 285 m 468 285 l S
+n 0 270 m 468 270 l S
+n 0 255 m 468 255 l S
+n 0 240 m 468 240 l S
+n 0 225 m 468 225 l S
+n 0 210 m 468 210 l S
+n 0 195 m 468 195 l S
+n 0 180 m 468 180 l S
+n 0 165 m 468 165 l S
+n 0 150 m 468 150 l S
+n 0 135 m 468 135 l S
+n 0 120 m 468 120 l S
+n 0 105 m 468 105 l S
+n 0 90 m 468 90 l S
+n 0 75 m 468 75 l S
+n 0 60 m 468 60 l S
+n 0 45 m 468 45 l S
+n 0 30 m 468 30 l S
+n 0 15 m 468 15 l S
+n 190 0 m 190 540 l S
+n 300 0 m 300 540 l S
+n 390 0 m 390 540 l S
+Q
+Q
+Q
+q
+1 0 0 1 72 141 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 3 Tm /F2 13 Tf 16 TL (Notes on fees) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 109 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (Fees shown are the standard network fees. A clinic may publish its own fee notes for a service; where it) Tj T* (does, the clinic notes apply at that clinic.) Tj T* ET
+Q
+Q
+ 
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000514 00000 n 
+0000000708 00000 n 
+0000000776 00000 n 
+0000001090 00000 n 
+0000001155 00000 n 
+0000009170 00000 n 
+trailer
+<<
+/ID 
+[<4c601b6a71b4c0cc233f81b9ce865883><4c601b6a71b4c0cc233f81b9ce865883>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
+startxref
+17158
+%%EOF

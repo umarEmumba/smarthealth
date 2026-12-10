@@ -1,0 +1,525 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 9 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/Contents 10 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author (SmartHealth synthetic corpus) /CreationDate (D:20000101000000+00'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (Synthetic demo content) /Title (Table Span Fixture) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Length 8329
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+0 0 0 rg
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 752 Tm (MediNova Network | Table Span Fixture) Tj T* ET
+BT 1 0 0 1 72 40 Tm (Synthetic demo content | Page 1 of 2) Tj T* ET
+Q
+q
+1 0 0 1 72 698 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL (Fixture table) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 75 cm
+q
+.88 .88 .88 rg
+n 0 615 468 -15 re f*
+0 0 0 rg
+BT /F2 10 Tf 11 TL ET
+BT 1 0 0 1 4 603 Tm (Service) Tj T* ET
+BT 1 0 0 1 194 603 Tm (Department) Tj T* ET
+BT 1 0 0 1 304 603 Tm (Duration \(min\)) Tj T* ET
+BT 1 0 0 1 394 603 Tm (Fee \(USD\)) Tj T* ET
+BT /F1 10 Tf 11 TL ET
+BT 1 0 0 1 4 588 Tm (Fixture service 01) Tj T* ET
+BT 1 0 0 1 194 588 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 588 Tm (60) Tj T* ET
+BT 1 0 0 1 394 588 Tm (135) Tj T* ET
+BT 1 0 0 1 4 573 Tm (Fixture service 02) Tj T* ET
+BT 1 0 0 1 194 573 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 573 Tm (15) Tj T* ET
+BT 1 0 0 1 394 573 Tm (85) Tj T* ET
+BT 1 0 0 1 4 558 Tm (Fixture service 03) Tj T* ET
+BT 1 0 0 1 194 558 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 558 Tm (15) Tj T* ET
+BT 1 0 0 1 394 558 Tm (25) Tj T* ET
+BT 1 0 0 1 4 543 Tm (Fixture service 04) Tj T* ET
+BT 1 0 0 1 194 543 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 543 Tm (60) Tj T* ET
+BT 1 0 0 1 394 543 Tm (70) Tj T* ET
+BT 1 0 0 1 4 528 Tm (Fixture service 05) Tj T* ET
+BT 1 0 0 1 194 528 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 528 Tm (15) Tj T* ET
+BT 1 0 0 1 394 528 Tm (40) Tj T* ET
+BT 1 0 0 1 4 513 Tm (Fixture service 06) Tj T* ET
+BT 1 0 0 1 194 513 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 513 Tm (30) Tj T* ET
+BT 1 0 0 1 394 513 Tm (85) Tj T* ET
+BT 1 0 0 1 4 498 Tm (Fixture service 07) Tj T* ET
+BT 1 0 0 1 194 498 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 498 Tm (60) Tj T* ET
+BT 1 0 0 1 394 498 Tm (110) Tj T* ET
+BT 1 0 0 1 4 483 Tm (Fixture service 08) Tj T* ET
+BT 1 0 0 1 194 483 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 483 Tm (45) Tj T* ET
+BT 1 0 0 1 394 483 Tm (145) Tj T* ET
+BT 1 0 0 1 4 468 Tm (Fixture service 09) Tj T* ET
+BT 1 0 0 1 194 468 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 468 Tm (15) Tj T* ET
+BT 1 0 0 1 394 468 Tm (150) Tj T* ET
+BT 1 0 0 1 4 453 Tm (Fixture service 10) Tj T* ET
+BT 1 0 0 1 194 453 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 453 Tm (60) Tj T* ET
+BT 1 0 0 1 394 453 Tm (135) Tj T* ET
+BT 1 0 0 1 4 438 Tm (Fixture service 11) Tj T* ET
+BT 1 0 0 1 194 438 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 438 Tm (15) Tj T* ET
+BT 1 0 0 1 394 438 Tm (120) Tj T* ET
+BT 1 0 0 1 4 423 Tm (Fixture service 12) Tj T* ET
+BT 1 0 0 1 194 423 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 423 Tm (30) Tj T* ET
+BT 1 0 0 1 394 423 Tm (25) Tj T* ET
+BT 1 0 0 1 4 408 Tm (Fixture service 13) Tj T* ET
+BT 1 0 0 1 194 408 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 408 Tm (30) Tj T* ET
+BT 1 0 0 1 394 408 Tm (155) Tj T* ET
+BT 1 0 0 1 4 393 Tm (Fixture service 14) Tj T* ET
+BT 1 0 0 1 194 393 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 393 Tm (30) Tj T* ET
+BT 1 0 0 1 394 393 Tm (50) Tj T* ET
+BT 1 0 0 1 4 378 Tm (Fixture service 15) Tj T* ET
+BT 1 0 0 1 194 378 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 378 Tm (60) Tj T* ET
+BT 1 0 0 1 394 378 Tm (125) Tj T* ET
+BT 1 0 0 1 4 363 Tm (Fixture service 16) Tj T* ET
+BT 1 0 0 1 194 363 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 363 Tm (60) Tj T* ET
+BT 1 0 0 1 394 363 Tm (185) Tj T* ET
+BT 1 0 0 1 4 348 Tm (Fixture service 17) Tj T* ET
+BT 1 0 0 1 194 348 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 348 Tm (15) Tj T* ET
+BT 1 0 0 1 394 348 Tm (30) Tj T* ET
+BT 1 0 0 1 4 333 Tm (Fixture service 18) Tj T* ET
+BT 1 0 0 1 194 333 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 333 Tm (45) Tj T* ET
+BT 1 0 0 1 394 333 Tm (105) Tj T* ET
+BT 1 0 0 1 4 318 Tm (Fixture service 19) Tj T* ET
+BT 1 0 0 1 194 318 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 318 Tm (15) Tj T* ET
+BT 1 0 0 1 394 318 Tm (65) Tj T* ET
+BT 1 0 0 1 4 303 Tm (Fixture service 20) Tj T* ET
+BT 1 0 0 1 194 303 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 303 Tm (30) Tj T* ET
+BT 1 0 0 1 394 303 Tm (30) Tj T* ET
+BT 1 0 0 1 4 288 Tm (Fixture service 21) Tj T* ET
+BT 1 0 0 1 194 288 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 288 Tm (45) Tj T* ET
+BT 1 0 0 1 394 288 Tm (70) Tj T* ET
+BT 1 0 0 1 4 273 Tm (Fixture service 22) Tj T* ET
+BT 1 0 0 1 194 273 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 273 Tm (30) Tj T* ET
+BT 1 0 0 1 394 273 Tm (20) Tj T* ET
+BT 1 0 0 1 4 258 Tm (Fixture service 23) Tj T* ET
+BT 1 0 0 1 194 258 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 258 Tm (15) Tj T* ET
+BT 1 0 0 1 394 258 Tm (155) Tj T* ET
+BT 1 0 0 1 4 243 Tm (Fixture service 24) Tj T* ET
+BT 1 0 0 1 194 243 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 243 Tm (30) Tj T* ET
+BT 1 0 0 1 394 243 Tm (165) Tj T* ET
+BT 1 0 0 1 4 228 Tm (Fixture service 25) Tj T* ET
+BT 1 0 0 1 194 228 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 228 Tm (45) Tj T* ET
+BT 1 0 0 1 394 228 Tm (20) Tj T* ET
+BT 1 0 0 1 4 213 Tm (Fixture service 26) Tj T* ET
+BT 1 0 0 1 194 213 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 213 Tm (60) Tj T* ET
+BT 1 0 0 1 394 213 Tm (190) Tj T* ET
+BT 1 0 0 1 4 198 Tm (Fixture service 27) Tj T* ET
+BT 1 0 0 1 194 198 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 198 Tm (45) Tj T* ET
+BT 1 0 0 1 394 198 Tm (80) Tj T* ET
+BT 1 0 0 1 4 183 Tm (Fixture service 28) Tj T* ET
+BT 1 0 0 1 194 183 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 183 Tm (60) Tj T* ET
+BT 1 0 0 1 394 183 Tm (50) Tj T* ET
+BT 1 0 0 1 4 168 Tm (Fixture service 29) Tj T* ET
+BT 1 0 0 1 194 168 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 168 Tm (60) Tj T* ET
+BT 1 0 0 1 394 168 Tm (170) Tj T* ET
+BT 1 0 0 1 4 153 Tm (Fixture service 30) Tj T* ET
+BT 1 0 0 1 194 153 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 153 Tm (15) Tj T* ET
+BT 1 0 0 1 394 153 Tm (195) Tj T* ET
+BT 1 0 0 1 4 138 Tm (Fixture service 31) Tj T* ET
+BT 1 0 0 1 194 138 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 138 Tm (15) Tj T* ET
+BT 1 0 0 1 394 138 Tm (45) Tj T* ET
+BT 1 0 0 1 4 123 Tm (Fixture service 32) Tj T* ET
+BT 1 0 0 1 194 123 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 123 Tm (15) Tj T* ET
+BT 1 0 0 1 394 123 Tm (115) Tj T* ET
+BT 1 0 0 1 4 108 Tm (Fixture service 33) Tj T* ET
+BT 1 0 0 1 194 108 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 108 Tm (15) Tj T* ET
+BT 1 0 0 1 394 108 Tm (160) Tj T* ET
+BT 1 0 0 1 4 93 Tm (Fixture service 34) Tj T* ET
+BT 1 0 0 1 194 93 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 93 Tm (30) Tj T* ET
+BT 1 0 0 1 394 93 Tm (50) Tj T* ET
+BT 1 0 0 1 4 78 Tm (Fixture service 35) Tj T* ET
+BT 1 0 0 1 194 78 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 78 Tm (30) Tj T* ET
+BT 1 0 0 1 394 78 Tm (40) Tj T* ET
+BT 1 0 0 1 4 63 Tm (Fixture service 36) Tj T* ET
+BT 1 0 0 1 194 63 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 63 Tm (30) Tj T* ET
+BT 1 0 0 1 394 63 Tm (170) Tj T* ET
+BT 1 0 0 1 4 48 Tm (Fixture service 37) Tj T* ET
+BT 1 0 0 1 194 48 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 48 Tm (60) Tj T* ET
+BT 1 0 0 1 394 48 Tm (125) Tj T* ET
+BT 1 0 0 1 4 33 Tm (Fixture service 38) Tj T* ET
+BT 1 0 0 1 194 33 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 33 Tm (15) Tj T* ET
+BT 1 0 0 1 394 33 Tm (25) Tj T* ET
+BT 1 0 0 1 4 18 Tm (Fixture service 39) Tj T* ET
+BT 1 0 0 1 194 18 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 18 Tm (15) Tj T* ET
+BT 1 0 0 1 394 18 Tm (140) Tj T* ET
+BT 1 0 0 1 4 3 Tm (Fixture service 40) Tj T* ET
+BT 1 0 0 1 194 3 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 3 Tm (15) Tj T* ET
+BT 1 0 0 1 394 3 Tm (160) Tj T* ET
+q
+1 J
+1 j
+0 0 0 RG
+.5 w
+n 0 615 m 468 615 l S
+n 0 0 m 0 615 l S
+n 468 0 m 468 615 l S
+n 0 0 m 468 0 l S
+n 0 600 m 468 600 l S
+n 0 585 m 468 585 l S
+n 0 570 m 468 570 l S
+n 0 555 m 468 555 l S
+n 0 540 m 468 540 l S
+n 0 525 m 468 525 l S
+n 0 510 m 468 510 l S
+n 0 495 m 468 495 l S
+n 0 480 m 468 480 l S
+n 0 465 m 468 465 l S
+n 0 450 m 468 450 l S
+n 0 435 m 468 435 l S
+n 0 420 m 468 420 l S
+n 0 405 m 468 405 l S
+n 0 390 m 468 390 l S
+n 0 375 m 468 375 l S
+n 0 360 m 468 360 l S
+n 0 345 m 468 345 l S
+n 0 330 m 468 330 l S
+n 0 315 m 468 315 l S
+n 0 300 m 468 300 l S
+n 0 285 m 468 285 l S
+n 0 270 m 468 270 l S
+n 0 255 m 468 255 l S
+n 0 240 m 468 240 l S
+n 0 225 m 468 225 l S
+n 0 210 m 468 210 l S
+n 0 195 m 468 195 l S
+n 0 180 m 468 180 l S
+n 0 165 m 468 165 l S
+n 0 150 m 468 150 l S
+n 0 135 m 468 135 l S
+n 0 120 m 468 120 l S
+n 0 105 m 468 105 l S
+n 0 90 m 468 90 l S
+n 0 75 m 468 75 l S
+n 0 60 m 468 60 l S
+n 0 45 m 468 45 l S
+n 0 30 m 468 30 l S
+n 0 15 m 468 15 l S
+n 190 0 m 190 615 l S
+n 300 0 m 300 615 l S
+n 390 0 m 390 615 l S
+Q
+Q
+Q
+ 
+endstream
+endobj
+10 0 obj
+<<
+/Length 6477
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+0 0 0 rg
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 752 Tm (MediNova Network | Table Span Fixture) Tj T* ET
+BT 1 0 0 1 72 40 Tm (Synthetic demo content | Page 2 of 2) Tj T* ET
+Q
+q
+1 0 0 1 72 255 cm
+q
+.88 .88 .88 rg
+n 0 465 468 -15 re f*
+0 0 0 rg
+BT /F2 10 Tf 11 TL ET
+BT 1 0 0 1 4 453 Tm (Service) Tj T* ET
+BT 1 0 0 1 194 453 Tm (Department) Tj T* ET
+BT 1 0 0 1 304 453 Tm (Duration \(min\)) Tj T* ET
+BT 1 0 0 1 394 453 Tm (Fee \(USD\)) Tj T* ET
+BT /F1 10 Tf 11 TL ET
+BT 1 0 0 1 4 438 Tm (Fixture service 41) Tj T* ET
+BT 1 0 0 1 194 438 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 438 Tm (15) Tj T* ET
+BT 1 0 0 1 394 438 Tm (30) Tj T* ET
+BT 1 0 0 1 4 423 Tm (Fixture service 42) Tj T* ET
+BT 1 0 0 1 194 423 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 423 Tm (30) Tj T* ET
+BT 1 0 0 1 394 423 Tm (125) Tj T* ET
+BT 1 0 0 1 4 408 Tm (Fixture service 43) Tj T* ET
+BT 1 0 0 1 194 408 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 408 Tm (45) Tj T* ET
+BT 1 0 0 1 394 408 Tm (35) Tj T* ET
+BT 1 0 0 1 4 393 Tm (Fixture service 44) Tj T* ET
+BT 1 0 0 1 194 393 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 393 Tm (15) Tj T* ET
+BT 1 0 0 1 394 393 Tm (105) Tj T* ET
+BT 1 0 0 1 4 378 Tm (Fixture service 45) Tj T* ET
+BT 1 0 0 1 194 378 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 378 Tm (15) Tj T* ET
+BT 1 0 0 1 394 378 Tm (195) Tj T* ET
+BT 1 0 0 1 4 363 Tm (Fixture service 46) Tj T* ET
+BT 1 0 0 1 194 363 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 363 Tm (60) Tj T* ET
+BT 1 0 0 1 394 363 Tm (105) Tj T* ET
+BT 1 0 0 1 4 348 Tm (Fixture service 47) Tj T* ET
+BT 1 0 0 1 194 348 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 348 Tm (30) Tj T* ET
+BT 1 0 0 1 394 348 Tm (180) Tj T* ET
+BT 1 0 0 1 4 333 Tm (Fixture service 48) Tj T* ET
+BT 1 0 0 1 194 333 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 333 Tm (15) Tj T* ET
+BT 1 0 0 1 394 333 Tm (165) Tj T* ET
+BT 1 0 0 1 4 318 Tm (Fixture service 49) Tj T* ET
+BT 1 0 0 1 194 318 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 318 Tm (30) Tj T* ET
+BT 1 0 0 1 394 318 Tm (185) Tj T* ET
+BT 1 0 0 1 4 303 Tm (Fixture service 50) Tj T* ET
+BT 1 0 0 1 194 303 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 303 Tm (45) Tj T* ET
+BT 1 0 0 1 394 303 Tm (30) Tj T* ET
+BT 1 0 0 1 4 288 Tm (Fixture service 51) Tj T* ET
+BT 1 0 0 1 194 288 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 288 Tm (45) Tj T* ET
+BT 1 0 0 1 394 288 Tm (155) Tj T* ET
+BT 1 0 0 1 4 273 Tm (Fixture service 52) Tj T* ET
+BT 1 0 0 1 194 273 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 273 Tm (45) Tj T* ET
+BT 1 0 0 1 394 273 Tm (90) Tj T* ET
+BT 1 0 0 1 4 258 Tm (Fixture service 53) Tj T* ET
+BT 1 0 0 1 194 258 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 258 Tm (45) Tj T* ET
+BT 1 0 0 1 394 258 Tm (35) Tj T* ET
+BT 1 0 0 1 4 243 Tm (Fixture service 54) Tj T* ET
+BT 1 0 0 1 194 243 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 243 Tm (15) Tj T* ET
+BT 1 0 0 1 394 243 Tm (175) Tj T* ET
+BT 1 0 0 1 4 228 Tm (Fixture service 55) Tj T* ET
+BT 1 0 0 1 194 228 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 228 Tm (30) Tj T* ET
+BT 1 0 0 1 394 228 Tm (120) Tj T* ET
+BT 1 0 0 1 4 213 Tm (Fixture service 56) Tj T* ET
+BT 1 0 0 1 194 213 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 213 Tm (60) Tj T* ET
+BT 1 0 0 1 394 213 Tm (170) Tj T* ET
+BT 1 0 0 1 4 198 Tm (Fixture service 57) Tj T* ET
+BT 1 0 0 1 194 198 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 198 Tm (60) Tj T* ET
+BT 1 0 0 1 394 198 Tm (35) Tj T* ET
+BT 1 0 0 1 4 183 Tm (Fixture service 58) Tj T* ET
+BT 1 0 0 1 194 183 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 183 Tm (15) Tj T* ET
+BT 1 0 0 1 394 183 Tm (40) Tj T* ET
+BT 1 0 0 1 4 168 Tm (Fixture service 59) Tj T* ET
+BT 1 0 0 1 194 168 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 168 Tm (60) Tj T* ET
+BT 1 0 0 1 394 168 Tm (60) Tj T* ET
+BT 1 0 0 1 4 153 Tm (Fixture service 60) Tj T* ET
+BT 1 0 0 1 194 153 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 153 Tm (45) Tj T* ET
+BT 1 0 0 1 394 153 Tm (140) Tj T* ET
+BT 1 0 0 1 4 138 Tm (Fixture service 61) Tj T* ET
+BT 1 0 0 1 194 138 Tm (Cardiology) Tj T* ET
+BT 1 0 0 1 304 138 Tm (60) Tj T* ET
+BT 1 0 0 1 394 138 Tm (20) Tj T* ET
+BT 1 0 0 1 4 123 Tm (Fixture service 62) Tj T* ET
+BT 1 0 0 1 194 123 Tm (Pathology) Tj T* ET
+BT 1 0 0 1 304 123 Tm (60) Tj T* ET
+BT 1 0 0 1 394 123 Tm (115) Tj T* ET
+BT 1 0 0 1 4 108 Tm (Fixture service 63) Tj T* ET
+BT 1 0 0 1 194 108 Tm (Telemedicine) Tj T* ET
+BT 1 0 0 1 304 108 Tm (15) Tj T* ET
+BT 1 0 0 1 394 108 Tm (130) Tj T* ET
+BT 1 0 0 1 4 93 Tm (Fixture service 64) Tj T* ET
+BT 1 0 0 1 194 93 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 93 Tm (45) Tj T* ET
+BT 1 0 0 1 394 93 Tm (145) Tj T* ET
+BT 1 0 0 1 4 78 Tm (Fixture service 65) Tj T* ET
+BT 1 0 0 1 194 78 Tm (Paediatrics) Tj T* ET
+BT 1 0 0 1 304 78 Tm (45) Tj T* ET
+BT 1 0 0 1 394 78 Tm (20) Tj T* ET
+BT 1 0 0 1 4 63 Tm (Fixture service 66) Tj T* ET
+BT 1 0 0 1 194 63 Tm (General Practice) Tj T* ET
+BT 1 0 0 1 304 63 Tm (30) Tj T* ET
+BT 1 0 0 1 394 63 Tm (155) Tj T* ET
+BT 1 0 0 1 4 48 Tm (Fixture service 67) Tj T* ET
+BT 1 0 0 1 194 48 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 48 Tm (15) Tj T* ET
+BT 1 0 0 1 394 48 Tm (110) Tj T* ET
+BT 1 0 0 1 4 33 Tm (Fixture service 68) Tj T* ET
+BT 1 0 0 1 194 33 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 33 Tm (45) Tj T* ET
+BT 1 0 0 1 394 33 Tm (160) Tj T* ET
+BT 1 0 0 1 4 18 Tm (Fixture service 69) Tj T* ET
+BT 1 0 0 1 194 18 Tm (Radiology) Tj T* ET
+BT 1 0 0 1 304 18 Tm (60) Tj T* ET
+BT 1 0 0 1 394 18 Tm (90) Tj T* ET
+BT 1 0 0 1 4 3 Tm (Fixture service 70) Tj T* ET
+BT 1 0 0 1 194 3 Tm (Women's Health) Tj T* ET
+BT 1 0 0 1 304 3 Tm (15) Tj T* ET
+BT 1 0 0 1 394 3 Tm (35) Tj T* ET
+q
+1 J
+1 j
+0 0 0 RG
+.5 w
+n 0 465 m 468 465 l S
+n 0 450 m 0 465 l S
+n 0 0 m 0 450 l S
+n 468 450 m 468 465 l S
+n 468 0 m 468 450 l S
+n 0 0 m 468 0 l S
+n 0 450 m 468 450 l S
+n 190 450 m 190 465 l S
+n 300 450 m 300 465 l S
+n 390 450 m 390 465 l S
+n 0 435 m 468 435 l S
+n 0 420 m 468 420 l S
+n 0 405 m 468 405 l S
+n 0 390 m 468 390 l S
+n 0 375 m 468 375 l S
+n 0 360 m 468 360 l S
+n 0 345 m 468 345 l S
+n 0 330 m 468 330 l S
+n 0 315 m 468 315 l S
+n 0 300 m 468 300 l S
+n 0 285 m 468 285 l S
+n 0 270 m 468 270 l S
+n 0 255 m 468 255 l S
+n 0 240 m 468 240 l S
+n 0 225 m 468 225 l S
+n 0 210 m 468 210 l S
+n 0 195 m 468 195 l S
+n 0 180 m 468 180 l S
+n 0 165 m 468 165 l S
+n 0 150 m 468 150 l S
+n 0 135 m 468 135 l S
+n 0 120 m 468 120 l S
+n 0 105 m 468 105 l S
+n 0 90 m 468 90 l S
+n 0 75 m 468 75 l S
+n 0 60 m 468 60 l S
+n 0 45 m 468 45 l S
+n 0 30 m 468 30 l S
+n 0 15 m 468 15 l S
+n 190 0 m 190 450 l S
+n 300 0 m 300 450 l S
+n 390 0 m 390 450 l S
+Q
+Q
+Q
+ 
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000514 00000 n 
+0000000708 00000 n 
+0000000776 00000 n 
+0000001083 00000 n 
+0000001148 00000 n 
+0000009528 00000 n 
+trailer
+<<
+/ID 
+[<fb22123c1bfe8a7760fe8cd9207765f9><fb22123c1bfe8a7760fe8cd9207765f9>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
+startxref
+16057
+%%EOF

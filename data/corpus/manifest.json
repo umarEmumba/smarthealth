@@ -7,6 +7,39 @@
     {
       "audience": "public",
       "clinic_slug": null,
+      "doc_type": "catalogue",
+      "document_id": "network-service-catalogue",
+      "pages": 2,
+      "path": "network-service-catalogue.pdf",
+      "sha256": "ea69c0a24a31d4816e2dbebf3ecf62a3b1cddf2ffc99f9738598851c6ac3075f",
+      "size_bytes": 17592,
+      "title": "Network Service Catalogue"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "network-appointment-policy",
+      "pages": 2,
+      "path": "network-appointment-policy.pdf",
+      "sha256": "6dec1bd98c221e532b2467ddbea8c76e134330e33ce44768bfd59a1a7ab94e1e",
+      "size_bytes": 9081,
+      "title": "Network Appointment Policy"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "network-billing-cancellation-policy",
+      "pages": 2,
+      "path": "network-billing-cancellation-policy.pdf",
+      "sha256": "d177c966d8aea107ff3b0d0c38e00f724784c448bc4e112724c5a4b27d56224d",
+      "size_bytes": 7998,
+      "title": "Network Billing and Cancellation Policy"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": null,
       "doc_type": "faq",
       "document_id": "network-faq",
       "pages": 2,
@@ -14,6 +47,105 @@
       "sha256": "3e285bf6891a88477739954e54aa97008ea7ee545ccd23d901547d81833d30b0",
       "size_bytes": 8579,
       "title": "Network Frequently Asked Questions"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": "clinic-a",
+      "doc_type": "policy",
+      "document_id": "clinic-a-policies",
+      "pages": 3,
+      "path": "clinic-a-policies.pdf",
+      "sha256": "aa679734e47a133ead98f95a41d33d38c5fa92c5a68a3443b41cdcd9350c0b57",
+      "size_bytes": 8746,
+      "title": "Clinic Policies"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": "clinic-a",
+      "doc_type": "bios",
+      "document_id": "clinic-a-provider-bios",
+      "pages": 2,
+      "path": "clinic-a-provider-bios.pdf",
+      "sha256": "6bd37cc6f799b899d15a329a659ab663b93861a5555c6d06472aab7cdc1cedd0",
+      "size_bytes": 7829,
+      "title": "Provider Biographies"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": "clinic-a",
+      "doc_type": "faq",
+      "document_id": "clinic-a-faq",
+      "pages": 2,
+      "path": "clinic-a-faq.pdf",
+      "sha256": "997a975d18c456d013247e954ce782962095475fadb8a892bdb17bea1f51afb3",
+      "size_bytes": 5912,
+      "title": "Clinic Frequently Asked Questions"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": "clinic-b",
+      "doc_type": "policy",
+      "document_id": "clinic-b-policies",
+      "pages": 2,
+      "path": "clinic-b-policies.pdf",
+      "sha256": "0781c08d0901827fce69fe981326ee10770cb0b68fbf0ff81470c86e6bd0cceb",
+      "size_bytes": 6988,
+      "title": "Clinic Policies"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": "clinic-b",
+      "doc_type": "bios",
+      "document_id": "clinic-b-provider-bios",
+      "pages": 2,
+      "path": "clinic-b-provider-bios.pdf",
+      "sha256": "3f3154ecc95162e66e03c151ec532c1509a47e238f8b85d06f63033473b750bc",
+      "size_bytes": 7746,
+      "title": "Provider Biographies"
+    },
+    {
+      "audience": "public",
+      "clinic_slug": "clinic-b",
+      "doc_type": "policy",
+      "document_id": "clinic-b-billing-cancellation-override",
+      "pages": 2,
+      "path": "clinic-b-billing-cancellation-override.pdf",
+      "sha256": "032fc1d3b8c06dced674003c4dce2752464ed1d06dee78d6f0bd9821eb83c184",
+      "size_bytes": 6153,
+      "title": "Billing and Cancellation Override"
+    },
+    {
+      "audience": "staff",
+      "clinic_slug": "clinic-b",
+      "doc_type": "policy",
+      "document_id": "clinic-b-front-desk-procedures",
+      "pages": 2,
+      "path": "clinic-b-front-desk-procedures.pdf",
+      "sha256": "5ab25065bfcf9185e5cd281e588e7f24d5d72c5e1026008691e0a66a83a8e895",
+      "size_bytes": 6553,
+      "title": "Front Desk Procedures"
+    },
+    {
+      "audience": "staff",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "staff-escalation-refund-procedure",
+      "pages": 2,
+      "path": "staff-escalation-refund-procedure.pdf",
+      "sha256": "4c0d534c866939ba029dedf642f30eeb34b4f184e9090001ea210f621175df3f",
+      "size_bytes": 6437,
+      "title": "Escalation and Refund Approval Procedure"
+    },
+    {
+      "audience": "admin",
+      "clinic_slug": null,
+      "doc_type": "policy",
+      "document_id": "admin-records-access-review",
+      "pages": 2,
+      "path": "admin-records-access-review.pdf",
+      "sha256": "7938b01f239995bf3d4f4034ba4c8923c507e5ec90a112e5ac3cb3ad7c5f3c1c",
+      "size_bytes": 6433,
+      "title": "Records Access Review"
     }
   ],
   "generator": "reportlab==5.1.3 invariant=1 pageCompression=0",

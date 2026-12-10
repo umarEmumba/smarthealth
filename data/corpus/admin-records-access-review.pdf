@@ -1,0 +1,284 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 9 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/Contents 10 0 R /MediaBox [ 0 0 612 792 ] /Parent 8 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+6 0 obj
+<<
+/PageMode /UseNone /Pages 8 0 R /Type /Catalog
+>>
+endobj
+7 0 obj
+<<
+/Author (SmartHealth synthetic corpus) /CreationDate (D:20000101000000+00'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (Synthetic demo content) /Title (Records Access Review) /Trapped /False
+>>
+endobj
+8 0 obj
+<<
+/Count 2 /Kids [ 4 0 R 5 0 R ] /Type /Pages
+>>
+endobj
+9 0 obj
+<<
+/Length 2057
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+0 0 0 rg
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 752 Tm (MediNova Network | Records Access Review) Tj T* ET
+BT 1 0 0 1 72 40 Tm (Synthetic demo content | Page 1 of 2) Tj T* ET
+Q
+q
+1 0 0 1 72 698 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL (Records Access Review) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 648 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 32 Tm /F1 10 Tf 14 TL (This document describes how network administrators review who can reach operational records, how) Tj T* (often, and what happens when a review finds an access that is no longer justified. It supports the) Tj T* (network's confidentiality commitments.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 616 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL (Part A: Scope and schedule) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 592 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 3 Tm /F2 13 Tf 16 TL (1. What is reviewed) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 560 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (1.1 Every account with a role that can read or change scheduling, billing or visit information is reviewed,) Tj T* (together with the clinic or clinics the account may act for.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 526 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (1.2 Service accounts used by network systems are reviewed alongside user accounts, including the) Tj T* (permissions they hold and the secrets they use.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 506 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F1 10 Tf 14 TL (1.3 Read access to audit logs is itself reviewed, because the logs describe who accessed what.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 482 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 3 Tm /F2 13 Tf 16 TL (2. Schedule) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 450 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (2.1 A full review is carried out once a quarter by a network administrator who does not hold any of the) Tj T* (accounts under review.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 416 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (2.2 A targeted review is carried out within five working days whenever a staff member changes role,) Tj T* (leaves, or moves between clinics.) Tj T* ET
+Q
+Q
+ 
+endstream
+endobj
+10 0 obj
+<<
+/Length 2689
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+q
+0 0 0 rg
+BT /F1 8 Tf 9.6 TL ET
+BT 1 0 0 1 72 752 Tm (MediNova Network | Records Access Review) Tj T* ET
+BT 1 0 0 1 72 40 Tm (Synthetic demo content | Page 2 of 2) Tj T* ET
+Q
+q
+1 0 0 1 72 698 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F2 18 Tf 22 TL (Part B: Carrying out a review) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 674 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 3 Tm /F2 13 Tf 16 TL (3. Steps) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 656 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F1 10 Tf 14 TL (3.1 The reviewer works through the following steps and records the outcome of each:) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 636 cm
+q
+0 0 0 rg
+BT 1 0 0 1 16 4 Tm /F1 10 Tf 14 TL (a\) export the list of accounts, roles and clinic scopes from the identity service;) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 616 cm
+q
+0 0 0 rg
+BT 1 0 0 1 16 4 Tm /F1 10 Tf 14 TL (b\) compare it with the current staff list supplied by each clinic manager;) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 596 cm
+q
+0 0 0 rg
+BT 1 0 0 1 16 4 Tm /F1 10 Tf 14 TL (c\) mark every account whose role or scope is wider than the person's current duties; and) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 576 cm
+q
+0 0 0 rg
+BT 1 0 0 1 16 4 Tm /F1 10 Tf 14 TL (d\) ask the clinic manager to confirm or correct each marked account.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 542 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (3.2 The review record names accounts by identifier and never copies personal or clinical details into the) Tj T* (record.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 518 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 3 Tm /F2 13 Tf 16 TL (4. Findings and revocation) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 486 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (4.1 Access that is no longer justified is removed within one working day of the clinic manager's) Tj T* (confirmation.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 452 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (4.2 A finding that suggests access was misused is reported to the network security lead immediately and) Tj T* (is investigated before the account is changed, so that evidence is kept.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 418 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (4.3 Every finding is tracked until it is closed, and unresolved findings are reported to the network) Tj T* (leadership group each quarter.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 394 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 3 Tm /F2 13 Tf 16 TL (5. Separation of duties) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 376 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 4 Tm /F1 10 Tf 14 TL (5.1 The person who requests an access change must not be the person who approves it.) Tj T* ET
+Q
+Q
+q
+1 0 0 1 72 342 cm
+q
+0 0 0 rg
+BT 1 0 0 1 0 18 Tm /F1 10 Tf 14 TL (5.2 Administrators may not review their own accounts. Their accounts are reviewed by a second) Tj T* (administrator.) Tj T* ET
+Q
+Q
+ 
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000514 00000 n 
+0000000708 00000 n 
+0000000776 00000 n 
+0000001086 00000 n 
+0000001151 00000 n 
+0000003259 00000 n 
+trailer
+<<
+/ID 
+[<fee2b426a25999327a597f8de3d530be><fee2b426a25999327a597f8de3d530be>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 7 0 R
+/Root 6 0 R
+/Size 11
+>>
+startxref
+6000
+%%EOF
