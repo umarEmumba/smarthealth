@@ -14,7 +14,9 @@ The revision never creates or alters an extension (D-04): the db-init job instal
 `ck_chunks_page_a19` is the owner-confirmed amendment A19 widened by A23: a document
 chunk always carries a page (>= 1); a catalog-record chunk (ordinal `record` or
 `record-N` for N >= 2, one per part of a multi-part record) stores NULL, so no
-fabricated page can be stored. The pattern is written as a literal here because a
+fabricated page can be stored. `page IS NOT NULL` is explicit because a SQL CHECK
+accepts a NULL result: `NULL >= 1` alone would let a document chunk without a page through.
+The pattern is written as a literal here because a
 migration must not import application code.
 
 `generations.candidate_keys` (A26c) holds the full candidate key set of the run that
@@ -42,7 +44,7 @@ depends_on: Union[str, Sequence[str], None] = None
 _RECORD_ORDINAL = "'^record(-[2-9]|-[1-9][0-9]+)?$'"
 _PAGE_RULE = (
     f"(ordinal ~ {_RECORD_ORDINAL} AND page IS NULL) "
-    f"OR (ordinal !~ {_RECORD_ORDINAL} AND page >= 1)"
+    f"OR (ordinal !~ {_RECORD_ORDINAL} AND page IS NOT NULL AND page >= 1)"
 )
 
 

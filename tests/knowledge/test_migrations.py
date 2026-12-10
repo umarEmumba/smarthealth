@@ -102,7 +102,7 @@ async def test_upgrade_head_is_idempotent_and_creates_the_chunk_store() -> None:
         await engine.dispose()
     assert versions == ["knowledge_0002"]
     assert tables == ["alembic_version", "chunks", "documents", "generations"]
-    assert page_rule is not None and "record" in page_rule and "page" in page_rule  # A19, A23
+    assert page_rule is not None and "record" in page_rule and "page IS NOT NULL" in page_rule  # A19, A23
     assert candidate_type == "jsonb"  # A26c
     assert hnsw is not None
     assert "USING hnsw" in hnsw

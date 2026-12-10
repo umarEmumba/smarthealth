@@ -42,7 +42,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 _RECORD_ORDINAL = "'^record(-[2-9]|-[1-9][0-9]+)?$'"
 PAGE_RULE_A19 = (
     f"(ordinal ~ {_RECORD_ORDINAL} AND page IS NULL) "
-    f"OR (ordinal !~ {_RECORD_ORDINAL} AND page >= 1)"
+    f"OR (ordinal !~ {_RECORD_ORDINAL} AND page IS NOT NULL AND page >= 1)"
 )
 
 
