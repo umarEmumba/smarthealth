@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 5
+current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Phase 5 context gathered
-last_updated: "2026-12-10T10:53:32.607Z"
-last_activity: 2026-12-08
-last_activity_desc: Phase 04 complete, transitioned to Phase 5
-state_head: 3e7ec9103e8f34d829f1bd2491fbb25a5f1c7ab1
+stopped_at: Completed 05-04-PLAN.md
+last_updated: "2026-12-10T11:59:29.655Z"
+last_activity: 2026-12-10
+last_activity_desc: Phase 05 execution started
+state_head: ff7ca5bedcddfcdafba75aa1ebfa56f3c34cd20d
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 11
+  completed_plans: 12
   percent: 17
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 04 — Knowledge Foundation
+**Current focus:** Phase 05 — Corpus and Ingestion
 
 ## Current Position
 
-Phase: 5 (Corpus and Ingestion) — READY TO EXECUTE
-Plan: Not started
+Phase: 05 (Corpus and Ingestion) — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-12-08 — Phase 04 complete, transitioned to Phase 5
+Last activity: 2026-12-10 — Phase 05 execution started
 
 Progress: [██░░░░░░░░] 17%
 
@@ -72,6 +72,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 04 P09 | 5 min | 2 tasks | 5 files |
 | Phase 04 P10 | 3min | 0 tasks | 0 files |
 | Phase 04 P11 | 5h | 4 tasks | 10 files |
+| Phase 05 P04 | 5min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-08: catalog CLI keeps stdout for counts only (structlog to stderr, httpx logger at WARNING)
 - [Phase 04]: 04-09: owner confirmed separate-container embedder topology from the D-08 projection (idle 58.2, projected 72.9); equals the computed outcome, not an override. Embedder idle 252 MiB of 768 MiB.
 - [Phase 04]: 04-11: embedder model switched to all-MiniLM-L6-v2 (D-07 amended; owner accept; bge-small 14.80 vs 15 chunks/s, MiniLM 25.54); Phase 5 caps chunks near 200 tokens
+- [Phase 05]: 05-04: oversized operational records split into parts (A23); a part holding head plus one item always fits within the name bounds (120 chars, 42 tokens)
 
 ### Pending Todos
 
@@ -161,9 +163,9 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-08T13:38:54.710Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-corpus-and-ingestion/05-CONTEXT.md
+Last session: 2026-12-10T11:59:29.595Z
+Stopped at: Completed 05-04-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 
