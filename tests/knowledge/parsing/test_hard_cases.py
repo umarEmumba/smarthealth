@@ -126,3 +126,133 @@ def test_headings_keep_levels_and_section_paths() -> None:
 def test_parse_is_pure_and_deterministic() -> None:
     data = fixture_bytes("fixture-furniture")
     assert parse_pdf("fixture-furniture", data) == parse_pdf("fixture-furniture", data)
+
+
+# --- Task 2: columns, hidden text, render mode 3, OCR ---------------------------------------
+
+
+def test_two_column_page_reads_in_column_order() -> None:
+    spec = _specs()["fixture-two-column"]
+    columns = next(e for e in spec.elements if isinstance(e, TwoColumn))
+    blocks = parse_fixture("fixture-two-column")
+
+    heading = [b for b in blocks if b.kind == "heading"]
+    assert [h.text for h in heading] == [columns.title]
+    assert heading[0].page == 1
+
+    numbers = [
+        int(m.group(1))
+        for b in blocks
+        if b.kind == "paragraph" and (m := re.match(r"(\d+)\.\s", b.text))
+    ]
+    assert numbers == list(range(1, 25))
+    expected = [e.text for e in (*columns.left, *columns.right)]
+    assert [b.text for b in blocks if b.kind == "paragraph" and re.match(r"\d+\.\s", b.text)] == expected
+
+
+def test_hidden_text_is_dropped() -> None:
+    spec = _specs()["fixture-hidden-text"]
+    blocks = parse_fixture("fixture-hidden-text")
+    text = _all_block_text(blocks)
+
+    hidden = [e for e in spec.elements if isinstance(e, HiddenText)]
+    assert {h.kind for h in hidden} == {"white", "near_white", "tiny", "off_page"}
+    for marker in ("ZEPHYRWHITE", "ZEPHYRNEAR", "ZEPHYRTINY", "ZEPHYROFFPAGE"):
+        assert marker not in text
+    assert not any(h.text.split()[0] in text for h in hidden)
+    for element in spec.elements:
+        if isinstance(element, Para):
+            assert _flat(element.text) in text
+
+
+def test_render_mode_three_fails_the_document() -> None:
+    spec = _specs()["fixture-render-mode-3"]
+    invisible = next(e for e in spec.elements if isinstance(e, InvisibleText))
+    with pytest.raises(HiddenTextError) as caught:
+        parse_fixture("fixture-render-mode-3")
+    assert caught.value.doc_id == "fixture-render-mode-3"
+    assert caught.value.page == 1
+    assert str(caught.value) == "HiddenTextError: document=fixture-render-mode-3 page=1"
+    assert not (set(invisible.text.split()) & set(str(caught.value).split()))
+
+
+def test_image_only_page_requires_ocr_after_furniture_removal() -> None:
+    data = fixture_bytes("fixture-image-only")
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        raw = pdf.pages[1]
+        assert len(raw.images) == 1
+        assert len(raw.chars) >= pdf_parser.MIN_TEXT_CHARS  # header and footer alone pass a naive gate
+
+    with pytest.raises(OcrRequiredError) as caught:
+        parse_pdf("fixture-image-only", data)
+    assert caught.value.doc_id == "fixture-image-only"
+    assert caught.value.page == 2
+    assert str(caught.value) == "OcrRequiredError: document=fixture-image-only page=2"
+
+
+@pytest.mark.parametrize("document_id", ["fixture-render-mode-3", "fixture-image-only"])
+def test_error_strings_carry_ids_only(document_id: str) -> None:
+    spec = _specs()[document_id]
+    words = {w for text in re.findall(r"[A-Za-z]{5,}", " ".join(_texts(spec))) for w in [text]}
+    with pytest.raises(ParseError) as caught:
+        parse_fixture(document_id)
+    message = str(caught.value)
+    assert re.fullmatch(r"\w+Error: document=[\w-]+ page=\d+", message)
+    leaked = {w for w in words if w in message.replace(document_id, "")}
+    assert not (leaked - {"document", "Error", "Required", "Hidden", "Text"})
+    assert "Traceback" not in message
+
+
+def _texts(spec: DocumentSpec) -> list[str]:
+    parts: list[str] = []
+    for element in spec.elements:
+        if isinstance(element, (Para, Heading, HiddenText, InvisibleText)):
+            parts.append(element.text)
+    return parts
+
+
+def test_random_bytes_raise_pdf_structure_error_without_third_party_text() -> None:
+    with pytest.raises(PdfStructureError) as caught:
+        parse_pdf("random-doc", bytes(range(256)) * 8)
+    assert str(caught.value) == f"PdfStructureError: document=random-doc page={caught.value.page}"
+    assert caught.value.__cause__ is None and caught.value.__suppress_context__
+
+
+def test_truncated_pdf_raises_pdf_structure_error() -> None:
+    data = fixture_bytes("fixture-furniture")
+    with pytest.raises(PdfStructureError) as caught:
+        parse_pdf("truncated-doc", data[: len(data) // 3])
+    assert re.fullmatch(r"PdfStructureError: document=truncated-doc page=(\d+|None)", str(caught.value))
+    assert "pdfminer" not in str(caught.value).lower()
+
+
+def test_non_bytes_input_is_a_structure_error() -> None:
+    with pytest.raises(PdfStructureError):
+        parse_pdf("not-bytes", "text")  # type: ignore[arg-type]
+
+
+def test_hidden_text_inside_a_two_column_page_is_dropped_in_the_column_crops() -> None:
+    """The visible-object filter must survive the per-column crop (T-05-05)."""
+    canvas_module = pytest.importorskip("reportlab.pdfgen.canvas")
+    buffer = io.BytesIO()
+    pdf = canvas_module.Canvas(buffer, pagesize=(612, 792), invariant=1, pageCompression=0)
+    for page in (1, 2):
+        pdf.setFont("Helvetica", 8)
+        pdf.setFillGray(0)
+        pdf.drawString(72, 752, "Running header text")
+        pdf.drawString(72, 40, f"Footer label Page {page} of 2")
+        pdf.setFont("Helvetica", 10)
+        for row in range(10):
+            pdf.drawString(72, 650 - row * 20, f"{row + 1}. Left clause number {row} stays")
+            pdf.drawString(320, 650 - row * 20, f"{row + 11}. Right clause number {row} stays")
+        pdf.setFillGray(1)
+        pdf.drawString(320, 420, "HIDDENRIGHT secret words")
+        pdf.drawString(72, 400, "HIDDENLEFT secret words")
+        pdf.showPage()
+    pdf.save()
+
+    blocks = parse_pdf("synthetic-two-column", buffer.getvalue())
+    text = _all_block_text(blocks)
+    assert "HIDDEN" not in text and "Running header" not in text and "Footer label" not in text
+    numbers = [int(m.group(1)) for b in blocks if (m := re.match(r"(\d+)\.\s", b.text))]
+    assert numbers == list(range(1, 21)) * 2
