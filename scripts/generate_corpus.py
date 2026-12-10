@@ -38,6 +38,7 @@ import io
 import json
 import os
 import random
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -99,6 +100,7 @@ COLUMN_WIDTH = (CONTENT_WIDTH - GUTTER) / 2
 TWO_COLUMN_HEAD_HEIGHT = 56.0
 HEADER_BASELINE = PAGE_HEIGHT - 40.0  # inside the top margin band
 FOOTER_BASELINE = 40.0  # inside the bottom margin band
+_ENUMERATED = re.compile(r"^(?:[a-z]\)|\d+\.)\s")
 IMAGE_SIZE = (96, 124)  # seeded raw grey pixels, stretched over the page
 
 BODY = ParagraphStyle("body", fontName="Helvetica", fontSize=10, leading=14, spaceAfter=6)
@@ -229,6 +231,8 @@ def _flowables(element: Element, seed: int, *, is_first: bool, has_more: bool) -
     if isinstance(element, Para):
         return [Paragraph(escape(element.text), BODY)]
     if isinstance(element, ListItem):
+        if _ENUMERATED.match(element.text):  # "a) ..." already carries its own marker
+            return [Paragraph(escape(element.text), BULLET)]
         return [Paragraph(escape(element.text), BULLET, bulletText="-")]
     if isinstance(element, Table):
         return [_table(element)]
