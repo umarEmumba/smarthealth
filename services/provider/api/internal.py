@@ -28,6 +28,9 @@ generation decides what to do with them. `by-user` is declared before
 Catalog export for the knowledge service (Phase 4, KNW-04, D-14..D-16):
 
     GET /internal/catalog/providers -> {items: [{id, department_id, full_name, specialties, is_active}], next_after}
+    GET /internal/catalog/availability-templates
+        -> {items: [{id, provider_id, day_of_week, start_time, end_time, effective_from,
+                     effective_to, is_active}], next_after}     (Phase 5, ING-04, D-20)
 
 Database-per-service forbids the knowledge service from reading provider_db, so this
 guarded route is the only way provider content reaches it.
@@ -55,6 +58,10 @@ guarded route is the only way provider content reaches it.
   * The availability-template route is widened to the knowledge service token as well
     (callers: ADMIN users, scheduling and knowledge service tokens; a visit service
     token stays 403).
+  * The availability-templates export (Phase 5, D-20, A1) follows the same rules: knowledge
+    service token with `aud=provider` only, keyset pages ordered by id, `include_inactive`
+    default true, the model built from eight named attributes. `slot_duration_minutes` and
+    `department_id` are never exported (the weekly sentence needs neither).
   * Logs carry entity, count, has_more and outcome only, never a name.
 
 Design rules:
@@ -119,6 +126,22 @@ class ProviderExport(BaseModel):
 
 class ProviderCatalogPage(BaseModel):
     items: list[ProviderExport]
+    next_after: uuid.UUID | None
+
+
+class AvailabilityTemplateExport(BaseModel):
+    id: uuid.UUID
+    provider_id: uuid.UUID
+    day_of_week: int
+    start_time: time
+    end_time: time
+    effective_from: date
+    effective_to: date | None
+    is_active: bool
+
+
+class AvailabilityTemplatePage(BaseModel):
+    items: list[AvailabilityTemplateExport]
     next_after: uuid.UUID | None
 
 
@@ -227,6 +250,43 @@ async def export_providers(
         outcome="ok",
     )
     return ProviderCatalogPage(items=items, next_after=next_after)
+
+
+@router.get("/catalog/availability-templates", response_model=AvailabilityTemplatePage)
+async def export_availability_templates(
+    limit: int = Query(default=100, ge=1, le=500),
+    after: uuid.UUID | None = Query(default=None),
+    include_inactive: bool = Query(default=True),
+    _caller: InternalCaller = Depends(
+        require_internal_caller(audience="provider", allowed_services=frozenset({"knowledge"}))
+    ),
+    db: AsyncSession = Depends(get_db),
+) -> AvailabilityTemplatePage:
+    """One keyset page of weekly availability templates for the knowledge service (D-20)."""
+    templates, next_after = await provider_repo.page_availability_templates(
+        db, after=after, limit=limit, include_inactive=include_inactive
+    )
+    items = [
+        AvailabilityTemplateExport(
+            id=t.id,
+            provider_id=t.provider_id,
+            day_of_week=t.day_of_week,
+            start_time=t.start_time,
+            end_time=t.end_time,
+            effective_from=t.effective_from,
+            effective_to=t.effective_to,
+            is_active=t.is_active,
+        )
+        for t in templates
+    ]
+    log.info(
+        "internal.catalog_export",
+        entity="availability_templates",
+        count=len(items),
+        has_more=next_after is not None,
+        outcome="ok",
+    )
+    return AvailabilityTemplatePage(items=items, next_after=next_after)
 
 
 @router.get("/providers/{provider_id}", response_model=ProviderRef)

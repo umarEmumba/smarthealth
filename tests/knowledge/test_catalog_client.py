@@ -174,6 +174,7 @@ async def test_each_entity_asks_for_a_token_for_its_owners_audience() -> None:
         "clinics": "organization",
         "departments": "organization",
         "providers": "provider",
+        "availability_templates": "provider",
     }
 
 
@@ -217,7 +218,8 @@ async def test_main_prints_integer_counts_and_nothing_else(
         "clinics": 2,
         "departments": 2,
         "providers": 2,
-        "inactive": {"clinics": 1, "departments": 1, "providers": 1},
+        "availability_templates": 2,
+        "inactive": {"clinics": 1, "departments": 1, "providers": 1, "availability_templates": 1},
     }
     assert canary not in out
 

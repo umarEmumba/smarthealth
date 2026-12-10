@@ -198,6 +198,30 @@ async def page_providers(
     return page, next_after
 
 
+async def page_availability_templates(
+    db: AsyncSession,
+    *,
+    after: uuid.UUID | None,
+    limit: int,
+    include_inactive: bool,
+) -> tuple[list[AvailabilityTemplate], uuid.UUID | None]:
+    """One keyset page of weekly availability templates ordered by primary key, for the
+    knowledge export (D-20). Same shape as `page_providers`: `limit + 1` rows are fetched so
+    "is there a next page" costs no second query, and the cursor is the last returned id only
+    when a further row exists. No relationship is touched, so nothing lazy-loads.
+    """
+    stmt = select(AvailabilityTemplate)
+    if not include_inactive:
+        stmt = stmt.where(AvailabilityTemplate.is_active.is_(True))
+    if after is not None:
+        stmt = stmt.where(AvailabilityTemplate.id > after)
+    result = await db.execute(stmt.order_by(AvailabilityTemplate.id).limit(limit + 1))
+    rows = list(result.scalars().all())
+    page = rows[:limit]
+    next_after = page[-1].id if len(rows) > limit else None
+    return page, next_after
+
+
 async def count_providers(
     db: AsyncSession,
     department_id: uuid.UUID | None = None,

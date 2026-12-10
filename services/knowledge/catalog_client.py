@@ -6,6 +6,7 @@ export routes their owners publish for it:
     Organization  GET /internal/catalog/clinics      (audience "organization")
     Organization  GET /internal/catalog/departments  (audience "organization")
     Provider      GET /internal/catalog/providers    (audience "provider")
+    Provider      GET /internal/catalog/availability-templates (audience "provider", Phase 5)
 
 It never calls the Patient service and has no Patient URL (the architecture test in
 `tests/knowledge/test_no_patient_client.py` enforces both). Each request carries a bearer
@@ -48,6 +49,7 @@ CATALOG_ROUTES: dict[str, tuple[str, str]] = {
     "clinics": ("organization", "/internal/catalog/clinics"),
     "departments": ("organization", "/internal/catalog/departments"),
     "providers": ("provider", "/internal/catalog/providers"),
+    "availability_templates": ("provider", "/internal/catalog/availability-templates"),
 }
 
 DEFAULT_PAGE_SIZE = 100
