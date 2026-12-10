@@ -109,16 +109,26 @@ Plans:
 **Plans**: 10 plans (A20 accepts ten: the plan-check revision moved the Provider export out of Half A into 05-10; the /gsd-phase split along Half A 05-01..05-05 / Half B 05-06..05-10 stays available)
 
 Plans:
-
+**Wave 1**
 - [ ] 05-01-PLAN.md — Per-package legitimacy gate for reportlab, pdfplumber, semchunk, tokenizers; install of approved packages only; seeded reportlab generator, 13-PDF corpus with hard cases, 7 named fixtures, strict hash-pinned manifest, two-process determinism, generated outputs in a commit-only step (wave 1)
 - [ ] 05-04-PLAN.md — Half A: allow-listed clinic, department and provider record renderers that split an oversized record into budget-sized numbered parts with nothing dropped (A23), name bounds in characters and tokens, per-record safety-failure isolation; patient-shape detector; clinic-slug resolver (wave 1)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 05-02-PLAN.md — pdfplumber parser: headings, joined tables, furniture removal (60 percent and margin-band rules), two-column order, hidden text, render mode 3, OCR gate in the A4 order (wave 2)
 - [ ] 05-05-PLAN.md — Golden-query set v0 (RET-04 input) with schema, role-to-audience table and corpus-consistency validator, owner review checkpoint (D-36) (wave 2)
 - [ ] 05-06-PLAN.md — One-way vector(384) decision, knowledge_0002 (three tables, HNSW, page check accepting record and record-N parts), generation repository with carry-over and removal recomputed from stored candidate keys in the flip transaction, multi-part records diffed as one unit, xmin proofs, live API at the new head (wave 2)
 - [ ] 05-10-PLAN.md — Half B: Provider availability-templates export (costly contract) and CATALOG_ROUTES entry, caller matrix, rows-to-record slice (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 05-03-PLAN.md — Vendored MiniLM tokenizer, chunker by type within 200 tokens with provenance, record part fits predicate and one chunk per record part, stable keys unique by construction and scope-aware hashes, Half A purity test (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 05-07-PLAN.md — Temporal ingestion: activity-chain tracer with the staging patient-shape detector, document workflow, corpus parent that stages the catalog once per run with per-batch heartbeats and capped record-failure lists, catalog children storing each entity whole as parts with safety-only record failures and stored-versus-active counts, one error-type table, validating embedder client, FAIL+ALLOW_DUPLICATE starter, catalog scope setting defaulting to all (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 05-08-PLAN.md — knowledge-worker container, ingest CLI, corpus in the image, budget 256/297 and Prometheus pins, scope all with a D-18 waiver checkpoint that is never auto-resolved, catalog seed, measured first full run that sizes the catalog-staging timeout, a separate OOM adjust-and-remeasure step, real-stack e2e with Temporal visibility and stored-versus-active counts per entity type (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 05-09-PLAN.md — PHI canary over six channels (including a manifest-pinned PDF) and seven sinks, subprocess kill at three points, architecture guards, regression, Semgrep and atlas-code-reviewer-agent gates with a listed fix scope (wave 6)
 
 ### Phase 6: Scoped Semantic Search and Relevance
