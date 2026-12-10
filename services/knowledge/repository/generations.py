@@ -330,14 +330,12 @@ async def store_embeddings(
 
 # ---------------------------------------------------------------------- activation
 
-_CANDIDATE_KEYS_CTE = (
+# Both statements read the generation's stored candidate key set (A26c) through a CTE. Each
+# is one literal string with bound parameters only (:new, :old); nothing is interpolated.
+_CARRY_SQL = text(
     "WITH keys AS (SELECT e->>0 AS document_id, e->>1 AS ordinal "
     "FROM generations g, jsonb_array_elements(g.candidate_keys) AS e WHERE g.id = :new) "
-)
-
-_CARRY_SQL = text(
-    _CANDIDATE_KEYS_CTE
-    + "UPDATE chunks c SET generation_id = :new "
+    "UPDATE chunks c SET generation_id = :new "
     "WHERE c.generation_id = :old "
     "AND EXISTS (SELECT 1 FROM keys k WHERE k.document_id = c.document_id AND k.ordinal = c.ordinal) "
     "AND NOT EXISTS (SELECT 1 FROM chunks n WHERE n.generation_id = :new "
@@ -345,8 +343,9 @@ _CARRY_SQL = text(
 )
 
 _REMOVED_SQL = text(
-    _CANDIDATE_KEYS_CTE
-    + "SELECT count(*) FROM chunks c WHERE c.generation_id = :old "
+    "WITH keys AS (SELECT e->>0 AS document_id, e->>1 AS ordinal "
+    "FROM generations g, jsonb_array_elements(g.candidate_keys) AS e WHERE g.id = :new) "
+    "SELECT count(*) FROM chunks c WHERE c.generation_id = :old "
     "AND NOT EXISTS (SELECT 1 FROM keys k WHERE k.document_id = c.document_id AND k.ordinal = c.ordinal)"
 )
 
