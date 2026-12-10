@@ -4,6 +4,12 @@ Public names re-exported from `renderers`. No SQLAlchemy, Temporal, httpx, async
 client or embedder client import anywhere in this package (D-01, A13).
 """
 
+from services.knowledge.records.clinic_resolver import (
+    AMBIGUOUS_CLINIC,
+    UNKNOWN_CLINIC,
+    ClinicResolution,
+    resolve_clinic_ids,
+)
 from services.knowledge.records.renderers import (
     ALLOWED_FIELDS,
     NAME_MAX_CHARS,
@@ -25,10 +31,13 @@ from services.knowledge.records.renderers import (
 
 __all__ = [
     "ALLOWED_FIELDS",
+    "AMBIGUOUS_CLINIC",
     "NAME_MAX_CHARS",
     "NAME_MAX_TOKENS",
+    "UNKNOWN_CLINIC",
     "WEEKDAYS",
     "CatalogRender",
+    "ClinicResolution",
     "ListSpec",
     "RecordContractError",
     "RecordFailure",
@@ -37,6 +46,7 @@ __all__ = [
     "allow_list",
     "check_name_field",
     "render_catalog",
+    "resolve_clinic_ids",
     "split_into_parts",
     "weekly_hours_sentence",
     "weekly_windows",

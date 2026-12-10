@@ -425,9 +425,20 @@ def render_catalog(
     for template in template_rows:
         templates_by_provider.setdefault(str(template["provider_id"]), []).append(template)
 
-    records: list[tuple[tuple[str, str, str], RenderedRecord]] = []
+    departments_by_clinic: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    for department_id, department in live_departments.items():
+        departments_by_clinic.setdefault(str(department["clinic_id"]), []).append((department_id, department))
+
+    records: list[tuple[tuple[int, str, str], RenderedRecord]] = []
     failures: list[RecordFailure] = []
 
+    def add_record(entity_type: EntityType, entity_id: str, clinic_id: str, title: str, parts: tuple[str, ...]) -> None:
+        records.append(
+            ((_TYPE_ORDER[entity_type], title.casefold(), entity_id), RenderedRecord(entity_type, entity_id, clinic_id, title, parts))
+        )
+
+    # Providers first: which of them can be printed decides the department and clinic lists.
+    printable_by_department: dict[str, list[tuple[dict[str, Any], list[str]]]] = {}
     for provider in live_providers:
         provider_id = str(provider["id"])
         department_id = str(provider["department_id"])
@@ -444,24 +455,60 @@ def render_catalog(
         if not (own_ok and department_ok[department_id] and clinic_ok[clinic_id]):
             failures.append(RecordFailure("provider", provider_id, "UnsafeField"))
             continue
-        tz = clinic["timezone"]
+        printable_by_department.setdefault(department_id, []).append((provider, specialties))
         windows = weekly_windows(templates_by_provider.get(provider_id, []), as_of)
         head = f"Provider: {provider['full_name']}, {department['name']} department, {clinic['name']}."
         parts = split_into_parts(
             "provider",
             head,
-            [_names_list("Specialties", specialties), _windows_list(windows, tz)],
+            [_names_list("Specialties", specialties), _windows_list(windows, clinic["timezone"])],
             fits,
         )
-        name = provider["full_name"]
-        records.append(
-            (
-                ("provider", name.casefold(), provider_id),
-                RenderedRecord("provider", provider_id, clinic_id, name, parts),
-            )
-        )
+        add_record("provider", provider_id, clinic_id, provider["full_name"], parts)
 
-    records.sort(key=lambda entry: (_TYPE_ORDER[entry[0][0]], entry[0][1], entry[0][2]))
+    for department_id, department in live_departments.items():
+        clinic_id = str(department["clinic_id"])
+        if not (department_ok[department_id] and clinic_ok[clinic_id]):
+            failures.append(RecordFailure("department", department_id, "UnsafeField"))
+            continue
+        clinic = live_clinics[clinic_id]
+        printable = printable_by_department.get(department_id, [])
+        head = f"Department: {department['name']}, part of {clinic['name']} ({clinic['timezone']})."
+        parts = split_into_parts(
+            "department",
+            head,
+            [
+                _names_list("Providers", (provider["full_name"] for provider, _ in printable)),
+                _names_list("Specialties", (item for _, specialties in printable for item in specialties)),
+            ],
+            fits,
+        )
+        add_record("department", department_id, clinic_id, department["name"], parts)
+
+    for clinic_id, clinic in live_clinics.items():
+        if not clinic_ok[clinic_id]:
+            failures.append(RecordFailure("clinic", clinic_id, "UnsafeField"))
+            continue
+        listed = [
+            (department_id, department)
+            for department_id, department in departments_by_clinic.get(clinic_id, [])
+            if department_ok[department_id]
+        ]
+        printable = [entry for department_id, _ in listed for entry in printable_by_department.get(department_id, [])]
+        head = f"Clinic: {clinic['name']}. Time zone: {clinic['timezone']}."
+        parts = split_into_parts(
+            "clinic",
+            head,
+            [
+                _names_list("Departments", (department["name"] for _, department in listed)),
+                _names_list("Providers", (provider["full_name"] for provider, _ in printable)),
+                _names_list("Specialties offered", (item for _, specialties in printable for item in specialties)),
+            ],
+            fits,
+        )
+        add_record("clinic", clinic_id, clinic_id, clinic["name"], parts)
+
+    records.sort(key=lambda entry: entry[0])
     failures.sort(key=lambda failure: (_TYPE_ORDER[failure.entity_type], failure.entity_id))
     return CatalogRender(tuple(entry[1] for entry in records), tuple(failures))
 
