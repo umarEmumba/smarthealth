@@ -45,7 +45,7 @@ from libs.embedding import SUPPORTED_MODELS, ModelSpec
 from services.knowledge.parsing import Block
 from services.knowledge.records import RenderedRecord
 
-CHUNKER_VERSION = "2026-12-08.1"
+CHUNKER_VERSION = "2026-12-11.1"  # 12-11: page joined the content hash (05 review WR-02)
 BUDGET_CEILING = 200
 
 RECORD_ORDINAL = "record"
@@ -121,9 +121,26 @@ def max_chunk_tokens(spec: ModelSpec) -> int:
     return min(BUDGET_CEILING, spec.max_tokens)
 
 
-def content_hash(text: str, chunker_version: str, model: str, audience: str, clinic_id: str | None) -> str:
-    """SHA-256 hex over the five fields with explicit separators (D-17)."""
-    fields = (text, chunker_version, model, audience, _NONE_CLINIC if clinic_id is None else clinic_id)
+def content_hash(
+    text: str,
+    chunker_version: str,
+    model: str,
+    audience: str,
+    clinic_id: str | None,
+    page: int | None = None,
+) -> str:
+    """SHA-256 hex over the six fields with explicit separators (D-17). `page` is part of the hash
+    so a paragraph that moves to another page is not "unchanged": `diff_chunks` then restages the
+    row and the stored provenance page is repaired (05 review WR-02). Record chunks have no page
+    (`None`, hashed as an empty field)."""
+    fields = (
+        text,
+        chunker_version,
+        model,
+        audience,
+        _NONE_CLINIC if clinic_id is None else clinic_id,
+        "" if page is None else str(page),
+    )
     return hashlib.sha256(_HASH_SEPARATOR.join(fields).encode("utf-8")).hexdigest()
 
 
@@ -222,7 +239,7 @@ class _Builder:
             model=ctx.model,
             dimension=self.spec.dim,
             chunker_version=CHUNKER_VERSION,
-            content_hash=content_hash(text, CHUNKER_VERSION, ctx.model, ctx.audience, ctx.clinic_id),
+            content_hash=content_hash(text, CHUNKER_VERSION, ctx.model, ctx.audience, ctx.clinic_id, page),
             text=text,
             token_count=self.tokens(text),
         )

@@ -279,6 +279,25 @@ def test_content_hash_covers_every_scope_field() -> None:
     assert with_clinic != base
     assert content_hash("t", "v1", "m", "public", "none") != base  # a literal "none" is not "no clinic"
     assert content_hash("t", "v1", "m", "public", None) == base
+    assert content_hash("t", "v1", "m", "public", None, 3) != base  # page is part of the hash (WR-02)
+    assert content_hash("t", "v1", "m", "public", None, 3) != content_hash("t", "v1", "m", "public", None, 4)
+    assert content_hash("t", "v1", "m", "public", None, None) == base
+
+
+def test_a_paragraph_that_moves_to_another_page_changes_its_hash_not_its_key() -> None:
+    """05 review WR-02: same text, same ordinal, new page must not diff as "unchanged", or a carried
+    row keeps the stale provenance page."""
+    path = ("Part A", "1. Scope")
+
+    def blocks(page: int) -> list[Block]:
+        return [heading("1. Scope", path), para("1.1 The clinic opens early.", path, page=page)]
+
+    before = chunk_blocks(blocks(1), ctx("policy"), fake)
+    after = chunk_blocks(blocks(2), ctx("policy"), fake)
+    assert [c.ordinal for c in before] == [c.ordinal for c in after]
+    assert [c.text for c in before] == [c.text for c in after]
+    assert [c.page for c in before] != [c.page for c in after]
+    assert all(b.content_hash != a.content_hash for b, a in zip(before, after, strict=True))
 
 
 def test_audience_or_clinic_change_alone_changes_the_chunk_hash() -> None:
