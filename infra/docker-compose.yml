@@ -33,12 +33,13 @@ x-app-env: &app-env
   # tests/libs/test_postgres_registry.py::test_compose_connection_budget:
   #   8 DB-using APIs x 2 gunicorn workers x (5 + 5)               = 160
   #   knowledge API, 2 gunicorn workers x (3 + 2)                  =  10
+  #   knowledge-worker, 1 process x (3 + 2)                        =   5
   #   scheduling-worker + visit-worker, 1 process x (5 + 5) each   =  20
   #   visit-consumer + analytics-consumer, 1 process x (2 + 2) each =   8
   #   Temporal (default + visibility stores, observed)             =  40
   #   Debezium, 4 connectors x 2 connections (assumed)             =   8
   #   Grafana, one datasource, maxOpenConns 5                      =   5
-  # Worst-case connection total: 251 of 297 (max_connections 300 minus 3 reserved)
+  # Worst-case connection total: 256 of 297 (max_connections 300 minus 3 reserved)
   # Change a pool value or add a DB-using service and the test fails until this
   # comment states the new total.
   DB_POOL_SIZE: "5"
@@ -817,6 +818,60 @@ services:
       - source: knowledge_client_secret
         target: knowledge.secret
 
+  # Knowledge's Temporal worker (Phase 5, plan 05-08, D-27, D-30): same image as the knowledge
+  # API with a command override. It polls knowledge-tq and runs the ingestion workflows; the
+  # parse pool is its activity_executor and max_concurrent_activities equals the pool size.
+  # It never runs migrations (the API owns them), never waits for the embedder, and publishes
+  # no port (application metrics 9100 and Temporal SDK metrics 9464 are scraped inside the
+  # Compose network). The corpus is baked into the image at /app/data/corpus. Ingestion is
+  # started only by the admin CLI: `docker compose exec knowledge-worker python -m
+  # services.knowledge.ingest_cli`. KNOWLEDGE_CATALOG_SCOPE "all" is D-18 as written (A14):
+  # it changes only through an owner waiver recorded against D-18. The catalog-staging
+  # start-to-close (A21) is 1800 s, the documented conservative ceiling, until the measured
+  # first full run replaces it. Pool: 1 process x (3 + 2) = 5 connections.
+  knowledge-worker:
+    build:
+      context: ..
+      dockerfile: services/knowledge/Dockerfile
+    command: ["python", "-m", "services.knowledge.worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      KNOWLEDGE_DATABASE_URL: postgresql+asyncpg://knowledge_svc:${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}@postgres:5432/knowledge_db
+      KNOWLEDGE_EMBEDDER_URL: http://embedder:8000
+      KNOWLEDGE_CLIENT_SECRET_PATH: /run/secrets/knowledge.secret
+      KNOWLEDGE_EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
+      KNOWLEDGE_CATALOG_SCOPE: "all"
+      KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS: "1800"
+      TEMPORAL_ADDRESS: temporal:7233
+    depends_on:
+      knowledge:
+        condition: service_healthy
+      temporal:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    secrets:
+      - source: knowledge_client_secret
+        target: knowledge.secret
+    mem_limit: 384m
+    memswap_limit: 384m
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/knowledge-worker.alive') < 30 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+
   # Embedder (Phase 4, plan 04-09, KNW-03, D-06): turns text into vectors for knowledge.
   # The model is baked into the image at a pinned revision, so no network is needed at
   # runtime (HF_HUB_OFFLINE=1; the build's selfcheck proves the offline load, and the
@@ -1008,7 +1063,8 @@ secrets:
     file: ./secrets/service-clients/visit.secret
   # Phase 4 (plan 04-08, KNW-04, D-16): the knowledge service's client secret, created by
   # `scripts/generate_service_secrets.py --only-missing` (never rotates the others).
-  # Mounted only in identity (to verify the mint) and knowledge (to ask for a token).
+  # Mounted only in identity (to verify the mint), knowledge and knowledge-worker (to ask for
+  # a token; the worker is the same service identity running ingestion, plan 05-08).
   knowledge_client_secret:
     file: ./secrets/service-clients/knowledge.secret
   # Phase 3 infrastructure secrets (plan 03-03 generates them under the

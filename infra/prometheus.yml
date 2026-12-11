@@ -92,3 +92,8 @@ scrape_configs:
   - job_name: "smarthealth-embedder"
     static_configs:
       - targets: ["embedder:8000"]
+
+  # --- Phase 5 (plan 05-08): the knowledge Temporal worker (application and SDK metrics) ---
+  - job_name: "smarthealth-knowledge-worker"
+    static_configs:
+      - targets: ["knowledge-worker:9100", "knowledge-worker:9464"]

@@ -1,10 +1,13 @@
-"""Static pins for the knowledge block of infra/docker-compose.yml (plan 04-08).
+"""Static pins for the knowledge blocks of infra/docker-compose.yml (plans 04-08, 05-08).
 
 No Docker needed: the Compose file is loaded with yaml.safe_load, which resolves the
 merge keys and aliases, so the environment checked here is the one Compose would pass.
 Pins: the memory cap (D-08), no published port, the explicit startup gate that never
 waits for the embedder (research Pitfall 12), the 3 + 2 pool (D-11), no Patient setting
-(D-16), and the client secret mounted only where it belongs (T-04-33).
+(D-16), and the client secret mounted only where it belongs (T-04-33). Plan 05-08 adds the
+`knowledge-worker` service (same image, command override): the shared pins are parametrised over
+both services and the worker-only pins (command, startup gate, heartbeat, catalog scope and
+staging timeout) follow.
 """
 
 from __future__ import annotations
@@ -24,18 +27,32 @@ def compose() -> dict[str, Any]:
     return yaml.safe_load(COMPOSE_FILE.read_text())
 
 
+KNOWLEDGE_SERVICES = ("knowledge", "knowledge-worker")
+
+
 @pytest.fixture(scope="module")
 def knowledge(compose: dict[str, Any]) -> dict[str, Any]:
     return compose["services"]["knowledge"]
 
 
-def test_knowledge_has_a_memory_limit_and_no_extra_swap(knowledge: dict[str, Any]) -> None:
-    assert knowledge["mem_limit"], "every new container gets a mem_limit (D-08)"
-    assert knowledge["memswap_limit"] == knowledge["mem_limit"], "swap must not extend the cap"
+@pytest.fixture(scope="module")
+def worker(compose: dict[str, Any]) -> dict[str, Any]:
+    return compose["services"]["knowledge-worker"]
 
 
-def test_knowledge_publishes_no_port(knowledge: dict[str, Any]) -> None:
-    assert "ports" not in knowledge, "reached only through the gateway at /api/knowledge"
+@pytest.fixture(params=KNOWLEDGE_SERVICES)
+def svc(request: pytest.FixtureRequest, compose: dict[str, Any]) -> dict[str, Any]:
+    """Each knowledge service in turn, for the pins both share."""
+    return compose["services"][request.param]
+
+
+def test_knowledge_has_a_memory_limit_and_no_extra_swap(svc: dict[str, Any]) -> None:
+    assert svc["mem_limit"], "every new container gets a mem_limit (D-08)"
+    assert svc["memswap_limit"] == svc["mem_limit"], "swap must not extend the cap"
+
+
+def test_knowledge_publishes_no_port(svc: dict[str, Any]) -> None:
+    assert "ports" not in svc, "reached only through the gateway at /api/knowledge (the worker has no port)"
 
 
 def test_knowledge_waits_only_for_its_own_stores_never_for_the_embedder(knowledge: dict[str, Any]) -> None:
@@ -45,49 +62,94 @@ def test_knowledge_waits_only_for_its_own_stores_never_for_the_embedder(knowledg
     assert knowledge["depends_on"]["redis"]["condition"] == "service_healthy"
 
 
-def test_knowledge_pool_is_three_plus_two(knowledge: dict[str, Any]) -> None:
-    env = knowledge["environment"]
+def test_knowledge_pool_is_three_plus_two(svc: dict[str, Any]) -> None:
+    env = svc["environment"]
     assert env["DB_POOL_SIZE"] == "3"
     assert env["DB_MAX_OVERFLOW"] == "2"
 
 
-def test_knowledge_names_its_own_database_embedder_and_secret_path(knowledge: dict[str, Any]) -> None:
-    env = knowledge["environment"]
+def test_knowledge_names_its_own_database_embedder_and_secret_path(svc: dict[str, Any]) -> None:
+    env = svc["environment"]
     assert env["KNOWLEDGE_DATABASE_URL"].startswith("postgresql+asyncpg://knowledge_svc:")
     assert env["KNOWLEDGE_DATABASE_URL"].endswith("@postgres:5432/knowledge_db")
     assert env["KNOWLEDGE_EMBEDDER_URL"] == "http://embedder:8000"
     assert env["KNOWLEDGE_CLIENT_SECRET_PATH"] == "/run/secrets/knowledge.secret"
 
 
-def test_knowledge_sets_no_worker_count_or_multiprocess_directory(knowledge: dict[str, Any]) -> None:
-    env = knowledge["environment"]
+def test_knowledge_sets_no_worker_count_or_multiprocess_directory(svc: dict[str, Any]) -> None:
+    env = svc["environment"]
     assert not {"WEB_CONCURRENCY", "PROMETHEUS_MULTIPROC_DIR", "GUNICORN_WORKERS"} & set(env)
 
 
-def test_knowledge_environment_names_no_patient_setting(knowledge: dict[str, Any]) -> None:
+def test_knowledge_environment_names_no_patient_setting(svc: dict[str, Any]) -> None:
     """D-16: no key or value of the resolved environment mentions the Patient service."""
     offenders = [
         (key, value)
-        for key, value in knowledge["environment"].items()
+        for key, value in svc["environment"].items()
         if "patient" in str(key).lower() or "patient" in str(value).lower()
     ]
     assert offenders == []
 
 
-def test_knowledge_secret_is_mounted_under_the_name_the_settings_expect(knowledge: dict[str, Any]) -> None:
-    assert {"source": "knowledge_client_secret", "target": "knowledge.secret"} in knowledge["secrets"]
+def test_knowledge_secret_is_mounted_under_the_name_the_settings_expect(svc: dict[str, Any]) -> None:
+    assert {"source": "knowledge_client_secret", "target": "knowledge.secret"} in svc["secrets"]
 
 
-def test_only_identity_and_knowledge_mount_the_knowledge_secret(compose: dict[str, Any]) -> None:
+def test_only_identity_knowledge_and_the_worker_mount_the_knowledge_secret(compose: dict[str, Any]) -> None:
     mounted = {
         name
         for name, service in compose["services"].items()
         for entry in (service.get("secrets") or [])
         if (entry.get("source") if isinstance(entry, dict) else entry) == "knowledge_client_secret"
     }
-    assert mounted == {"identity", "knowledge"}
+    assert mounted == {"identity", "knowledge", "knowledge-worker"}
     assert compose["secrets"]["knowledge_client_secret"]["file"].endswith("service-clients/knowledge.secret")
 
 
 def test_the_gateway_waits_for_knowledge_like_every_routed_service(compose: dict[str, Any]) -> None:
     assert compose["services"]["gateway"]["depends_on"]["knowledge"]["condition"] == "service_healthy"
+
+
+# --- the worker only (plan 05-08) ------------------------------------------------------------
+
+
+def test_worker_runs_the_knowledge_worker_module_on_the_knowledge_image(
+    worker: dict[str, Any], knowledge: dict[str, Any]
+) -> None:
+    assert worker["command"] == ["python", "-m", "services.knowledge.worker"]
+    assert worker["build"] == knowledge["build"], "same Dockerfile as the knowledge API (D-27)"
+
+
+def test_worker_waits_for_knowledge_temporal_and_mongo_never_the_embedder(worker: dict[str, Any]) -> None:
+    assert set(worker["depends_on"]) == {"knowledge", "temporal", "mongo"}
+    assert all(entry["condition"] == "service_healthy" for entry in worker["depends_on"].values())
+    assert "embedder" not in worker["depends_on"]
+
+
+def test_worker_heartbeat_healthcheck_and_restart_policy(worker: dict[str, Any]) -> None:
+    probe = " ".join(str(part) for part in worker["healthcheck"]["test"])
+    assert "/tmp/knowledge-worker.alive" in probe
+    assert worker["restart"] == "unless-stopped"
+
+
+def test_worker_embedding_model_equals_the_embedder_build_model(
+    worker: dict[str, Any], compose: dict[str, Any]
+) -> None:
+    built = compose["services"]["embedder"]["build"]["args"]["MODEL_NAME"]
+    assert worker["environment"]["KNOWLEDGE_EMBEDDING_MODEL"] == built
+
+
+def test_worker_catalog_scope_is_all_unless_the_owner_waived_d18(worker: dict[str, Any]) -> None:
+    """A14: D-18 holds by default. This pin changes only together with a waiver recorded
+    against D-18 by the owner (05-08 Task 2: the owner answered "all")."""
+    assert worker["environment"]["KNOWLEDGE_CATALOG_SCOPE"] == "all"
+
+
+def test_worker_catalog_staging_timeout_pin(worker: dict[str, Any]) -> None:
+    """A21: 1800 s is the documented conservative ceiling until the measured first full run
+    replaces it (05-08 Task 3 changes this pin in the same commit as the Compose value)."""
+    assert worker["environment"]["KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS"] == "1800"
+
+
+def test_worker_names_the_temporal_server(worker: dict[str, Any]) -> None:
+    assert worker["environment"]["TEMPORAL_ADDRESS"] == "temporal:7233"
