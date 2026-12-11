@@ -827,8 +827,9 @@ services:
   # started only by the admin CLI: `docker compose exec knowledge-worker python -m
   # services.knowledge.ingest_cli`. KNOWLEDGE_CATALOG_SCOPE "all" is D-18 as written (A14):
   # it changes only through an owner waiver recorded against D-18. The catalog-staging
-  # start-to-close (A21) is 1800 s, the documented conservative ceiling, until the measured
-  # first full run replaces it. Pool: 1 process x (3 + 2) = 5 connections.
+  # start-to-close (A21) is derived from the measured first full run: stage_catalog took
+  # 13.03 s (28,614 records), and max(300, 60 x ceil(3 x 13.03 / 60)) = 300 s (heartbeat
+  # timeout 120 s). Pool: 1 process x (3 + 2) = 5 connections.
   knowledge-worker:
     build:
       context: ..
@@ -846,7 +847,7 @@ services:
       KNOWLEDGE_CLIENT_SECRET_PATH: /run/secrets/knowledge.secret
       KNOWLEDGE_EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
       KNOWLEDGE_CATALOG_SCOPE: "all"
-      KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS: "1800"
+      KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS: "300"
       TEMPORAL_ADDRESS: temporal:7233
     depends_on:
       knowledge:

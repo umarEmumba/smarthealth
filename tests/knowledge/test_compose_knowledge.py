@@ -12,6 +12,7 @@ staging timeout) follow.
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 from typing import Any
 
@@ -146,9 +147,12 @@ def test_worker_catalog_scope_is_all_unless_the_owner_waived_d18(worker: dict[st
 
 
 def test_worker_catalog_staging_timeout_pin(worker: dict[str, Any]) -> None:
-    """A21: 1800 s is the documented conservative ceiling until the measured first full run
-    replaces it (05-08 Task 3 changes this pin in the same commit as the Compose value)."""
-    assert worker["environment"]["KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS"] == "1800"
+    """A21: derived from the measured first full run (05-08 Task 3): stage_catalog took 13.03 s,
+    so max(300, 60 x ceil(3 x 13.03 / 60)) = 300 s. Change this pin only after a new measurement."""
+    measured_seconds = 13.03
+    derived = max(300, 60 * math.ceil(3 * measured_seconds / 60))
+    assert derived == 300
+    assert worker["environment"]["KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS"] == str(derived)
 
 
 def test_worker_names_the_temporal_server(worker: dict[str, Any]) -> None:
