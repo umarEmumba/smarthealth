@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
-status: executing
-stopped_at: Completed 05-08-PLAN.md
-last_updated: "2026-12-11T10:25:14.620Z"
+status: verifying
+stopped_at: Completed 05-09-PLAN.md
+last_updated: "2026-12-11T16:00:22.715Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: dfa3db03d37d0168758ebaba35ba1b639988a039
+state_head: 4283c2a0b7b40f297e84cd3321b0c3f144119f66
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 20
+  completed_plans: 21
   percent: 17
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
 Plan: 10 of 10
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10 — Phase 05 execution started
 
 Progress: [██░░░░░░░░] 17%
@@ -81,6 +81,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 05 P03 | 15min | 3 tasks | 11 files |
 | Phase 05 P07 | 99min | 3 tasks | 15 files |
 | Phase 05 P08 | 25min | 3 tasks | 13 files |
+| Phase 05 P09 | 5.5h | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -123,6 +124,9 @@ Recent decisions affecting current work:
 - [Phase 05]: Task 2 D-18 waiver checkpoint: owner answered 'all'; KNOWLEDGE_CATALOG_SCOPE stays all, no waiver (05-08)
 - [Phase 05]: KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS=300, derived from measured stage_catalog 13.03 s by max(300, 60 x ceil(3 x measured / 60)) (05-08, A21)
 - [Phase 05]: knowledge-worker stays at mem_limit 384m: measured peak 326.8 MiB, OOMKilled false, restarts 0; Step R not needed (05-08)
+- [Phase 05]: ING-05 and ING-06 closed by 05-09 canary and kill test
+- [Phase 05]: Gate fix: ingest CLI failed-start mapping uses except clauses (classify guard)
+- [Phase 05]: Review run via read-only claude CLI (no Agent tool); APPROVED, minor follow-ups only
 
 ### Pending Todos
 
@@ -184,8 +188,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-11T10:25:14.572Z
-Stopped at: Completed 05-08-PLAN.md
+Last session: 2026-12-11T16:00:22.675Z
+Stopped at: Completed 05-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

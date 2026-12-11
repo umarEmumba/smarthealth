@@ -23,8 +23,8 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 - [x] **ING-02**: PDFs are parsed with heading structure and tables preserved and page furniture stripped; a page that would need OCR fails the run loudly instead of ingesting empty text.
 - [x] **ING-03**: Documents are chunked by type (a table row rewritten as a self-contained sentence, a whole policy clause, one FAQ question-and-answer pair) within a token budget with zero truncated chunks, and every chunk carries provenance (document id, page, section, clinic scope, audience, model, dimension, chunker version, content hash).
 - [x] **ING-04**: Operational data (clinics, departments, providers with specialties, availability templates) is rendered into one self-contained text record per entity from the export routes; no appointment records, slot rows or patient-linked fields are embedded.
-- [ ] **ING-05**: Ingestion is idempotent and recoverable: re-running unchanged input writes nothing, changed input replaces only the changed chunks, and a failed or killed run leaves the previous generation fully visible (generation swap in one transaction); runs are Temporal workflows with per-document status.
-- [ ] **ING-06**: A PHI canary test proves no patient identifier can reach the vector store or the logs, and ingestion logs carry ids, hashes and counts only.
+- [x] **ING-05**: Ingestion is idempotent and recoverable: re-running unchanged input writes nothing, changed input replaces only the changed chunks, and a failed or killed run leaves the previous generation fully visible (generation swap in one transaction); runs are Temporal workflows with per-document status.
+- [x] **ING-06**: A PHI canary test proves no patient identifier can reach the vector store or the logs, and ingestion logs carry ids, hashes and counts only.
 
 ### Freshness (Part B: "when operational data is updated, it should be chunked, embedded and become searchable")
 
@@ -93,8 +93,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ING-02 | Phase 5 | Complete |
 | ING-03 | Phase 5 | Complete |
 | ING-04 | Phase 5 | Complete |
-| ING-05 | Phase 5 | Pending |
-| ING-06 | Phase 5 | Pending |
+| ING-05 | Phase 5 | Complete |
+| ING-06 | Phase 5 | Complete |
 | RET-01 | Phase 6 | Pending |
 | RET-02 | Phase 6 | Pending |
 | RET-03 | Phase 6 | Pending |
