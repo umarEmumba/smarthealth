@@ -19,12 +19,15 @@ The Compose-level and token-audience checks live in 04-08's tests.
 from __future__ import annotations
 
 import ast
+import shutil
+from collections.abc import Iterable
 from pathlib import Path
 
 from libs.config import PlatformSettings, SharedSettings
 from services.analytics.config import AnalyticsSettings
 from services.knowledge.config import KnowledgeSettings
 from tests.libs.test_service_isolation import (
+    REPO_ROOT,
     SERVICES_DIR,
     _CodeNames,
     _py_files,
@@ -52,14 +55,14 @@ def _absolute_imports(tree: ast.AST) -> set[str]:
 DETECTOR_ERROR_CLASSES = frozenset({"PatientShapedTextError"})
 
 
-def scan_patient_references(package_dir: Path) -> list[str]:
-    """Every Patient reference in the live code of `package_dir`, as `path: description`."""
+def scan_patient_files(paths: Iterable[Path], root: Path) -> list[str]:
+    """Every Patient reference in the live code of the given files, labelled relative to `root`."""
     findings: list[str] = []
-    for path in _py_files(package_dir):
+    for path in paths:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         visitor = _CodeNames()
         visitor.visit(tree)
-        label = str(path.relative_to(package_dir.parent.parent))
+        label = str(path.relative_to(root))
         for name in visitor.names:
             if name == PATIENT_SETTING:
                 findings.append(f"{label}: identifier {name}")
@@ -78,6 +81,11 @@ def scan_patient_references(package_dir: Path) -> list[str]:
             if _service_of(module) == "patient"
         )
     return findings
+
+
+def scan_patient_references(package_dir: Path) -> list[str]:
+    """Every Patient reference in the live code of `package_dir` (recursive), as `path: description`."""
+    return scan_patient_files(_py_files(package_dir), package_dir.parent.parent)
 
 
 def patient_settings_fields(settings_cls: type[PlatformSettings]) -> list[str]:
@@ -133,3 +141,45 @@ def test_patient_settings_check_positive_control() -> None:
     """AnalyticsSettings inherits SharedSettings, so the helper must see the inherited field."""
     assert PATIENT_SETTING in patient_settings_fields(AnalyticsSettings)
     assert PATIENT_SETTING in SharedSettings.model_fields
+
+
+# --- coverage of every Phase 5 module (05-09, D-21, D-32) ---------------------------------------
+
+KNOWLEDGE_DIR = SERVICES_DIR / "knowledge"
+PHASE5_SUBPACKAGES = ("corpus", "parsing", "chunking", "records", "workflows", "activities", "repository")
+PHASE5_MODULES = ("worker.py", "ingest_cli.py", "embedder_client.py", "phi_guard.py", "golden.py")
+PHASE5_SCRIPTS = ("generate_corpus.py", "corpus_content.py", "seed_corpus_clinics.py")
+
+
+def test_scan_covers_every_phase5_module_and_script() -> None:
+    scanned = {path.relative_to(KNOWLEDGE_DIR).as_posix() for path in _py_files(KNOWLEDGE_DIR)}
+    for package in PHASE5_SUBPACKAGES:
+        members = {name for name in scanned if name.startswith(f"{package}/")}
+        assert any(name != f"{package}/__init__.py" for name in members), f"{package} has no scanned module"
+    for module in PHASE5_MODULES:
+        assert module in scanned, f"{module} is outside the scan"
+
+    scripts = [REPO_ROOT / "scripts" / name for name in PHASE5_SCRIPTS]
+    assert all(path.is_file() for path in scripts)
+    assert scan_patient_files(scripts, REPO_ROOT) == []
+    assert scan_patient_references(KNOWLEDGE_DIR) == []
+
+
+def test_scanner_reaches_nested_subpackages(tmp_path: Path) -> None:
+    """A bad file two directory levels below the package root is flagged in a copied knowledge
+    package, and the copy is clean without it."""
+    copy = tmp_path / "services" / "knowledge"
+    shutil.copytree(
+        KNOWLEDGE_DIR,
+        copy,
+        ignore=shutil.ignore_patterns("__pycache__", "assets", "*.pdf", "migrations"),
+    )
+    assert scan_patient_references(copy) == []
+    nested = copy / "records" / "deeper"
+    nested.mkdir()
+    (nested / "bad.py").write_text(
+        "from services.patient.config import settings\nURL = settings.patient_service_url\n", encoding="utf-8"
+    )
+    findings = scan_patient_references(copy)
+    assert any("records/deeper/bad.py" in f and "imports services.patient" in f for f in findings)
+    assert any("identifier patient_service_url" in f for f in findings)

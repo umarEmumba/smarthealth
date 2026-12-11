@@ -157,3 +157,14 @@ def test_worker_catalog_staging_timeout_pin(worker: dict[str, Any]) -> None:
 
 def test_worker_names_the_temporal_server(worker: dict[str, Any]) -> None:
     assert worker["environment"]["TEMPORAL_ADDRESS"] == "temporal:7233"
+
+
+def test_the_crash_switch_is_set_in_no_service_environment(compose: dict[str, Any]) -> None:
+    """KNOWLEDGE_TEST_CRASH_AT makes the activity code call os._exit; it is a test-only switch
+    (05-09, T-05-37) and no service, shared block or override may set it."""
+    switch = "KNOWLEDGE_TEST_CRASH_AT"
+    assert switch not in COMPOSE_FILE.read_text()
+    for name, service in compose["services"].items():
+        environment = service.get("environment") or {}
+        names = environment.keys() if isinstance(environment, dict) else [item.split("=", 1)[0] for item in environment]
+        assert switch not in names, f"{name} sets {switch}"
