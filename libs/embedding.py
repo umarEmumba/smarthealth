@@ -35,6 +35,11 @@ class ModelSpec:
     dim: int
     max_tokens: int
     query_instruction: str
+    # Text the embedder is given in front of every passage (not every query). Both supported
+    # models embed passages bare, so it is "". The knowledge chunker (05-03, D-15) counts
+    # `passage_prefix + chunk.text` against its budget, so a model that gains a prefix later
+    # cannot silently overflow its window.
+    passage_prefix: str = ""
 
 
 # Keyed by the model name fastembed knows it under. bge-small is the default (D-06); MiniLM is

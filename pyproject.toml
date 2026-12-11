@@ -92,3 +92,6 @@ include = ["libs*", "services*"]
 # loads them with importlib.resources.
 [tool.setuptools.package-data]
 "libs.events" = ["schemas/*.avsc"]
+# Vendored MiniLM tokenizer (plan 05-03, D-15): the knowledge chunker counts tokens with the
+# embedder's own tokenizer.json, SHA-256 pinned in services/knowledge/chunking/tokens.py.
+"services.knowledge" = ["assets/minilm-l6-v2/tokenizer.json"]
