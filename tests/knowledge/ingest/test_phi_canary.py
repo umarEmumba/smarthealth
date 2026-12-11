@@ -480,6 +480,41 @@ async def test_pinned_canary_pdf_is_refused_by_the_detector(
     assert_no_canary(sinks)
 
 
+# --- identifier formats the first canary does not use (05 review WR-05) ---------------------------
+
+# Each format is planted in a real PDF and pushed through the same parse and chunk path the parse
+# pool runs; the staging detector must flag the resulting chunk text. The first canary only used an
+# unbroken digit run and a spaced 3-3-4 phone, so it could not fail on these.
+EXTRA_CANARY_FORMATS = (
+    "SSN 123-45-6789",
+    "Callback (555)123-4567",
+    "Local line 555-1234",
+    "MRN 12-34-56",
+    "MRN 1234 5678",
+    "Patient: Jane Doe DOB 03/04/1980",
+    "Born March 4, 1980",
+)
+
+
+@pytest.mark.parametrize("planted", EXTRA_CANARY_FORMATS)
+def test_extra_planted_formats_are_flagged_at_staging(planted: str) -> None:
+    from scripts.corpus_content import Heading as _Heading  # noqa: PLC0415
+    from services.knowledge.chunking import ChunkContext, chunk_blocks, load_token_counter  # noqa: PLC0415
+    from services.knowledge.phi_guard import find_patient_shaped  # noqa: PLC0415
+
+    spec = canary_spec("clinic-a-faq")
+    spec = dataclasses.replace(
+        spec,
+        elements=(_Heading(1, "Clinic FAQ"), _Heading(2, "Records"), Para(f"The front desk note reads: {planted}.")),
+    )
+    data = render_pdf(spec, DEFAULT_SEED)[0]
+    ctx = ChunkContext("clinic-a-faq", "faq", "public", None, "sentence-transformers/all-MiniLM-L6-v2")
+    from services.knowledge.parsing import parse_pdf  # noqa: PLC0415
+
+    chunks = chunk_blocks(parse_pdf("clinic-a-faq", data), ctx, load_token_counter())
+    assert any(find_patient_shaped(chunk.text) is not None for chunk in chunks), "the detector missed the planted format"
+
+
 # --- controls and the log-shape rule -----------------------------------------------------------
 
 

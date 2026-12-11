@@ -1,8 +1,8 @@
 """Corpus coverage, hard cases, content scan and manifest refusal paths (05-01, ING-01).
 
 Each refusal case works on a copy under tmp_path, never on data/corpus. The content scan copies
-the three patient-shaped regexes of services/knowledge/phi_guard.py verbatim (A16) so this file
-does not depend on 05-04; drift between the copy and the detector is caught by 05-03.
+the patient-shaped detector of services/knowledge/phi_guard.py (A16); since the 05 review (WR-05)
+it runs the full detector rather than a copy, so a pattern added there is applied to the corpus here.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ from services.knowledge.corpus.manifest import (
     read_verified_bytes,
     resolve_document_path,
 )
+from services.knowledge.phi_guard import PHONE_PATTERN, find_patient_shaped
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CORPUS = REPO_ROOT / "data" / "corpus"
@@ -74,10 +75,10 @@ EXPECTED_FIXTURES = {
     "fixture-render-mode-3",
 }
 
-# Copied verbatim from services/knowledge/phi_guard.py (A16, D-06).
+# The three original patterns, kept as named aliases; the full detector is also run over every text.
 DIGIT_RUN = re.compile(r"\d{6,}")
 AT_SIGN = re.compile(r"@")
-PHONE = re.compile(r"(?<!\d)(?:\+\d{1,3}[ .-]?)?(?:\(\d{3}\)|\d{3})[ .-]\d{3}[ .-]\d{4}(?!\d)")
+PHONE = PHONE_PATTERN  # relaxed by the 05 review (WR-05); the detector itself is the single source
 FORBIDDEN_WORDS = ("mrn", "date of birth", "appointment id")
 
 
@@ -274,6 +275,7 @@ def test_no_corpus_text_is_patient_shaped(spec) -> None:
         assert not DIGIT_RUN.search(text), document.document_id
         assert not AT_SIGN.search(text), document.document_id
         assert not PHONE.search(text), document.document_id
+        assert find_patient_shaped(text) is None, document.document_id  # every kind, incl. WR-05's
         assert text.isascii(), document.document_id
         lowered = text.lower()
         for word in FORBIDDEN_WORDS:
@@ -287,6 +289,7 @@ def test_the_pdf_text_is_not_patient_shaped(manifest: CorpusManifest) -> None:
         assert not DIGIT_RUN.search(text), entry.document_id
         assert not AT_SIGN.search(text), entry.document_id
         assert not PHONE.search(text), entry.document_id
+        assert find_patient_shaped(text) is None, entry.document_id
 
 
 def test_the_pdf_text_does_not_state_the_audience(manifest: CorpusManifest) -> None:
