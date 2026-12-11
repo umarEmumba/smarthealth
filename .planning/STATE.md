@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Completed 05-07-PLAN.md
-last_updated: "2026-12-11T10:00:14.924Z"
+stopped_at: Completed 05-08-PLAN.md
+last_updated: "2026-12-11T10:25:14.620Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: c7c1ff34441716350ee52fcbfa22f10124486a09
+state_head: dfa3db03d37d0168758ebaba35ba1b639988a039
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 19
+  completed_plans: 20
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
-Plan: 9 of 10
+Plan: 10 of 10
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 05 execution started
 
@@ -80,6 +80,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 05 P05 | n/a (checkpoint) | 3 tasks | 3 files |
 | Phase 05 P03 | 15min | 3 tasks | 11 files |
 | Phase 05 P07 | 99min | 3 tasks | 15 files |
+| Phase 05 P08 | 25min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -119,6 +120,9 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-03: prose (bios, intros) splits into para-NNN chunks by semchunk; ~pN parts only for an over-budget FAQ answer, clause or table row
 - [Phase 05]: 05-07: ING-02 and ING-03 closed by the ingestion run tests; ING-04, ING-05 and ING-06 stay pending for 05-08 (live exports, real stack) and 05-09 (kill test, PHI canary)
 - [Phase 05]: 05-07: RunPlan and CatalogStageInput gain defaulted catalog_clinic_ids, catalog_clinic_error and clinic_error so an unresolved corpus clinic under corpus-clinics scope fails stage_catalog with UnknownClinic or AmbiguousClinic
+- [Phase 05]: Task 2 D-18 waiver checkpoint: owner answered 'all'; KNOWLEDGE_CATALOG_SCOPE stays all, no waiver (05-08)
+- [Phase 05]: KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS=300, derived from measured stage_catalog 13.03 s by max(300, 60 x ceil(3 x measured / 60)) (05-08, A21)
+- [Phase 05]: knowledge-worker stays at mem_limit 384m: measured peak 326.8 MiB, OOMKilled false, restarts 0; Step R not needed (05-08)
 
 ### Pending Todos
 
@@ -180,8 +184,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-11T10:00:08.877Z
-Stopped at: Completed 05-07-PLAN.md
+Last session: 2026-12-11T10:25:14.572Z
+Stopped at: Completed 05-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
