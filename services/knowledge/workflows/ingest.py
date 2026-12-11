@@ -210,11 +210,35 @@ def _child_failure(source_kind: str, source_id: str, err: ChildWorkflowError) ->
     return DocumentResult(source_kind, source_id, "failed", error_type=error_type)
 
 
+async def _audit_run(outcome: str, counts: dict[str, int]) -> None:
+    """Write the run's one audit entry; an audit failure never changes the run's outcome."""
+    try:
+        await workflow.execute_activity(
+            ACT_AUDIT_RUN,
+            AuditInput(
+                workflow_id=workflow.info().workflow_id,
+                run_id=workflow.info().run_id,
+                outcome=outcome,
+                counts=counts,
+            ),
+            result_type=bool,
+            **INGEST_ACTIVITY,
+        )
+    except ActivityError:
+        workflow.logger.warning("knowledge.ingest.audit_failed")
+
+
 @workflow.defn(name="IngestCorpusWorkflow")
 class IngestCorpusWorkflow:
     @workflow.run
     async def run(self, inp: IngestCorpusInput) -> CorpusResult:
-        plan = await workflow.execute_activity(ACT_PLAN_RUN, inp, result_type=RunPlan, **INGEST_ACTIVITY)
+        try:
+            plan = await workflow.execute_activity(ACT_PLAN_RUN, inp, result_type=RunPlan, **INGEST_ACTIVITY)
+        except ActivityError:
+            # WR-06: a run that dies in plan_run (bad manifest, unknown document, stray file, a
+            # refused retirement) still leaves one audit entry, then fails with the same error.
+            await _audit_run("failure", {"plan_failed": 1})
+            raise
 
         results: list[DocumentResult] = []
         for document_id, reason in plan.unresolved.items():
@@ -313,21 +337,7 @@ class IngestCorpusWorkflow:
 
         counts = {status: sum(1 for r in results if r.status == status) for status in contracts.STATUSES}
         counts["record_failures"] = record_failures
-        try:
-            await workflow.execute_activity(
-                ACT_AUDIT_RUN,
-                AuditInput(
-                    workflow_id=workflow.info().workflow_id,
-                    run_id=workflow.info().run_id,
-                    outcome="failure" if failures else "success",
-                    counts=counts,
-                ),
-                result_type=bool,
-                **INGEST_ACTIVITY,
-            )
-        except ActivityError:
-            workflow.logger.warning("knowledge.ingest.audit_failed")
-
+        await _audit_run("failure" if failures else "success", counts)
         if failures:
             raise ApplicationError(
                 "ingest run failed", dataclasses.asdict(corpus), type=RUN_FAILED_TYPE, non_retryable=True

@@ -148,10 +148,25 @@ def format_result(
     }
 
 
+def _root_cause(error: WorkflowFailureError) -> BaseException | None:
+    """Unwrap the Temporal cause chain to the first ApplicationError, else to its last link.
+
+    A run that fails in an activity (plan_run) surfaces as `WorkflowFailureError(cause=ActivityError(
+    cause=ApplicationError(type=...)))`; the type the docstring promises lives on the innermost
+    ApplicationError, not on the ActivityError wrapper (05 review WR-06)."""
+    cause: BaseException | None = error.cause
+    while cause is not None and not isinstance(cause, ApplicationError):
+        inner = getattr(cause, "cause", None)
+        if inner is None:
+            break
+        cause = inner
+    return cause
+
+
 def format_failure(error: WorkflowFailureError, *, run_id: str = "") -> dict[str, Any]:
     """A failed run. `IngestRunFailed` carries the per-document results in its details; any other
     cause prints its own type (an ApplicationError's type, else error_type_of(class name))."""
-    cause = error.cause
+    cause = _root_cause(error)
     if isinstance(cause, ApplicationError):
         error_type = cause.type or error_type_of(type(cause).__name__)
     else:

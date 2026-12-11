@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from temporalio.client import WorkflowFailureError
-from temporalio.exceptions import ApplicationError
+from temporalio.exceptions import ActivityError, ApplicationError
 
 from services.knowledge import ingest_cli, worker
 from services.knowledge.activities.ingest import build_parse_pool
@@ -255,6 +255,46 @@ def test_an_unmanifested_file_failure_prints_its_own_type() -> None:
     assert out["error_type"] == "UnmanifestedFile"
     assert out["status"] == "failed"
     assert out["results"] == []
+
+
+def _activity_error(inner: BaseException) -> ActivityError:
+    """The shape Temporal gives a workflow that fails in an activity: the ApplicationError sits
+    inside an ActivityError."""
+    error = ActivityError(
+        "Activity task failed",
+        scheduled_event_id=5,
+        started_event_id=6,
+        identity="worker",
+        activity_type="plan_run",
+        activity_id="1",
+        retry_state=None,
+    )
+    error.__cause__ = inner
+    return error
+
+
+def test_a_failure_inside_an_activity_prints_the_application_error_type_not_activity() -> None:
+    """05 review WR-06: WorkflowFailureError > ActivityError > ApplicationError."""
+    inner = ApplicationError("run plan failed", type="UnknownDocument", non_retryable=True)
+    error = WorkflowFailureError(cause=_activity_error(inner))
+    assert error.cause is not None and type(error.cause).__name__ == "ActivityError"
+    out = ingest_cli.format_failure(error, run_id="r3")
+    assert out["error_type"] == "UnknownDocument"
+    assert out["status"] == "failed" and out["results"] == []
+
+
+def test_an_activity_failure_with_a_non_application_cause_prints_that_cause() -> None:
+    class OcrRequiredError(Exception):
+        pass
+
+    out = ingest_cli.format_failure(WorkflowFailureError(cause=_activity_error(OcrRequiredError("x"))))
+    assert out["error_type"] == "OcrRequired"
+
+
+def test_an_activity_error_with_no_cause_prints_its_own_class_vocabulary_type() -> None:
+    error = _activity_error(None)  # type: ignore[arg-type]
+    out = ingest_cli.format_failure(WorkflowFailureError(cause=error))
+    assert out["error_type"] == "Activity"
 
 
 def test_a_non_application_cause_prints_the_vocabulary_type_of_its_class() -> None:

@@ -318,6 +318,38 @@ async def test_stray_pdf_fails_plan_run_before_any_child(ingest_env: IngestEnv) 
     assert not any(e.HasField("start_child_workflow_execution_initiated_event_attributes") for e in events)
 
 
+async def test_a_plan_run_failure_writes_one_failure_audit_entry_and_a_readable_error_type(
+    ingest_env: IngestEnv, mongo_client: AsyncMongoClient
+) -> None:
+    """05 review WR-06: the real failure is WorkflowFailureError > ActivityError > ApplicationError;
+    the CLI prints the inner type, and the failed run still leaves an audit entry."""
+    from services.knowledge.ingest_cli import format_failure  # noqa: PLC0415
+
+    ingest_env.a.activities._mongo = mongo_client
+    collection = mongo_client[shared_settings.mongo_db_name][AUDIT_COLLECTION_NAME]
+    root = ingest_env.a.corpus_root
+    shutil.copy(root / "network-faq.pdf", root / "stray.pdf")
+    handle = await start_ingest(
+        ingest_env.client, IngestCorpusWorkflow.run, IngestCorpusInput(),
+        workflow_id=CORPUS_WORKFLOW_ID, task_queue=KNOWLEDGE_TASK_QUEUE,
+    )
+    run_id = handle.result_run_id
+    try:
+        with pytest.raises(WorkflowFailureError) as caught:
+            await handle.result()
+        assert isinstance(caught.value.cause, ActivityError), "the wrapper the old code stopped at"
+        printed = format_failure(caught.value, run_id=run_id or "")
+        assert printed["error_type"] == "UnmanifestedFile"
+        assert printed["status"] == "failed"
+
+        entries = [doc async for doc in collection.find({"action": "knowledge.ingest", "entity_id": run_id})]
+        assert len(entries) == 1
+        assert entries[0]["outcome"] == "failure"
+        assert entries[0]["changes"]["fields"] == ["plan_failed=1"]
+    finally:
+        await collection.delete_many({"action": "knowledge.ingest", "entity_id": run_id})
+
+
 async def test_a_manifest_that_would_retire_every_active_document_fails_plan_run(ingest_env: IngestEnv) -> None:
     """05 review WR-03: keeping one document of thirteen is an edit; keeping none of the active
     ones is a truncated corpus. The run is refused and nothing is retired."""
