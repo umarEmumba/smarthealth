@@ -1,158 +1,89 @@
 # Project Research Summary
 
-**Project:** SmartHealth Part A — distributed, event-driven healthcare-operations backend
-**Domain:** Healthcare operations & appointment-scheduling platform (mentor-reviewed learning build; Part B GenAI explicitly deferred)
-**Researched:** 2026-09-09
+**Project:** SmartHealth — v2.0 Part B GenAI Layer, Week 4 (Data Preparation + Retrieval)
+**Domain:** Local-first RAG ingestion and semantic retrieval for a healthcare-operations platform
+**Researched:** 2026-12-06
 **Confidence:** MEDIUM
+
+Synthesized from `STACK.md`, `FEATURES.md`, `ARCHITECTURE.md` and `PITFALLS.md` in this directory. The synthesis was returned as text by the synthesizer agent (its file write was blocked) and persisted by the orchestrator; nothing was added beyond the four files.
 
 ## Executive Summary
 
-SmartHealth Part A is a mandated-stack distributed backend for clinic operations: patient/provider/staff management, appointment scheduling with conflict prevention, visit lifecycle, billing pre-check, notifications, and operational analytics — built on FastAPI, PostgreSQL, MongoDB, Redis, Temporal, Kafka+Schema Registry, Celery+RabbitMQ, and a full Prometheus/Grafana/Jaeger/OpenTelemetry observability stack. This is not a feature-differentiation problem; it is an architecture-defensibility problem. The grading criteria (architecture clarity, tradeoff reasoning, correct stack use, reliability, observability) mean the roadmap must sequence around getting four load-bearing decisions right, not around shipping the most features fastest: (1) Temporal owns the multi-step booking/visit sagas, Kafka carries durable replayable facts, Celery/RabbitMQ executes discrete fire-and-forget jobs — three engines, three distinct jobs, never substituted for one another; (2) the transactional outbox pattern (Postgres row + outbox row in one transaction, relayed to Kafka via Debezium CDC or a polling publisher) is the only acceptable way to get data from Postgres into Kafka — direct dual writes are a named anti-pattern; (3) idempotency is layered in defense-in-depth (Redis idempotency-key cache → Temporal deterministic workflow IDs → Postgres unique/exclusion constraints as the ultimate backstop), because no single layer is sufficient on its own; (4) PostgreSQL owns every entity requiring transactional/relational integrity (patients, providers, appointments, slots, billing pre-check, the outbox table itself), while MongoDB owns only derived, append-heavy, schema-flexible documents (audit trail, visit/service records, notification logs, analytics projections) — MongoDB must never become a second writable source of truth for anything Postgres already owns.
+A local-first RAG layer: synthetic clinic PDFs and stable operational facts (clinics, departments, providers, specialties, availability templates) are parsed, chunked, embedded locally, stored in pgvector in a new `knowledge_db`, and searched through an authenticated, role-scoped API.
 
-The recommended approach is to build in dependency order across the mandated 3-week plan: foundation entities and the Postgres/Mongo/Redis split first (zero risk, no Temporal/Kafka dependency), then the highest-risk component — Temporal-orchestrated booking/visit sagas with real concurrency-safe slot reservation — in week two, and finally the additive event backbone (Kafka, outbox relay, Celery workers, full observability) in week three once the core state machine is proven correct. This order exists specifically to avoid re-plumbing events after the saga design inevitably shifts, and to give the highest-complexity, most-scrutinized component (Temporal) a full week rather than squeezing it in alongside Kafka setup.
-
-The primary risks are well-documented, stack-specific failure modes rather than novel ones: double-booking via check-then-insert races (mitigated by Postgres exclusion constraints, not just app logic or Redis locks), non-deterministic Temporal workflow code causing replay failures, non-idempotent activities/consumers/tasks causing duplicate side effects on retry, dual-write inconsistency between Postgres and Kafka/Mongo, and missing distributed trace propagation across Kafka/Celery/Temporal async boundaries. Every one of these has a concrete, well-established prevention pattern; the risk is not knowing the pattern but skipping it under time pressure, since each failure mode "looks done" in single-request manual testing and only surfaces under concurrent load or process-crash timing windows — exactly the conditions a 3-week assignment timeline tempts teams to under-test.
+- **Stack:** `pgvector/pgvector:0.8.7-pg15-trixie` (drop-in for `postgres:15-trixie`); `fastembed 0.9.1` (ONNX, no torch) with `BAAI/bge-small-en-v1.5` (384-d, int8); `pdfplumber 0.11.11`; `semchunk 4.1.1`; SQLAlchemy 2.0.52 + asyncpg 0.31.0 + `pgvector` 0.5.1. No LangChain/LlamaIndex, no separate vector DB, no hosted embedding API.
+- **Architecture:** a new `knowledge` service owns `knowledge_db`. Ingestion and sync run as Temporal workflows on `knowledge-tq`. Kafka is a change signal only (events are id-only; Clinic, Department and provider-profile edits emit no events), so content is pulled from new internal catalog export routes. Content-hash diff, then a generation swap in one transaction.
+- **Authorization** is a SQL predicate in the same statement as `ORDER BY embedding <=> q`, never post-filtering.
+- **Main risks:** memory headroom (binding), query/document prefix mismatch and filtered-HNSW under-return, PHI leakage via appointment data, cross-service scope creep.
 
 ## Key Findings
 
 ### Recommended Stack
-
-The stack is mandated (not chosen); the research therefore identifies which library within each component and how they wire together. Use SQLAlchemy 2.0 async + asyncpg for Postgres (never sync psycopg2 in async routes), PyMongo's native async API (`AsyncMongoClient`) instead of the now-deprecated Motor, redis-py's built-in `redis.asyncio` (not the unmaintained standalone `aioredis`), confluent-kafka (built on librdkafka, bundled Schema Registry client) over aiokafka for production throughput, and OTLP-native exporters into Jaeger (not the legacy Jaeger-native exporter). Four independent process types come from one codebase: `api` (FastAPI, never runs Celery tasks or Temporal activities in-process), `temporal-worker` (Workflow + Activity definitions), `celery-worker` (RabbitMQ-backed discrete jobs), and `kafka-consumer` (dedicated, synchronous, non-asyncio processes — confluent-kafka's consumer API is blocking and must never run inside the API's event loop).
-
-**Core technologies:**
-- FastAPI + Pydantic v2 + SQLAlchemy 2.0 async/asyncpg — async-native API layer and system-of-record ORM, required for the concurrent-load target (tens of thousands of requests)
-- Temporal (temporalio SDK) — durable saga orchestration for booking/visit lifecycle; the mandated answer to "partial failures must not corrupt scheduling state"
-- Kafka + Schema Registry (confluent-kafka) — durable, replayable, multi-consumer event backbone for facts that already happened (booked/cancelled/completed)
-- Celery + RabbitMQ — discrete, single-step, fire-and-forget background jobs (notifications, reminders), triggered by Temporal activities or Kafka consumers, never the saga engine itself
-- Redis (redis-py asyncio) — idempotency-key cache, fast-path locks, availability cache, rate limiting — coordination/performance only, never the source of correctness
-- PostgreSQL / MongoDB — split system-of-record vs. document store (see Architecture below)
-- OpenTelemetry + Jaeger + Prometheus + Grafana — cross-cutting tracing/metrics, explicitly graded
+See `STACK.md`. Versions verified by the stack researcher. Embedding model chosen from a 20-query, 22-chunk sample on the research machine (bge-small hit@1 18/20, MRR 0.950; same as bge-base at 4x the cost); fallback all-MiniLM-L6-v2. HNSW (m=16, ef_construction=64) with `vector_cosine_ops`. `CREATE EXTENSION vector` must run as superuser in `infra/postgres-init/create-service-databases.sh`, not in Alembic. New libraries go in optional extras so the other service images do not grow. Do not add: sentence-transformers/torch, PyMuPDF (AGPL), docling/unstructured/OCR, LangChain/LlamaIndex, a separate vector DB, hosted embedding APIs, rerankers, eval frameworks.
 
 ### Expected Features
-
-Part A scope is an operations/scheduling backend, not a clinical or GenAI system. The differentiator for this milestone is engineering depth on table-stakes features, not additional patient-facing features.
-
-**Must have (table stakes):**
-- Patient/provider/staff registration with RBAC (patient, provider, front-desk, admin) and department/clinic management
-- Real-time slot booking with conflict prevention (the single most-cited "must have" across scheduling platforms)
-- Reschedule/cancel with slot release and waitlist movement
-- Visit lifecycle (check-in → in-progress → complete) with idempotent transitions
-- Billing pre-check (modeled state transitions only, no live gateway)
-- Notifications (booking/cancellation/reminders/follow-ups) via background workers
-- Event-driven backbone (Kafka+Schema Registry) for booking/visit/analytics events
-- Core operational analytics (5 metrics: total patients, appointments over time, completed visits, cancellation rate, avg wait time)
-- Audit trail for profile & operational changes
-- Full observability wired into every critical flow
-- Architecture & Decision dashboard (self-contained HTML) — explicit graded deliverable
-
-**Should have (differentiators, still within Part A):**
-- Capacity-aware scheduling (reserved urgent/same-day slot blocks) — cheap, high signal for "we thought about real operations"
-- Intelligent overbooking via a simple statistical/heuristic no-show signal (NOT ML/LLM — must remain rule-based to stay out of Part B's GenAI territory)
-
-**Defer (explicitly out of scope for Part A):**
-- GenAI assistant, RAG, embeddings, AI evals (Part B)
-- Live payment gateway integration
-- Full HIPAA compliance certification (security fundamentals only: RBAC, audit trail, no PHI in logs)
-- Clinical documentation/e-prescribing/lab orders, telemedicine video infra, third-party calendar federation (Google/Outlook), patient-facing native mobile app/UI polish
+See `FEATURES.md`. Table stakes: layout-aware parsing, table rows rewritten as sentences, one chunk per unit of meaning, idempotent content-hash upsert, SQL metadata filters, effective-date handling, citations, golden-query set with recall@k and MRR. Differentiators in priority order: hybrid search (tsvector + vector, RRF k=60), a `provider.schedule_changed` consumer, a scheduled hash reconciler, metrics/explain mode, a rule-based PHI scrubber behind a source allow-list. Anti-features: embedding Patient-service data or any patient-keyed record, per-appointment rows, concrete slot state, post-filtering, OCR, embedding on the write path.
 
 ### Architecture Approach
-
-Bounded-context services (identity, scheduling, visits, notifications, analytics) each own their API + workflows/activities + repository as a vertical slice, sharing cross-cutting libs (`events`, `idempotency`, `outbox`, `observability`). The system is organized around a clear responsibility split: Temporal orchestrates durable multi-step sagas; Kafka carries facts that already happened for independent downstream consumption; Celery executes single fire-and-forget jobs. PostgreSQL and MongoDB are split by consistency need, not by convenience.
-
-**Major components:**
-1. Identity & Directory service (FastAPI + Postgres + Mongo audit writes) — patients, providers, staff, departments, clinics, RBAC — zero dependency on Temporal/Kafka, buildable first
-2. Scheduling API + Temporal BookingWorkflow/CancelRescheduleWorkflow — thin HTTP layer that starts/signals workflows; owns the saga (validate → reserve slot → billing pre-check → schedule notification → confirm) with compensation on failure
-3. Visit API + VisitLifecycleWorkflow — check-in → in-progress → complete state machine, idempotent transitions
-4. Postgres outbox table → Debezium CDC (or polling publisher) → Kafka+Schema Registry — the only sanctioned path from transactional state changes to durable events
-5. Celery + RabbitMQ notification workers — triggered by Temporal activities or Kafka consumers, never orchestrating multi-step logic themselves
-6. Analytics consumer service — projects Kafka events into MongoDB read models, served read-only, never recomputed live from Postgres
-7. Observability layer (OTel/Jaeger/Prometheus/Grafana) — cross-cutting, with explicit trace-context propagation required at every async boundary (Kafka headers, Celery task headers, Temporal interceptors)
+See `ARCHITECTURE.md`. One image with three roles (api, worker, consumer), shaped like `services/analytics`. Separate `embedder` container with an `EmbeddingProvider` interface. `POST /api/knowledge/search` (POST keeps queries out of URLs and logs). New internal export routes on Organization and Provider; Identity gets a `knowledge` service client. Prometheus jobs, one Grafana dashboard, RAG-specific metrics; never log or trace query text.
 
 ### Critical Pitfalls
+See `PITFALLS.md` (20 pitfalls). Top five mitigations: (1) a two-function embed API with a token budget and zero truncated chunks; (2) `SET LOCAL hnsw.iterative_scan = relaxed_order`, never session `SET`; (3) role and clinic predicates in the same SQL statement as the vector search; (4) a source allow-list with no Patient client, `patient_id` dropped at the consumer, ids/hashes/counts only in logs, canary and isolation tests; (5) deterministic chunk keys, generation swap in one transaction, run-twice/shrink/kill-mid-ingest tests.
 
-1. **Double-booking via check-then-insert race** — passes single-request testing, fails under concurrent load. Avoid with a Postgres `EXCLUDE USING gist` constraint on `(provider_id, tsrange(start,end))` as the enforced invariant, plus `SELECT...FOR UPDATE`; never rely on Redis locks alone.
-2. **Temporal workflow non-determinism** — calling `datetime.now()`/random/I-O directly inside `@workflow.defn` breaks replay and strands in-flight workflows days after deploy. Keep all I/O and wall-clock/randomness inside `@activity.defn`; use `workflow.now()`/`workflow.uuid4()`; adopt replay testing in CI.
-3. **Non-idempotent activities/consumers/tasks duplicate side effects on retry** — Temporal retries, Kafka redelivery, and Celery `acks_late` redelivery are all expected; without idempotency keys/unique constraints, retries cause duplicate notifications, billing charges, or audit entries.
-4. **Dual-write inconsistency between Postgres and Kafka/Mongo** — `db.commit(); kafka.publish()` as two separate calls silently loses events on crash/network blip. Solved only by the transactional outbox pattern; MongoDB writes should be downstream Kafka projections, not a second synchronous write in the request path.
-5. **Missing trace context propagation across Kafka/Celery/Temporal boundaries** — OTel auto-instrumentation covers HTTP/DB but not custom async boundaries; without explicit inject/extract at each hop, Jaeger shows disconnected single-span traces instead of one end-to-end trace, undermining the core observability grading criterion.
+## Conflicts Between the Research Files and Recommendations
+
+| Topic | Conflict | Recommendation |
+|-------|----------|----------------|
+| "Appointments" scope | ARCHITECTURE includes de-identified `appointment_daily` aggregates; FEATURES defers them and calls per-appointment rows an anti-feature | Week 4 embeds appointment policy and vocabulary only (statuses, check-in window, no-show grace, cancellation rules, from documents). Aggregates need an explicit owner decision. If deferred, the consumer handles `provider.schedule_changed` only |
+| Temporal vs Celery | ARCHITECTURE: Temporal, citing a repo rule not reproduced in the four files; PITFALLS: do not use both | Temporal only; confirm the rule in the project's own docs |
+| Embedder topology | ARCHITECTURE/PITFALLS: separate container; STACK: model baked into the knowledge image, `WEB_CONCURRENCY=1`, mem_limit about 900 MB | Separate `embedder` container behind the interface; decide in Phase A from the measured budget; fall back to in-process single-worker if it does not fit |
+| Embedding model | STACK chose bge-small from measurements on the research machine; others rate it LOW until measured on the target VM | Keep provisional; Phase A benchmark on the target VM (peak RSS, chunks/s, query p50, offline start, query/passage prefix handling). The golden set on the finished corpus is the real judge |
+| PDF parser | pdfplumber (STACK, PITFALLS) vs pypdf (ARCHITECTURE) vs PyMuPDF4LLM/Docling (FEATURES) | pdfplumber; avoid PyMuPDF (AGPL); pypdf fallback; confirm on hard-case fixtures |
+| Chunk size | 200-350 / 300-450 / 150-350 tokens | Start at 200-350 minus prefix tokens; tune on the golden set |
+| asyncpg vector codec | PITFALLS: `register_vector` required; STACK verified it is not with pgvector-py 0.5.1 | Follow the verified result; keep a round-trip test |
+| Upload endpoint | ARCHITECTURE: admin `POST /documents`; PITFALLS: none in Week 4 | CLI seed ingestion for Week 4; admin upload optional, admin-only, with size/MIME/magic-byte checks |
+| Hybrid search timing | FEATURES: right after the baseline; ARCHITECTURE: after the first eval | Decide at the end of the retrieval phase from eval numbers |
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure (aligned to the mandated 3-week execution plan):
+Binding constraint: the Docker VM has about 1.7 GiB free (27 containers use about 5.9 of 7.65 GiB). No file sums the four new containers; measure first. Connection budget is 241 of 297 now and about 275 after the change; the test and the compose comment must be updated together. The Postgres image swap (never the bookworm tag; never `down -v`) is the first, blocking step.
 
-### Phase 1: Foundation — Infra Skeleton + Identity/Directory
-**Rationale:** Postgres/Mongo/Redis and the Identity service have zero dependency on Temporal or Kafka, so this phase is buildable and demoable with no architectural risk. It also validates the Postgres/Mongo ownership split early, before anything more complex depends on it.
-**Delivers:** Full Docker Compose skeleton (all 8+ services, including Kafka/Temporal/observability stood up even if unwired), patient/provider/staff/department/clinic entities with RBAC, audit-trail writes to MongoDB, appointment schema design including the outbox table and provider/slot unique constraint.
-**Addresses:** Patient/provider/staff registration, RBAC, department & clinic management, audit trail (table stakes from FEATURES.md).
-**Avoids:** Sets up correct Postgres/Mongo ownership split before any drift can occur (Pitfall: polyglot persistence ambiguity); establishes OTel/Jaeger scaffolding early so trace propagation isn't retrofitted later (Pitfall 8).
+### Phase A: Foundation
+pgvector image swap and `knowledge_db` bootstrap; service skeleton, Alembic baseline, JWKS auth, gateway route; embedder (or fallback) with benchmark and offline start; Identity/Organization/Provider export routes with allow-list tests; connection-budget test update; a `docker stats` snapshot. Research spike: embedder benchmark, topology, prefix handling.
 
-### Phase 2: Scheduling & Visit Sagas (Temporal Core)
-**Rationale:** Temporal is the highest-complexity, most heavily-scrutinized component and directly implements the project's core reliability requirement ("partial failures must not corrupt scheduling state"). It must be solid before the event backbone is built on top of it, or events will need re-plumbing once the saga design shifts.
-**Delivers:** BookingWorkflow with saga/compensation, Redis fast-path lock + Postgres exclusion-constraint slot reservation, VisitLifecycleWorkflow (check-in→in-progress→complete), CancelRescheduleWorkflow (release→waitlist→billing reversal→notify), billing pre-check modeled as internal state transitions.
-**Uses:** temporalio SDK, SQLAlchemy 2.0 async + asyncpg, redis-py distributed locks.
-**Implements:** Temporal Saga pattern (Pattern 1), three-layer idempotency (API/Redis → Temporal workflow ID → Postgres constraint), waitlist management.
-**Avoids:** Double-booking race (Pitfall 1), non-deterministic workflow code (Pitfall 2), over-reliance on Redis locks alone (Pitfall 7), saga compensation modeled as rollback instead of forward business transaction (Pitfall 9).
+### Phase B: Corpus and ingestion
+Synthetic PDF generator with a seed and committed PDFs including hard cases (two-column, multi-page table with repeated header, header/footer, an image-only page that must fail loudly); pdfplumber parse with a quality gate; structure-aware chunking; fact-card renderers; a shared hash-diff pipeline; `IngestDocumentWorkflow`; golden-query v0 drafted alongside the corpus. Research spike: extractor choice on hard-case fixtures.
 
-### Phase 3: Event Backbone, Background Workers, Analytics & Observability Closeout
-**Rationale:** Kafka/Celery/full observability are additive — they react to state changes that must already flow correctly through Temporal+Postgres. Building them before the saga/consistency logic is solid risks re-plumbing. This phase also closes out the graded observability and architecture-dashboard deliverables.
-**Delivers:** Transactional outbox → Kafka wiring (Debezium CDC or polling publisher) with Avro schemas in Schema Registry (BACKWARD compatibility mode), Celery+RabbitMQ notification workers (acks_late + DLQ + idempotent task bodies) triggered by both Temporal activities and Kafka consumers, analytics consumer projecting events into MongoDB read models serving the 5 required metrics, full OTel/Jaeger/Prometheus/Grafana wiring with verified end-to-end trace propagation, the self-contained Architecture & Decision dashboard populated incrementally.
-**Uses:** confluent-kafka + Schema Registry, Celery 5.6 + RabbitMQ, OpenTelemetry SDK + OTLP exporters.
-**Implements:** Outbox pattern (Pattern 2), Kafka partition-keying by `appointment_id`/`provider_id`, cooperative-sticky rebalance strategy, effectively-once consumer processing.
-**Avoids:** Dual-write inconsistency (Pitfall 4), Kafka ordering/rebalance breakage (Pitfall 5), Celery ack/retry misconfiguration (Pitfall 6), missing trace propagation (Pitfall 8 — re-verified here since each new integration is a new propagation boundary).
+### Phase C: Retrieval, RBAC and eval
+Pure `resolve_scope`; `POST /api/knowledge/search` with citations and no vectors in the response; scoped SQL with `SET LOCAL`; negative RBAC tests (4 roles, 2 clinics); no-query-text-logging canary; eval CLI with hit@1/3/5 and MRR, a random-embedder sanity check and a non-skippable pytest marker; `EXPLAIN` test with seqscan off. Light spike: filtered-HNSW settings.
 
-### Phase Ordering Rationale
+### Phase D: Catalog sync and events
+`SyncCatalogWorkflow` on a Schedule; entity snapshots and deactivation handling; consumer for `provider.schedule_changed` (appointment handling only if the owner approves); `DrainDirtyWorkflow`; replay-idempotency and O(distinct dirty) embed tests. Can be cut back to the reconciler if time is short. Owner decision needed on appointments.
 
-- Dependency-driven: scheduling requires patient/provider/clinic entities to exist; waitlist requires scheduling; notifications require scheduling events; analytics requires both scheduling and visit-lifecycle events as sources — this forces Foundation → Saga Core → Event/Analytics/Observability as the only defensible order.
-- Risk-driven: Temporal is named repeatedly across all four research documents as the highest-scrutiny, highest-complexity, most failure-prone-if-rushed component — it gets a dedicated phase with nothing else competing for attention, rather than being interleaved with Kafka setup.
-- Pitfall-driven: several critical pitfalls (double-booking, non-determinism, saga-as-rollback) are explicitly tied to Week 2/Scheduling in PITFALLS.md's phase mapping, while dual-write and Kafka-ordering pitfalls are tied to Week 3/Events — the phase boundaries mirror the pitfall document's own phase mapping almost exactly, which is a strong signal this is the correct sequencing.
-- Additive-last: Kafka/Celery/observability react to already-correct state; sequencing them last avoids rebuilding event wiring after saga design changes.
-
-### Research Flags
-
-Phases likely needing deeper research during planning:
-- **Phase 2 (Scheduling & Visit Sagas):** Temporal saga/compensation design and exact activity idempotency-key strategy warrant a focused planning-time research pass — STACK.md and ARCHITECTURE.md both flag Temporal SDK↔server version compatibility as an open gap needing re-verification against `docs.temporal.io` at implementation time.
-- **Phase 3 (Event Backbone):** Outbox relay implementation choice (Debezium CDC vs. custom polling publisher) is called out in PITFALLS.md as "worth its own spike" — this is a real architectural tradeoff to document explicitly in the decision dashboard, not a default to assume.
-
-Phases with standard patterns (skip research-phase):
-- **Phase 1 (Foundation):** CRUD/RBAC/entity modeling and Docker Compose wiring are well-documented, low-risk patterns with no open questions in the research.
+### Phase E: Hybrid, observability and docs
+tsvector/GIN with RRF behind a flag and a vector-only vs hybrid comparison; domain metrics; OTel spans with counts and ids only; Grafana dashboard; explain mode; architecture doc section, README, decision record, re-embed runbook.
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | MEDIUM | Verified against live PyPI/DockerHub registry APIs (HIGH-confidence primary sources) for exact versions, but no official-docs MCP/Context7 was available, so integration guidance (async Kafka patterns, Temporal/server SDK versioning) is cross-checked web search, not vendor-authoritative in all cases |
-| Features | MEDIUM | Derived from commercial healthcare-scheduling industry sources (NexHealth, Zocdoc, Phreesia, etc.) plus the project's own PROJECT.md/Requirements docs — solid for table-stakes/anti-feature scoping, softer for the "intelligent overbooking" differentiator's exact uplift numbers |
-| Architecture | MEDIUM | Vendor-authoritative sources (Temporal's own blog/docs, Debezium's own blog, Stripe's idempotency writeup) corroborate community sources; every load-bearing claim (saga mechanics, outbox pattern, idempotency layering, Schema Registry compatibility modes) triangulated across 3+ sources |
-| Pitfalls | MEDIUM-HIGH | Cross-checked across multiple independent sources per topic including Temporal's own "anti-patterns" blog series; no single case study covers this exact 8-technology combination, so composition-level risk (e.g., Temporal+Kafka+Celery interacting) is reasoned from component-level evidence rather than an end-to-end reference implementation |
-
-**Overall confidence:** MEDIUM
+| Stack | HIGH on versions and the pgvector path (verified); MEDIUM on embedding quality | Small relevance sample; research machine is not the target VM |
+| Features | MEDIUM | The PHI legal position is practitioner-based; confirm with a compliance reviewer |
+| Architecture | MEDIUM-HIGH | Integration points read from the repo; sizing MEDIUM/LOW |
+| Pitfalls | MEDIUM-HIGH | pgvector facts verified; torch RAM estimates LOW-MEDIUM |
 
 ### Gaps to Address
-
-- **Temporal SDK ↔ server version lockstep:** No official strict compatibility matrix was found; STACK.md and ARCHITECTURE.md both recommend re-verifying "recent SDK + recent server line" against `docs.temporal.io/develop/python/versioning` before locking a submission version — do this at Phase 2 planning time, not deferred to execution.
-- **Outbox relay mechanism (Debezium CDC vs. polling publisher):** Research presents both as valid for a 3-week timeline but doesn't resolve which is better for this specific grading context; treat as a Phase 3 planning decision to make explicitly and document as a tradeoff in the Architecture & Decision dashboard (mentors are expected to probe this exact question).
-- **Auto-setup vs. production-shaped Temporal deployment:** `temporalio/auto-setup` is fine for local dev per research but is explicitly not production-shaped — decide during Phase 1 whether to invest in the production-shaped `temporalio/server` + schema-setup job given "maintainable production-grade architecture" is a listed evaluation outcome.
-- **Exact notification channel implementation (email/SMS provider):** Treated as an implementation detail across all four docs, not resolved to a specific vendor/stub choice — fine to decide ad hoc during Phase 3 planning.
+- Memory budget for the four new containers (Phase A measurement).
+- Embedding model on the target VM (Phase A benchmark) and embedder topology.
+- Appointment scope (owner decision before Phase D).
+- Filtered HNSW at this corpus size (Phase C); chunk size (Phase C eval).
+- Realistic PDF layouts (Phase B spike); golden-set quality (hand-written in Phase B, not generated by the embedder).
+- PHI legal position (compliance review).
+- Week 5 prompt-injection hygiene: keep doc_id and page provenance and strip hidden text in Week 4.
 
 ## Sources
-
-### Primary (HIGH confidence)
-- pypi.org JSON API (direct query) — exact current versions for all core Python dependencies
-- hub.docker.com v2 API (direct query) — image tags for all Compose services
-- github.com/temporalio/temporal releases API — current Temporal server version
-
-### Secondary (MEDIUM confidence)
-- Temporal official blog/docs (saga pattern, anti-patterns, versioning, side-effects, safe deployments)
-- Debezium official blog (outbox pattern)
-- Stripe official blog (idempotency key design)
-- MongoDB official docs (Motor deprecation timeline)
-- Confluent official blog (dual-write problem, exactly-once semantics, cooperative rebalancing)
-- Industry healthcare-scheduling sources (NexHealth, Zocdoc, Phreesia, PracticeSuite, SimplePractice, Pabau) for feature-landscape scoping
-- Project source docs: PROJECT.md, Smart Health Requirements.md
-
-### Tertiary (LOW confidence)
-- Individual technical blog posts (Medium, dev.to, OneUptime, RisingWave, etc.) cross-referenced 2-3 per claim for Kafka async patterns, Redis locking pitfalls, Celery gotchas, OTel propagation — treated as corroborating detail, not sole basis for any recommendation
+- `.planning/research/STACK.md`, `FEATURES.md`, `ARCHITECTURE.md`, `PITFALLS.md` (this milestone's researchers; each lists its own sources and confidence).
 
 ---
-*Research completed: 2026-09-09*
-*Ready for roadmap: yes*
+*Research completed: 2026-12-06*
+*Ready for roadmap: yes, subject to the owner decisions on appointments and embedder topology and the Phase A measurements.*

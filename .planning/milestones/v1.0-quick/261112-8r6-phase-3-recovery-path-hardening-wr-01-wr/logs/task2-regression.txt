@@ -1,0 +1,86 @@
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+..................sss..s..............s..........s.......ss....s........ [ 43%]
+....s.......s........................................................... [ 57%]
+........................................................................ [ 71%]
+........................................................................ [ 86%]
+.....................................................................    [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.recorder was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.asyncio.client was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._defaults was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.helpers was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.base was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.maint_notifications was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.attributes was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.config was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.providers was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics._internal.aggregation was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.environment_variables was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal.instrument was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/visit/test_downstream.py::test_sweeper_workflow_is_a_no_op_tombstone_that_still_runs
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.contextvars_context was imported after initial workflow load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+490 passed, 11 skipped, 19 warnings in 304.45s (0:05:04)

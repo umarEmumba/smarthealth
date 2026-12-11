@@ -1,0 +1,3 @@
+/Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+  from ._compat import httpx2
+mode=dry-run candidates=0 already_queued=0 written=0 skipped=0 stale_queued=0 restarted=0

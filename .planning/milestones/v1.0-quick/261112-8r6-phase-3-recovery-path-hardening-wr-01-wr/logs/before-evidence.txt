@@ -1,0 +1,10 @@
+== tjo before
+tjo-api Up 43 hours (unhealthy)
+tjo-postgres Up 43 hours (healthy)
+== gateway ps before
+NAME                    IMAGE                 COMMAND                  SERVICE   CREATED       STATUS                 PORTS
+smarthealth-gateway-1   smarthealth-gateway   "sh -c 'export PROME…"   gateway   5 hours ago   Up 5 hours (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+/smarthealth-gateway-1 created=2026-11-11T20:53:35.296183673Z
+== rate limit before
+GATEWAY_RATE_LIMIT_AUTH_PER_MINUTE=20
+GATEWAY_RATE_LIMIT_DEFAULT_PER_MINUTE=300

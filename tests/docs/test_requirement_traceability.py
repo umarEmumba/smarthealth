@@ -115,7 +115,7 @@ def test_every_mapped_test_file_exists_and_defines_tests(requirement: str) -> No
 
 
 def test_requirements_doc_lists_the_same_ids() -> None:
-    text = (REPO_ROOT / ".planning" / "REQUIREMENTS.md").read_text()
+    text = (REPO_ROOT / ".planning" / "milestones" / "v1.0-REQUIREMENTS.md").read_text()
     for requirement in EXPECTED_IDS:
         assert f"**{requirement}**" in text, requirement
 
@@ -253,7 +253,7 @@ def test_every_phase3_mapped_test_file_exists_and_defines_tests(requirement: str
 
 def test_phase3_requirements_exist_in_requirements_doc_and_are_not_edited_here() -> None:
     """Reads REQUIREMENTS.md only; ticking a requirement is the verifier's and the user's job."""
-    text = (REPO_ROOT / ".planning" / "REQUIREMENTS.md").read_text()
+    text = (REPO_ROOT / ".planning" / "milestones" / "v1.0-REQUIREMENTS.md").read_text()
     for requirement in EXPECTED_PHASE3_IDS:
         assert f"**{requirement}**" in text, requirement
 

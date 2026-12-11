@@ -26,6 +26,10 @@ closed are retired: their idle pooled connections are closed and the entry is
 dropped. An entry whose loop is still running is never touched from another
 loop (its connections are in use there).
 
+Bound statement parameters are hidden (`hide_parameters=True`): SQLAlchemy's
+`[parameters: ...]` block in an error message (patient name, date of birth, phone,
+address, e-mail) can then never reach logs or trace exception events (CR-02).
+
 No declarative `Base` lives here: each service declares its own so Alembic
 autogenerate never sees another service's tables (RESEARCH Pitfall 2).
 """
@@ -111,6 +115,7 @@ def _entry_for(database_url: str) -> _Entry:
         engine = create_async_engine(
             database_url,
             pool_pre_ping=True,
+            hide_parameters=True,
             pool_size=shared_settings.db_pool_size,
             max_overflow=shared_settings.db_max_overflow,
         )

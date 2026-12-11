@@ -1,5 +1,18 @@
 # SmartHealth — Intelligent Healthcare Operations Platform (Part A)
 
+## Current Milestone: v2.0 Part B GenAI Layer
+
+**Goal:** Searchable healthcare embeddings and a working semantic retrieval pipeline over SmartHealth's operational data and clinic documents (Week 4: Data Preparation + Retrieval). Week 5 (patient AI assistant, streaming, AI monitoring) follows in a later pass.
+
+**Target features:**
+- PDF parsing of synthetic clinic documents (service catalogue, policies, provider bios, FAQs)
+- Chunking of operational data (clinics, providers, availability, appointments) and documents
+- Embedding generation with a local open model
+- Vector storage and search in pgvector (Postgres)
+- Semantic retrieval pipeline with a way to check relevance
+
+**Decisions made at milestone start (2026-12-06):** local open embedding model (no data leaves the machine), pgvector in the existing Postgres, synthetic PDFs so the demo is repeatable and contains no real PHI.
+
 ## What This Is
 
 SmartHealth is MediNova's foundational healthcare-operations backend — a production-grade, distributed platform for patient/provider management, appointment scheduling, visit workflows, billing pre-checks, notifications, and operational analytics. This milestone builds **Part A (the core platform)**: scalable, consistent, reliable backend services for hospitals, clinics, diagnostic centers, and telemedicine providers. It is delivered as a mentor-reviewed engineering assignment, so **defensible architecture reasoning is a graded deliverable alongside working code**.
@@ -12,24 +25,23 @@ Booking, updating, and completing an appointment must be **reliable and consiste
 
 ### Validated
 
-(None yet — ship to validate)
+- ✓ Patient, provider, clinic and department management with RBAC and audit trail, behind a gateway, one database per service — v1.0
+- ✓ Temporal-orchestrated booking, cancel, reschedule, visit and waitlist workflows with database-enforced conflict prevention, idempotency and reconcilers — v1.0
+- ✓ Kafka + Schema Registry event backbone via transactional outbox (Debezium), Celery + RabbitMQ background work, event-derived analytics — v1.0
+- ✓ Observability: Prometheus, Grafana, Jaeger/OpenTelemetry, structured logs — v1.0
+- ✓ Architecture & Decision dashboard (self-contained HTML) — v1.0
+- ✓ NFR-07 correctness under contention (200 requests, one winner) — v1.0
 
 ### Active
 
-- [ ] Patient, provider, and staff management with role-based access (patient, provider, front-desk, admin) and audit trail
-- [ ] Department & clinic management
-- [ ] Reliable appointment scheduling orchestrated with Temporal (validate → reserve slot → prevent conflicts → schedule notifications → billing pre-check → confirm)
-- [ ] Cancel / reschedule with slot release, waitlist movement, and billing/refund updates
-- [ ] Visit & service lifecycle (check-in → in-progress → complete) with idempotent retries and duplicate prevention
-- [ ] Event-driven backbone (Kafka + Schema Registry) for booking/cancellation/reschedule/visit/analytics events
-- [ ] Background processing via Celery workers + RabbitMQ (notifications, reminders, follow-ups)
-- [ ] Operational analytics (total patients, appointments over time, completed visits, cancellation rate, average wait time)
-- [ ] Observability: Prometheus + Grafana, Jaeger tracing, OpenTelemetry; logging + dashboards for all critical flows
-- [ ] Architecture & Decision dashboard (self-contained HTML) — living record of the architecture diagram and the reasoning behind each technology/design choice, used during mentor evaluations
+- [ ] Meet or honestly re-justify NFR-01..NFR-05 (isolate the booking-path/saga bottleneck; Phase 3.1, carried forward from v1.0)
+- [ ] Measure NFR-06 availability drills and the NFR-08 RTO
+- [ ] Close the open v1.0 review findings (Phase 3.2, carried forward): WR-01, WR-04, WR-06, WR-08 residual, WR-09, WR-10, WR-11, CR-02 residual, pool bounds
+- [ ] Part B (GenAI layer): data preparation and retrieval first (Week 4), then assistant and streaming (Week 5)
 
 ### Out of Scope
 
-- **Part B — GenAI layer** (data parsing/ingestion, embeddings + vector search, RAG retrieval, patient AI assistant with streaming, AI evals) — deferred to the next milestone; Part A must be solid first.
+- **Part B Week 5 (AI assistant, streaming responses, AI monitoring)** — follows the Week 4 ingestion and retrieval pass; not in this milestone scope yet.
 - **Production PHI/HIPAA hardening beyond assignment scope** — this is a learning build; security fundamentals (AuthN/AuthZ, audit trail) are in scope, full compliance certification is not.
 - **Real payment-processor integration** — billing pre-check and status workflows are modeled; live payment gateways are out of scope for Part A.
 
@@ -82,6 +94,13 @@ Booking, updating, and completing an appointment must be **reliable and consiste
 | Visit sweeper retired (Phase 3, D-03) | `visit.completed` is committed with the transition and is the only downstream trigger; the Schedule is deleted and the workflow stays as a no-op tombstone so recorded histories replay. Proven by kill-between-commit-and-publish tests. The hold reaper, pending-booking starter and both reconcilers stay: events do not subsume them | Implemented (Phase 3) |
 | Analytics start at cutover and wait definition (Phase 3, D-13, D-10) | Events exist only for new activity, so the five metrics count from go-live with no history backfill (a rebuild replays everything still retained, including throw-away test events). Average wait is check-in to visit start, not appointment start minus check-in (zero or negative for an on-time arrival) | Implemented (Phase 3) |
 | NFR measurement after Phase 3 (D-04) | Only the k6 `smoke` profile ran during Phase 3 (three runs, every threshold passed, accept latency crept up); `sustained`, `burst` and `contention` were deferred by the user until after Phase 3, so NFR-01..08 stay unmeasured targets | — Pending (measurement after Phase 3) |
+| Postgres image for pgvector (Phase 4, D-03) | Only the `postgres` service moved to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume (same major and Debian base, so no collation or libc change), after a full logical backup of every database plus a cold volume tarball outside the repository (`/Users/emumba/smarthealth-backups/20261207T174015Z`, see 04-02-SUMMARY) and a before/after data-intact diff. `knowledge_db` and `CREATE EXTENSION vector` are created at bootstrap as the superuser. Rollback is two-step: previous tag then dump restore. Costly to reverse | Implemented (Phase 4) |
+| Embedder model: all-MiniLM-L6-v2 (Phase 4, D-07 as amended by owner decision 3, 2026-12-07) | Measured on this machine at the container's limits (768m, 2 CPUs, `--network none`, three runs, medians, 04-EMBEDDER-BENCH.json): bge-small 14.80 chunks/s (misses the 15 threshold by 1.3 percent), p95 12.49 ms, peak RSS 298.6 MiB; MiniLM 25.54 chunks/s, p95 3.78 ms, peak RSS 346.5 MiB, passes every threshold and hit@1 18 vs 17. Owner accepted the computed outcome (switch-minilm). Cost: 256-token window, so Phase 5 caps chunks near 200 tokens. Reversible until Phase 5 stores vectors (both are 384-dim); revert by removing the four build args on the embedder service | Phase 4 (measured) |
+| Embedder topology: separate container (Phase 4, D-08 as amended by owner decision 3) | Decided before the embedder was deployed from the pre-embedder projection (idle 58.2 percent, projected 72.9 percent, at or under the 83 percent band) and confirmed by the owner at 04-09 (04-TOPOLOGY.json). Realized after deployment: 61.16 percent of the 8,217,665,536-byte VM with 30 containers idle (11.74 points under the projection; informational, not re-decided). The in-process fallback (04-10) was not built; no D-13 deviation arises, the embedder has its own Prometheus job | Phase 4 (measured) |
+| Catalog export contract (Phase 4, owner decision 2) | Organization and Provider expose internal routes `/internal/catalog/...` that only the knowledge service token may call, as keyset pages `{items, next_after}` over existing columns only, with `is_active` kept, `description` and `type` omitted, inactive rows included; the gateway does not route them (404). Knowledge reads catalog data through these routes only and has no client for the Patient service (enforced by a test). Cost: knowledge is eventually consistent with the catalog until the next export walk | Implemented (Phase 4) |
+| Wrong-audience service token stays 401 (Phase 4, owner decision 1, amends D-16) | The shared internal guard in `libs/auth/internal.py` is unchanged: a token minted for another audience is rejected as an invalid token (401), not 403. 403 remains for any other service and for any user token on a knowledge-only route. Avoids changing a guard every service shares | Implemented (Phase 4) |
+| Knowledge connection pools (Phase 4) | Knowledge uses pool 3 + 2 overflow per worker (two gunicorn workers), mem_limit 384m with idle use 204.8 MiB (53 percent). The Compose worst-case connection budget is 251 of 297 Postgres connections (derived by `test_compose_connection_budget`; the embedder holds no database, so the separate-container topology needs no more) | Implemented (Phase 4) |
+| Regression gate for Phase 4 (owner decision 4, KNW-05) | Not "the whole suite passes" but "no new failure in either section (non-e2e, e2e) against the 04-TEST-BASELINE failure list", compared by test id with `scripts/compare_test_outcomes.py`; the baseline already carries pre-existing failures. Measured at the close of Phase 4 with every Phase 4 container running (embedder on MiniLM): non-e2e 16 listed baseline failures, 15 failed now; e2e 58 listed baseline failures and errors, 54 now (34 failed, 20 errors); `compare_test_outcomes.py` reports no new failures in either section (04-TEST-FINAL.txt). Any new id is re-run twice before it may be called a flake | Phase 4 (measured) |
 
 ## Evolution
 
@@ -100,5 +119,9 @@ This document evolves at phase transitions and milestone boundaries.
 3. Audit Out of Scope — reasons still valid (esp. Part B promotion)?
 4. Update Context with current state
 
+## Current State
+
+v1.0 (Part A core platform) shipped 2026-12-06 as an override closeout: all functional requirements are satisfied, NFR-07 is met, NFR-01..05 were measured and not met on the local stack, NFR-06 and the NFR-08 RTO are unmeasured. See `.planning/MILESTONES.md` (Known Gaps) and `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
+
 ---
-*Last updated: 2026-09-09 after initialization*
+*Last updated: 2026-12-06 after starting milestone v2.0*

@@ -1,0 +1,161 @@
+{
+  "captured_at": "2026-12-08T06:48:18+00:00",
+  "container_count": 30,
+  "containers": {
+    "smarthealth-analytics-1": {
+      "cpu_percent": 0.28,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 67937239
+    },
+    "smarthealth-analytics-consumer-1": {
+      "cpu_percent": 0.21,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 46357545
+    },
+    "smarthealth-billing-1": {
+      "cpu_percent": 0.41,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 197342003
+    },
+    "smarthealth-connect-1": {
+      "cpu_percent": 0.41,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 619603558
+    },
+    "smarthealth-embedder-1": {
+      "cpu_percent": 5.92,
+      "mem_limit_bytes": 805306368,
+      "mem_usage_bytes": 217474662
+    },
+    "smarthealth-gateway-1": {
+      "cpu_percent": 0.32,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 175426765
+    },
+    "smarthealth-grafana-1": {
+      "cpu_percent": 0.56,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 169449882
+    },
+    "smarthealth-identity-1": {
+      "cpu_percent": 0.44,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 217160090
+    },
+    "smarthealth-jaeger-1": {
+      "cpu_percent": 0.23,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 218523238
+    },
+    "smarthealth-kafka-1": {
+      "cpu_percent": 1.9,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 561197875
+    },
+    "smarthealth-knowledge-1": {
+      "cpu_percent": 5.7,
+      "mem_limit_bytes": 402653184,
+      "mem_usage_bytes": 197027430
+    },
+    "smarthealth-mongo-1": {
+      "cpu_percent": 0.48,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 173329613
+    },
+    "smarthealth-notification-celery-1": {
+      "cpu_percent": 0.11,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 40443576
+    },
+    "smarthealth-notification-consumer-1": {
+      "cpu_percent": 0.26,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 25994199
+    },
+    "smarthealth-notification-temporal-worker-1": {
+      "cpu_percent": 0.05,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 28594668
+    },
+    "smarthealth-organization-1": {
+      "cpu_percent": 0.45,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 227540992
+    },
+    "smarthealth-patient-1": {
+      "cpu_percent": 0.73,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 180355072
+    },
+    "smarthealth-postgres-1": {
+      "cpu_percent": 0.15,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 279864934
+    },
+    "smarthealth-prometheus-1": {
+      "cpu_percent": 0.29,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 50719621
+    },
+    "smarthealth-provider-1": {
+      "cpu_percent": 4.38,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 236453888
+    },
+    "smarthealth-rabbitmq-1": {
+      "cpu_percent": 0.29,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 97559511
+    },
+    "smarthealth-redis-1": {
+      "cpu_percent": 0.23,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 10120856
+    },
+    "smarthealth-scheduling-1": {
+      "cpu_percent": 0.44,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 156342682
+    },
+    "smarthealth-scheduling-worker-1": {
+      "cpu_percent": 1.81,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 113665638
+    },
+    "smarthealth-schema-registry-1": {
+      "cpu_percent": 0.4,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 225758413
+    },
+    "smarthealth-temporal-1": {
+      "cpu_percent": 0.77,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 189582541
+    },
+    "smarthealth-temporal-ui-1": {
+      "cpu_percent": 0.0,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 14889779
+    },
+    "smarthealth-visit-1": {
+      "cpu_percent": 0.35,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 141138330
+    },
+    "smarthealth-visit-consumer-1": {
+      "cpu_percent": 0.08,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 39573258
+    },
+    "smarthealth-visit-worker-1": {
+      "cpu_percent": 1.73,
+      "mem_limit_bytes": 8217346179,
+      "mem_usage_bytes": 106325606
+    }
+  },
+  "label": "after-new-containers",
+  "percent_of_vm": 61.16,
+  "total_cpu_percent": 29.38,
+  "total_mem_usage_bytes": 5025753464,
+  "vm_mem_total_bytes": 8217665536
+}

@@ -32,12 +32,13 @@ x-app-env: &app-env
   # Worst case against the dev Postgres, every term derived by
   # tests/libs/test_postgres_registry.py::test_compose_connection_budget:
   #   8 DB-using APIs x 2 gunicorn workers x (5 + 5)               = 160
+  #   knowledge API, 2 gunicorn workers x (3 + 2)                  =  10
   #   scheduling-worker + visit-worker, 1 process x (5 + 5) each   =  20
   #   visit-consumer + analytics-consumer, 1 process x (2 + 2) each =   8
   #   Temporal (default + visibility stores, observed)             =  40
   #   Debezium, 4 connectors x 2 connections (assumed)             =   8
   #   Grafana, one datasource, maxOpenConns 5                      =   5
-  # Worst-case connection total: 241 of 297 (max_connections 300 minus 3 reserved)
+  # Worst-case connection total: 251 of 297 (max_connections 300 minus 3 reserved)
   # Change a pool value or add a DB-using service and the test fails until this
   # comment states the new total.
   DB_POOL_SIZE: "5"
@@ -70,7 +71,14 @@ x-app-depends-on: &app-depends-on
 
 services:
   postgres:
-    image: postgres:15-trixie
+    # Phase 4 (plan 04-02, KNW-01): the pgvector image adds the `vector` extension
+    # that knowledge_db needs. It is the stock Postgres 15 server plus the extension
+    # files, so the existing smarthealth_postgres_data volume is reused as is. The
+    # trixie variant is required: the volume was initialised on Debian trixie and its
+    # glibc collation version must not change (the bookworm variant and floating tags
+    # are never used). The swap keeps the volume; see 04-02-PLAN.md for the procedure
+    # and rollback. db-init below stays on postgres:15-trixie because it only runs psql.
+    image: pgvector/pgvector:0.8.7-pg15-trixie
     # One server hosts the five service databases AND Temporal's two. Temporal
     # alone holds ~40 connections at idle and each application worker keeps its
     # own SQLAlchemy pool (default 5 + 10 overflow), so the stock limit of 100 is
@@ -94,8 +102,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-smarthealth}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme-local-dev-only}
       POSTGRES_DB: ${POSTGRES_DB:-smarthealth}
+    # Infrastructure ports are loopback-only (WR-08): the stores have no auth or only
+    # default credentials. Exposing one on the LAN is a deliberate edit of that
+    # entry's bind address. The gateway is the one port left on all interfaces.
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -128,6 +139,8 @@ services:
       VISIT_DB_PASSWORD: ${VISIT_DB_PASSWORD:-changeme-visit-local-dev-only}
       BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:-changeme-billing-local-dev-only}
       ANALYTICS_DB_PASSWORD: ${ANALYTICS_DB_PASSWORD:-changeme-analytics-local-dev-only}
+      # Phase 4 (plan 04-02): the SERVICES loop exits 1 without this variable.
+      KNOWLEDGE_DB_PASSWORD: ${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}
     volumes:
       - ./postgres-init:/postgres-init:ro
     # The Debezium and Grafana read-only role passwords arrive as Compose
@@ -145,7 +158,7 @@ services:
     environment:
       MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-smarthealth}
     ports:
-      - "${MONGO_HOST_PORT:-27017}:27017"
+      - "127.0.0.1:${MONGO_HOST_PORT:-27017}:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -162,7 +175,7 @@ services:
     # correct Debian codename tag Redis actually publishes.
     image: redis:8.2-bookworm
     ports:
-      - "${REDIS_HOST_PORT:-6379}:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -178,8 +191,8 @@ services:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-smarthealth}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-changeme-local-dev-only}
     ports:
-      - "${RABBITMQ_HOST_PORT:-5672}:5672"
-      - "${RABBITMQ_UI_HOST_PORT:-15672}:15672"
+      - "127.0.0.1:${RABBITMQ_HOST_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_HOST_PORT:-15672}:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -210,7 +223,7 @@ services:
       # Fixed base64 UUID (24 chars) — required for KRaft single-node bootstrap.
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
     ports:
-      - "${KAFKA_HOST_PORT:-9092}:9092"
+      - "127.0.0.1:${KAFKA_HOST_PORT:-9092}:9092"
     volumes:
       - kafka_data:/var/lib/kafka/data
     healthcheck:
@@ -234,7 +247,7 @@ services:
       SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka:29092
       SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
     ports:
-      - "${SCHEMA_REGISTRY_HOST_PORT:-8081}:8081"
+      - "127.0.0.1:${SCHEMA_REGISTRY_HOST_PORT:-8081}:8081"
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8081/subjects || exit 1"]
       interval: 10s
@@ -359,7 +372,7 @@ services:
       POSTGRES_PWD: ${POSTGRES_PASSWORD:-changeme-local-dev-only}
       POSTGRES_SEEDS: postgres
     ports:
-      - "${TEMPORAL_HOST_PORT:-7233}:7233"
+      - "127.0.0.1:${TEMPORAL_HOST_PORT:-7233}:7233"
     healthcheck:
       test: ["CMD-SHELL", "tctl --address temporal:7233 cluster health || exit 1"]
       interval: 10s
@@ -376,14 +389,14 @@ services:
       TEMPORAL_ADDRESS: temporal:7233
       TEMPORAL_CORS_ORIGINS: http://localhost:3000
     ports:
-      - "${TEMPORAL_UI_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${TEMPORAL_UI_HOST_PORT:-8080}:8080"
 
   jaeger:
     image: jaegertracing/all-in-one:1.76.0
     ports:
-      - "${JAEGER_UI_HOST_PORT:-16686}:16686" # Jaeger query UI
-      - "${JAEGER_OTLP_GRPC_HOST_PORT:-4317}:4317" # OTLP gRPC
-      - "${JAEGER_OTLP_HTTP_HOST_PORT:-4318}:4318" # OTLP HTTP
+      - "127.0.0.1:${JAEGER_UI_HOST_PORT:-16686}:16686" # Jaeger query UI
+      - "127.0.0.1:${JAEGER_OTLP_GRPC_HOST_PORT:-4317}:4317" # OTLP gRPC
+      - "127.0.0.1:${JAEGER_OTLP_HTTP_HOST_PORT:-4318}:4318" # OTLP HTTP
 
   prometheus:
     image: prom/prometheus:v3.13.3
@@ -391,7 +404,7 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - "${PROMETHEUS_HOST_PORT:-9090}:9090"
+      - "127.0.0.1:${PROMETHEUS_HOST_PORT:-9090}:9090"
 
   grafana:
     image: grafana/grafana:13.0.8
@@ -409,7 +422,7 @@ services:
       - source: grafana_ro_password
         target: grafana_ro.secret
     ports:
-      - "${GRAFANA_HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3000}:3000"
     depends_on:
       prometheus:
         condition: service_started
@@ -438,7 +451,9 @@ services:
       # Service-token mint (plan 02-01, D-06): Identity reads `<client>.secret`
       # from this directory for every client named in SERVICE_TOKEN_AUDIENCES.
       # The files arrive as Compose secrets, never as env values or image content.
-      # Billing calls no other service, so it has no secret here.
+      # Billing calls no other service, so it has no secret here. Phase 4 (plan 04-08):
+      # the knowledge client (audiences organization and provider) is mounted too; it
+      # takes effect when this container is recreated.
       SERVICE_CLIENT_SECRETS_DIR: /run/secrets
     depends_on: *app-depends-on
     healthcheck: *app-healthcheck
@@ -449,6 +464,8 @@ services:
         target: scheduling.secret
       - source: visit_client_secret
         target: visit.secret
+      - source: knowledge_client_secret
+        target: knowledge.secret
 
   # Organization: clinics and departments. No host port; reached via the gateway.
   organization:
@@ -525,6 +542,9 @@ services:
       billing:
         condition: service_healthy
       analytics:
+        condition: service_healthy
+      # Phase 4 (plan 04-08, D-13): routed like every other service (/api/knowledge).
+      knowledge:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -758,6 +778,82 @@ services:
       retries: 6
       start_period: 40s
 
+  # Knowledge (Phase 4, plan 04-08, KNW-02, D-10): the API role only, reached through the
+  # gateway at /api/knowledge, with no host port. It owns knowledge_db (its own role,
+  # knowledge_svc, and Alembic baseline) and never talks to the Patient service (D-16):
+  # the catalog is read only through Organization's and Provider's /internal/catalog
+  # export routes with a token minted from its own client secret (Compose secret, mode
+  # 0600 on the host, mounted only here and in identity). depends_on is explicit and
+  # deliberately NOT the app-depends-on anchor, which chains to schema-init and Kafka
+  # this service does not use; it never waits for the embedder (research Pitfall 12:
+  # the status route reports the embedder, a slow embedder must not block this API).
+  # mem_limit/memswap_limit are a starting value from the D-08 projection, tuned from
+  # the measured idle use (04-08 summary). Pools: 2 workers x (3 + 2) = 10 connections.
+  knowledge:
+    build:
+      context: ..
+      dockerfile: services/knowledge/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      DB_POOL_SIZE: "3"
+      DB_MAX_OVERFLOW: "2"
+      KNOWLEDGE_DATABASE_URL: postgresql+asyncpg://knowledge_svc:${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}@postgres:5432/knowledge_db
+      KNOWLEDGE_EMBEDDER_URL: http://embedder:8000
+      KNOWLEDGE_CLIENT_SECRET_PATH: /run/secrets/knowledge.secret
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck: *app-healthcheck
+    mem_limit: 384m
+    memswap_limit: 384m
+    secrets:
+      - source: knowledge_client_secret
+        target: knowledge.secret
+
+  # Embedder (Phase 4, plan 04-09, KNW-03, D-06): turns text into vectors for knowledge.
+  # The model is baked into the image at a pinned revision, so no network is needed at
+  # runtime (HF_HUB_OFFLINE=1; the build's selfcheck proves the offline load, and the
+  # image serves under --network none). It sits on the Compose network only to serve
+  # knowledge and Prometheus: no host port. One uvicorn process, set in the Dockerfile;
+  # no worker-count or multiprocess-metrics variable here (one copy of the model in one
+  # memory-capped process). Thread caps are explicit because nproc reports every VM core
+  # inside a cpus-limited container. /health is 503 until the model is warm. The memory
+  # cap is 768 MiB with swap equal to it. Topology (separate container) confirmed by the
+  # owner at 04-09 from the D-08 projection (04-TOPOLOGY.json).
+  embedder:
+    build:
+      context: ..
+      dockerfile: services/embedder/Dockerfile
+      # Model switched to all-MiniLM-L6-v2 at 04-11 (D-07 as amended by owner decision 3,
+      # 2026-12-07; owner answer "accept", 2026-12-08). Measured in 04-EMBEDDER-BENCH.json:
+      # bge-small missed 15 chunks/s (median 14.80) while MiniLM passed every threshold
+      # (25.54 chunks/s, p95 3.78 ms, peak RSS 346 MiB). 256-token window: Phase 5 caps
+      # chunks near 200 tokens. Pinned revision; reverting = delete these four args.
+      args:
+        MODEL_NAME: sentence-transformers/all-MiniLM-L6-v2
+        MODEL_REPO: Qdrant/all-MiniLM-L6-v2-onnx
+        MODEL_REVISION: d13954661f83248295ba75c1ed411eef3b7b936e
+        MODEL_FILES: config.json,model.onnx,special_tokens_map.json,tokenizer.json,tokenizer_config.json
+    environment:
+      OTLP_ENDPOINT: http://jaeger:4317
+      HF_HUB_OFFLINE: "1"
+      EMBEDDER_THREADS: "2"
+      OMP_NUM_THREADS: "2"
+      TOKENIZERS_PARALLELISM: "false"
+      EMBEDDER_BATCH_SIZE: "8"
+    healthcheck: *app-healthcheck
+    mem_limit: 768m
+    memswap_limit: 768m
+    cpus: 2
+    restart: unless-stopped
+
   # --- Notification (plan 03-14): delivery, event triggers, reminders -------------------
   # One image (services/notification/Dockerfile), four roles. None publishes a host port:
   # the Celery worker and the consumer serve Prometheus /metrics on 9100 inside the
@@ -905,11 +1001,16 @@ secrets:
     file: ./secrets/jwt_private.pem
   # Per-service client secrets for the service-token mint (plan 02-01, D-06),
   # written by scripts/generate_service_secrets.py into the gitignored
-  # infra/secrets/service-clients/. Identity gets both; each caller only its own.
+  # infra/secrets/service-clients/. Identity gets every client secret; each caller only its own.
   scheduling_client_secret:
     file: ./secrets/service-clients/scheduling.secret
   visit_client_secret:
     file: ./secrets/service-clients/visit.secret
+  # Phase 4 (plan 04-08, KNW-04, D-16): the knowledge service's client secret, created by
+  # `scripts/generate_service_secrets.py --only-missing` (never rotates the others).
+  # Mounted only in identity (to verify the mint) and knowledge (to ask for a token).
+  knowledge_client_secret:
+    file: ./secrets/service-clients/knowledge.secret
   # Phase 3 infrastructure secrets (plan 03-03 generates them under the
   # gitignored infra/secrets/infra/). debezium.properties holds `password=<value>`
   # (read by db-init and, via FileConfigProvider, by Connect); grafana_ro.secret

@@ -69,9 +69,15 @@ async def get_or_create_specialty(db: AsyncSession, name: str) -> Specialty:
 
 
 async def _specialties_for(db: AsyncSession, names: list[str]) -> list[Specialty]:
-    """Specialties for `names` (get-or-create), de-duplicated in order so a
-    repeated name cannot attach the same specialty to one provider twice."""
-    return [await get_or_create_specialty(db, name) for name in dict.fromkeys(names)]
+    """Specialties for `names` (get-or-create), de-duplicated and then inserted in
+    sorted order so a repeated name cannot attach the same specialty to one provider
+    twice and concurrent creations lock the unique index in one global order (WR-05)."""
+    # The insert is `ON CONFLICT DO NOTHING`, which waits on another transaction's
+    # uncommitted row for the same name. Two transactions introducing the same new
+    # names in opposite orders would each hold one and wait for the other; one global
+    # order (plain code-point order, identical in every process and independent of the
+    # database collation) removes the cycle.
+    return [await get_or_create_specialty(db, name) for name in sorted(dict.fromkeys(names))]
 
 
 async def create_provider(
@@ -108,10 +114,16 @@ async def create_provider(
 
 
 async def get_provider(db: AsyncSession, provider_id: uuid.UUID) -> Provider | None:
+    # `populate_existing`: sessions use `expire_on_commit=False`, so after
+    # create/update/deactivate commit, this re-select hits the identity map and would
+    # keep the old in-memory specialty list in request order. With it the collection is
+    # reloaded from the database in the relationship's name order, so POST, PATCH and
+    # GET agree.
     result = await db.execute(
         select(Provider)
         .where(Provider.id == provider_id)
         .options(selectinload(Provider.specialties))
+        .execution_options(populate_existing=True)
     )
     return result.scalar_one_or_none()
 
@@ -158,6 +170,32 @@ async def list_providers(
     stmt = stmt.order_by(Provider.created_at, Provider.id).limit(limit).offset(offset)
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def page_providers(
+    db: AsyncSession,
+    *,
+    after: uuid.UUID | None,
+    limit: int,
+    include_inactive: bool,
+) -> tuple[list[Provider], uuid.UUID | None]:
+    """One keyset page of providers ordered by primary key, for the knowledge export (D-15).
+
+    Fetches `limit + 1` rows so "is there a next page" costs no second query. The
+    cursor is the id of the last returned row, and only when a further row exists.
+    Specialties are eager-loaded with `selectinload` (one extra `IN` query per page,
+    in name order) so building the export never lazy-loads.
+    """
+    stmt = _provider_filter(
+        select(Provider).options(selectinload(Provider.specialties)), None, include_inactive
+    )
+    if after is not None:
+        stmt = stmt.where(Provider.id > after)
+    result = await db.execute(stmt.order_by(Provider.id).limit(limit + 1))
+    rows = list(result.scalars().all())
+    page = rows[:limit]
+    next_after = page[-1].id if len(rows) > limit else None
+    return page, next_after
 
 
 async def count_providers(

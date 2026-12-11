@@ -1,221 +1,124 @@
-# Requirements: SmartHealth (Part A)
+# Requirements: SmartHealth — v2.0 Part B GenAI Layer (Week 4: Data Preparation + Retrieval)
 
-**Defined:** 2026-09-09
-**Core Value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable.
+**Defined:** 2026-12-06
+**Core Value:** Booking, updating, and completing an appointment must be reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. (For this milestone: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.)
 
-## v1 Requirements
+**Sources checked:** `docs/smarthealth_part_b.md` (Part B problem statement: Content / Data Preparation Workflow, observability, expected outcomes, tech stack), `docs/smarthealth_execution_guidelines.md` (Week 4 scope and deliverables, submission and evaluation criteria). Research: `.planning/research/SUMMARY.md`.
 
-Requirements for the Part A milestone (core operational platform). Each maps to a roadmap phase.
+Decisions made at milestone start: local open embedding model (`BAAI/bge-small-en-v1.5`, provisional until benchmarked on the target stack), pgvector in the existing Postgres in its own database as the Vector DB, synthetic clinic PDFs, a separate memory-capped embedder container, appointments treated as policy and vocabulary only, a thin `langchain-core` retriever adapter with retrieval itself on our own SQL/pgvector code.
 
-### Identity & Access (IAM)
+## v2.0 Requirements
 
-- [x] **IAM-01**: User can register and authenticate with a role of patient, provider, front-desk staff, or admin
-- [x] **IAM-02**: System enforces role-based access control so each role can only perform its permitted actions (e.g., front-desk manages appointments but cannot access admin-only operations)
-- [x] **IAM-03**: User sessions/tokens are issued on login and validated on every protected request
-- [x] **IAM-04**: Every mutating profile and operational action is recorded in an audit trail (who, what, when) with no PHI in logs
+### Foundation
 
-### Patient & Provider Management (PPL)
+- [x] **KNW-01**: The shared Postgres runs the pgvector-enabled image pinned to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume with every existing database intact, and a `knowledge_db` exists with the `vector` extension created at bootstrap (superuser, not in a service migration).
+- [x] **KNW-02**: A `knowledge` service with its own database role and Alembic migrations runs behind the gateway, verifies JWTs from the JWKS like every other service, reports health, and no other service can connect to `knowledge_db`.
+- [x] **KNW-03**: A separate `embedder` container serves embeddings from a locally baked model with no network access at runtime, under a memory limit and thread caps; peak memory, throughput and query latency are measured on the real stack and recorded, with a documented fallback if the budget does not fit.
+- [x] **KNW-04**: The knowledge service reads clinic, department and provider data only through new internal catalog export routes on Organization and Provider guarded by service-token audience and allowed-caller checks (401 without a token, 403 for other callers), and it has no client for the Patient service (enforced by a test).
+- [x] **KNW-05**: The existing test suite stays green after the image swap and the new containers, including the Compose connection-budget test (updated together with its comment) and the Prometheus configuration test. *(Accepted 2026-12-08 as "no worse than baseline": no test fails that did not already fail at the start of Phase 4. The v1.0 e2e suite is still red at 54 ids because the Phase 3 Debezium slots are lost; tracked as a Phase 3 carry-over, owner decision "accept-baseline".)*
 
-- [x] **PPL-01**: Front-desk/admin can register a patient and manage their profile
-- [x] **PPL-02**: Admin can register a provider with one or more specialties
-- [x] **PPL-03**: Provider (or admin) can configure provider availability windows and working hours
-- [x] **PPL-04**: Users can retrieve patient and provider records with consistent, up-to-date state
+### Ingestion
 
-### Clinic & Department Management (ORG)
+- [ ] **ING-01**: A deterministic, seeded generator produces synthetic clinic PDFs (service catalogue, clinic policies, provider bios, FAQs, appointment and billing/cancellation policy), including hard cases: a two-column page, a table spanning pages with a repeated header, a running header and footer, and an image-only page.
+- [ ] **ING-02**: PDFs are parsed with heading structure and tables preserved and page furniture stripped; a page that would need OCR fails the run loudly instead of ingesting empty text.
+- [ ] **ING-03**: Documents are chunked by type (a table row rewritten as a self-contained sentence, a whole policy clause, one FAQ question-and-answer pair) within a token budget with zero truncated chunks, and every chunk carries provenance (document id, page, section, clinic scope, audience, model, dimension, chunker version, content hash).
+- [ ] **ING-04**: Operational data (clinics, departments, providers with specialties, availability templates) is rendered into one self-contained text record per entity from the export routes; no appointment records, slot rows or patient-linked fields are embedded.
+- [ ] **ING-05**: Ingestion is idempotent and recoverable: re-running unchanged input writes nothing, changed input replaces only the changed chunks, and a failed or killed run leaves the previous generation fully visible (generation swap in one transaction); runs are Temporal workflows with per-document status.
+- [ ] **ING-06**: A PHI canary test proves no patient identifier can reach the vector store or the logs, and ingestion logs carry ids, hashes and counts only.
 
-- [x] **ORG-01**: Admin can create and manage clinics
-- [x] **ORG-02**: Admin can create and manage departments within a clinic
-- [x] **ORG-03**: Providers and their schedulable slots are scoped to a clinic/department
+### Freshness (Part B: "when operational data is updated, it should be chunked, embedded and become searchable")
 
-### Appointment Scheduling (SCHED)
+- [ ] **FRESH-01**: A scheduled catalog sync re-renders clinic, department and provider records, compares content hashes, re-embeds only what changed, and removes or hides entities that were deactivated.
+- [ ] **FRESH-02**: A `knowledge-consumer` handles `provider.schedule_changed` events idempotently (processed-event claim in the same transaction, dead-letter topic for poison messages), so a change to an availability template reaches the search index within a documented delay without one embed call per event.
 
-- [x] **SCHED-01**: Patient/front-desk can book an appointment against an available provider slot
-- [ ] **SCHED-02**: Booking runs as a durable Temporal workflow (validate eligibility → reserve slot → prevent conflicts → schedule notifications → billing pre-check → confirm); appointment is marked confirmed only after successful processing
-- [ ] **SCHED-03**: Concurrent booking attempts for the same slot cannot double-book (enforced at the data layer, not only in application code)
-- [ ] **SCHED-04**: Booking is idempotent — a retried/duplicate booking request does not create a second appointment
-- [x] **SCHED-05**: Patient/front-desk can reschedule an appointment, releasing the old slot and reserving the new one atomically
-- [ ] **SCHED-06**: Patient/front-desk can cancel an appointment, which releases the slot and triggers billing/refund updates
-- [ ] **SCHED-07**: On a freed slot, the waitlist advances and matches the next appropriate patient
-- [ ] **SCHED-08**: A partial failure mid-booking leaves no corrupted state (compensation/rollback of forward steps)
+### Retrieval
 
-### Visit & Service Lifecycle (VISIT)
+- [ ] **RET-01**: `POST /api/knowledge/search` returns the top-k chunks with scores and citations (document, page or section) and never the embedding vectors, and the query text is not logged or traced.
+- [ ] **RET-02**: Role visibility (public, staff, admin) and clinic scope come from the token and are applied in the same SQL statement as the vector search; negative tests across the four roles and two clinics prove there is no cross-clinic or above-role leakage, and a request for another clinic returns 403.
+- [ ] **RET-03**: A filtered search returns k results whenever k matching chunks exist (iterative HNSW scan set per transaction), and an `EXPLAIN` test shows the index path with sequential scans disabled.
+- [ ] **RET-04**: A hand-written golden-query set (paraphrase, exact-term, cross-document, out-of-scope and filtered buckets) is scored with hit@1/3/5 and MRR against keyword and random baselines; it runs from a CLI and as a non-skippable pytest, a random embedder fails the quality bar, and an abstain threshold is calibrated.
+- [ ] **RET-05**: Search bounds the request body and query length and answers 503 when the embedder is unavailable, rather than returning empty results.
+- [ ] **RET-06**: Quantified retrieval NFRs are defined with justification and single-sourced (for example search p95 and p99 latency, golden-set hit@k and MRR thresholds, ingest throughput, freshness delay), and each is measured on the real stack and recorded as met or not met, stated plainly like the Part A NFRs.
+- [ ] **RET-07**: Search is also exposed as a `langchain-core` `BaseRetriever` adapter over the same scoped retrieval code, so the Week 5 LangGraph assistant can use it; retrieval itself stays on our own SQL and pgvector code.
+- [ ] **RET-08**: One end-to-end test on the real Compose stack ingests the synthetic corpus and returns a cited, correctly scoped answer through the gateway for a staff user and for a public user.
 
-- [ ] **VISIT-01**: Front-desk can record patient check-in for a confirmed appointment
-- [ ] **VISIT-02**: Provider/front-desk can advance a visit through states (checked-in → in-progress → complete)
-- [ ] **VISIT-03**: Visit state transitions are idempotent and duplicate-safe
-- [ ] **VISIT-04**: Completing a visit triggers downstream workflows (billing, follow-up scheduling, analytics) without blocking the transition
-- [ ] **VISIT-05**: Current visit status is queryable in real time for ops staff
+### Observability
 
-### Billing Pre-Check (BILL)
+- [ ] **KOBS-01**: Prometheus scrapes the knowledge API and worker and the embedder; metrics cover search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog and index freshness, and embedder latency; spans carry counts and ids only, so a failure in the retrieval pipeline can be diagnosed.
+- [ ] **KOBS-02**: A provisioned Grafana dashboard shows those metrics.
 
-- [ ] **BILL-01**: Booking initiates a billing pre-check that records an eligibility/status result (pending → verified/failed) — modeled internally, no live payment gateway
-- [ ] **BILL-02**: Cancellation/reschedule updates the associated billing/refund state
+### Documentation
 
-### Notifications (NOTIF)
+- [ ] **KDOC-01**: `docs/architecture.md`, the README and the ERD describe the knowledge service, its data flow, event flow and RBAC model, with a decision record that justifies each stack choice against the defined stack (pgvector as the Vector DB, local embedding model, our own retrieval code with a LangChain adapter now and LangGraph plus the LLM provider in Week 5), Temporal over Celery, the separate embedder, de-identification and the appointment interpretation, availability as templates, SQL-level authorization, and the sync-plus-event freshness design, with assumptions and tradeoffs.
+- [ ] **KDOC-02**: The Architecture & Decision dashboard records the Part B decisions, and a runbook explains how to re-embed on a model change and how to roll back.
+- [ ] **KDOC-03**: A Part B PRD section lists the AI use cases, functional and non-functional requirements, delivery milestones and feature traceability (each requirement mapped to code and tests), as the Part B document lists it among the expected outcomes.
 
-- [x] **NOTIF-01**: Booking, cancellation, and reschedule each trigger a patient notification, delivered asynchronously (never blocking the booking transaction)
-- [x] **NOTIF-02**: Appointment reminders are scheduled and delivered ahead of the appointment
-- [x] **NOTIF-03**: Visit completion can schedule a follow-up reminder
-- [x] **NOTIF-04**: Notification delivery is retried on failure and does not double-send on retry
+## Future Requirements
 
-### Event-Driven Backbone & Background Processing (EVENT)
+Deferred, tracked, not in this roadmap.
 
-- [x] **EVENT-01**: Domain events (appointment booked/cancelled/rescheduled, provider schedule change, visit completed, analytics) are published to Kafka with a registered schema
-- [x] **EVENT-02**: Events reach Kafka via a transactional outbox so a database commit and its event are never out of sync (no dual-write)
-- [x] **EVENT-03**: Event consumers are idempotent and safe against duplicate/at-least-once delivery
-- [x] **EVENT-04**: Background tasks (notifications, follow-ups, projections) run on Celery + RabbitMQ, independently from user-facing request flows *(Phase 3 note, user-accepted 2026-11-10: notifications and follow-ups run on Celery + RabbitMQ; analytics projections run on an idempotent Kafka consumer that claims each event in the same transaction as its upsert, because a Celery task cannot share that transaction.)*
-- [x] **EVENT-05**: Failed background tasks are retried with a dead-letter path for poison messages
+### Retrieval extras
 
-### Analytics (ANLY)
+- **RET-09**: Hybrid search (tsvector + vector fused by reciprocal rank fusion) with a vector-only vs hybrid comparison on the golden set.
+- **RET-10**: An optional explain mode returning per-result score and stage detail.
 
-- [x] **ANLY-01**: System reports total patients
-- [x] **ANLY-02**: System reports appointments booked over time
-- [x] **ANLY-03**: System reports completed visits
-- [x] **ANLY-04**: System reports cancellation rate
-- [x] **ANLY-05**: System reports average wait time
-- [x] **ANLY-06**: Analytics are derived from the event stream (not by polling the transactional database on the hot path)
+### Later weeks (Week 5 and beyond)
 
-### Observability & Reliability (OBS)
-
-- [x] **OBS-01**: All services expose Prometheus metrics surfaced in Grafana dashboards for critical flows
-- [x] **OBS-02**: Requests and workflows are traced end-to-end with OpenTelemetry, viewable in Jaeger, including trace-context propagation across async boundaries (Kafka, Celery, Temporal)
-- [x] **OBS-03**: Structured logs exist for booking, availability sync, billing, notifications, and background workers, enabling failure diagnosis
-- [x] **OBS-04**: The full stack runs locally via Docker Compose with health checks
-
-### Architecture & Decision Dashboard (DASH)
-
-- [x] **DASH-01**: A self-contained HTML dashboard presents the system architecture diagram
-- [x] **DASH-02**: The dashboard documents each major technology/design decision with alternatives considered and the reasoning for the choice
-- [x] **DASH-03**: The dashboard shows the key data and event flows (booking, cancel/reschedule, visit lifecycle, notifications, analytics)
-- [x] **DASH-04**: The dashboard includes an anticipated evaluation Q&A section with prepared answers, and is updated at each phase boundary
-
-### Non-Functional Requirements (NFR)
-
-Quantified targets added in Phase 2.1 (mentor review D1) so "reliable and consistent under load" has numbers. They are **targets, not measurements**: the numbers are justified from the demand model below, a runnable k6 test applies them (`loadtest/`, D2), and Phase 3 observability is where they are measured against dashboards and the stack is sized. Single numeric source: `loadtest/nfr.json` (the table below and the k6 thresholds are checked against it by `tests/loadtest/test_nfr_consistency.py`).
-
-- [ ] **NFR-01**: Sustained booking intake: 25 booking requests per second for 600 s (15,000 requests) at the gateway, at least 99 percent answered 202. Justification: about 6x the 4.2 requests per second average of the peak window in the demand model, and 15,000 requests is one third of a 50,000-request day inside ten minutes
-- [ ] **NFR-02**: Peak-window burst: 100 booking requests per second for 60 s (6,000 requests), 5xx rate below 1 percent. Justification: an opening-time spike of 24x the peak average; the booking path must shed or queue, never corrupt state
-- [ ] **NFR-03**: Booking accept latency under NFR-01 load: `POST /api/appointments` p95 <= 300 ms and p99 <= 800 ms. Justification: the 202 only covers validation plus one database commit; the saga runs after it, so the caller-visible path stays short
-- [ ] **NFR-04**: Read latency under NFR-01 load: `GET /api/appointments/{id}` and `GET /api/slots` p95 <= 200 ms and p99 <= 500 ms. Justification: single-row and indexed-range reads; clients poll the first one while a booking confirms
-- [ ] **NFR-05**: Saga completion under NFR-01 load: 202 to a terminal status p95 <= 5 s and p99 <= 15 s; every accepted booking is terminal within 15 minutes even across a worker restart. Justification: the saga is five short activities (the worst case is bounded by their timeouts) and workflows are durable, so a restart delays but does not lose a booking
-- [ ] **NFR-06**: Availability: booking API 99.9 percent per month (at most 43.8 minutes of downtime); a Temporal outage still accepts bookings and recovers them within 5 minutes of recovery; a Billing outage compensates cleanly with no stuck state. Justification: acceptance depends only on the gateway, Scheduling and Postgres, and the pending-booking starter (a Temporal Schedule) recovers accepted work after an outage
-- [ ] **NFR-07**: Correctness under contention: 200 concurrent requests for one slot produce exactly one active appointment, and no duplicate side effect under retry. Justification: arbitrated in PostgreSQL (partial unique index plus exclusion constraints) and by `Idempotency-Key`, so it holds at any request rate
-- [ ] **NFR-08**: Durability: RPO 0 for an accepted appointment (committed to PostgreSQL before the 202 is sent), RTO at most 15 minutes. Justification: a 202 is only returned after the commit; 15 minutes bounds the saga, reaper and starter windows
-
-**Demand model.** The project constraint is "tens of thousands of appointment requests, concurrent provider schedule updates, peak booking windows, and multi-clinic operations". Taking 50,000 booking requests per day with 60 percent of them inside a 2-hour peak gives 30,000 / 7,200 s, about 4.2 requests per second. A 5x peak minute is about 21 per second, rounded up to 25 for margin (NFR-01). An opening-time spike of 100 requests per second for one minute (NFR-02) covers a clinic network releasing a day's slots at once. Reads are bounded the same way because every booking is followed by status polls.
-
-Machine-readable targets (must equal `loadtest/nfr.json`; keep in sync, a test fails otherwise):
-
-| key | value | unit |
-|-----|-------|------|
-| sustained_rps | 25 | requests per second |
-| sustained_seconds | 600 | seconds |
-| burst_rps | 100 | requests per second |
-| burst_seconds | 60 | seconds |
-| contention_requests | 200 | concurrent requests |
-| book_p95_ms | 300 | milliseconds |
-| book_p99_ms | 800 | milliseconds |
-| read_p95_ms | 200 | milliseconds |
-| read_p99_ms | 500 | milliseconds |
-| confirm_p95_s | 5 | seconds |
-| confirm_p99_s | 15 | seconds |
-| error_rate_max | 0.01 | ratio |
-| availability_pct | 99.9 | percent per month |
-
-## v2 Requirements
-
-Deferred within Part A — add once the P1 flows are solid.
-
-### Scheduling Enhancements
-
-- **SCHEDX-01**: Capacity-aware scheduling — reserved urgent/same-day slot blocks on provider schedules
-- **SCHEDX-02**: Intelligent overbooking driven by a simple statistical no-show heuristic (no ML/LLM), using historical analytics data
+- **AST-01..**: Patient AI assistant, booking guidance, communication generation, report and summary generation, streaming responses, AI analytics metrics and AI monitoring, LLM provider integration (separate milestone pass).
 
 ## Out of Scope
 
-Explicitly excluded to prevent scope creep.
-
 | Feature | Reason |
 |---------|--------|
-| GenAI assistant, RAG, embeddings/vector search, AI evals (Part B) | Deferred to the next milestone; Part A must be solid first. Design data/event model so Part B can layer on later. |
-| Live payment gateway (Stripe/etc.) integration | Adds PCI scope + vendor dependency irrelevant to Part A's reliability/architecture goals; billing is modeled as internal state only. |
-| Full HIPAA compliance certification | Learning build — security fundamentals (AuthN/AuthZ, audit trail, no PHI in logs) are in scope; formal certification is not. |
-| Clinical documentation / e-prescribing / lab orders | This is an operations platform, not an EHR clinical module. |
-| Telemedicine video/streaming infrastructure | No requirement for live video; telemedicine is modeled only as a visit type. |
-| External calendar federation (Google/Outlook OAuth sync) | "Calendar synchronization" means internal provider-availability sync, not third-party integration. |
-| Patient-facing mobile/native app UI | Part A is graded on backend architecture; clean APIs + the eval dashboard suffice. |
+| Embedding appointment records, slot state, or any Patient-service data | PHI risk; live availability belongs to an API call at answer time (Week 5) |
+| A separate vector database | pgvector in the existing Postgres is sufficient at this scale and avoids another service |
+| Hosted embedding APIs | Sends text off the machine; the local model keeps the PHI story simple |
+| OCR, LLM chunking, rerankers | Cost and complexity beyond Week 4; image-only pages fail loudly instead |
+| Admin PDF upload endpoint | Week 4 ingests seeded documents from the CLI; upload adds an attack surface |
+| LLM provider calls and LangGraph agents | Week 5 (assistant); Week 4 has no generation step |
+| NFR-01..06/08 closure and the v1.0 security residuals | Carried forward from v1.0 as known gaps (Phases 3.1 and 3.2 were not executed) |
 
 ## Traceability
 
+Which phases cover which requirements. Updated during roadmap creation.
+
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| IAM-01 | Phase 1 | Complete |
-| IAM-02 | Phase 1 | Complete |
-| IAM-03 | Phase 1 | Complete |
-| IAM-04 | Phase 1 | Complete |
-| PPL-01 | Phase 1 | Complete |
-| PPL-02 | Phase 1 | Complete |
-| PPL-03 | Phase 1 | Complete |
-| PPL-04 | Phase 1 | Complete |
-| ORG-01 | Phase 1 | Complete |
-| ORG-02 | Phase 1 | Complete |
-| ORG-03 | Phase 1 | Complete |
-| OBS-04 | Phase 1 | Complete |
-| DASH-01 | Phase 1 | Complete |
-| DASH-02 | Phase 1 | Complete |
-| SCHED-01 | Phase 2 | Complete |
-| SCHED-02 | Phase 2 | Pending |
-| SCHED-03 | Phase 2 | Pending |
-| SCHED-04 | Phase 2 | Pending |
-| SCHED-05 | Phase 2 | Complete |
-| SCHED-06 | Phase 2 | Pending |
-| SCHED-07 | Phase 2 | Pending |
-| SCHED-08 | Phase 2 | Pending |
-| VISIT-01 | Phase 2 | Pending |
-| VISIT-02 | Phase 2 | Pending |
-| VISIT-03 | Phase 2 | Pending |
-| VISIT-04 | Phase 2 | Pending |
-| VISIT-05 | Phase 2 | Pending |
-| BILL-01 | Phase 2 | Pending |
-| BILL-02 | Phase 2 | Pending |
-| EVENT-01 | Phase 3 | Complete |
-| EVENT-02 | Phase 3 | Complete |
-| EVENT-03 | Phase 3 | Complete |
-| EVENT-04 | Phase 3 | Complete |
-| EVENT-05 | Phase 3 | Complete |
-| NOTIF-01 | Phase 3 | Complete |
-| NOTIF-02 | Phase 3 | Complete |
-| NOTIF-03 | Phase 3 | Complete |
-| NOTIF-04 | Phase 3 | Complete |
-| ANLY-01 | Phase 3 | Complete |
-| ANLY-02 | Phase 3 | Complete |
-| ANLY-03 | Phase 3 | Complete |
-| ANLY-04 | Phase 3 | Complete |
-| ANLY-05 | Phase 3 | Complete |
-| ANLY-06 | Phase 3 | Complete |
-| OBS-01 | Phase 3 | Complete |
-| OBS-02 | Phase 3 | Complete |
-| OBS-03 | Phase 3 | Complete |
-| DASH-03 | Phase 3 | Complete |
-| DASH-04 | Phase 3 | Complete |
-| NFR-01 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-02 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-03 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-04 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-05 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-06 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-07 | Phase 2.1 | Targets defined; measurement Phase 3 |
-| NFR-08 | Phase 2.1 | Targets defined; measurement Phase 3 |
+| KNW-01 | Phase 4 | Complete |
+| KNW-02 | Phase 4 | Complete |
+| KNW-03 | Phase 4 | Complete |
+| KNW-04 | Phase 4 | Complete |
+| KNW-05 | Phase 4 | Complete |
+| ING-01 | Phase 5 | Pending |
+| ING-02 | Phase 5 | Pending |
+| ING-03 | Phase 5 | Pending |
+| ING-04 | Phase 5 | Pending |
+| ING-05 | Phase 5 | Pending |
+| ING-06 | Phase 5 | Pending |
+| RET-01 | Phase 6 | Pending |
+| RET-02 | Phase 6 | Pending |
+| RET-03 | Phase 6 | Pending |
+| RET-04 | Phase 6 | Pending |
+| RET-05 | Phase 6 | Pending |
+| RET-07 | Phase 6 | Pending |
+| FRESH-01 | Phase 7 | Pending |
+| FRESH-02 | Phase 7 | Pending |
+| KOBS-01 | Phase 8 | Pending |
+| KOBS-02 | Phase 8 | Pending |
+| RET-06 | Phase 8 | Pending |
+| RET-08 | Phase 8 | Pending |
+| KDOC-01 | Phase 9 | Pending |
+| KDOC-02 | Phase 9 | Pending |
+| KDOC-03 | Phase 9 | Pending |
 
 **Coverage:**
 
-- v1 requirements: 49 total
-- Mapped to phases: 49/49
+- v2.0 requirements: 26 total
+- Mapped to phases: 26
 - Unmapped: 0
-- NFR-01..NFR-08 (8 non-functional requirements) are counted separately from the 49 functional v1 requirements; they are targets delivered in Phase 2.1 and measured in Phase 3
 
-**v2 (deferred, not mapped to Part A phases):** SCHEDX-01, SCHEDX-02
+Notes on placement: the golden-query set behind RET-04 is written in Phase 5 alongside the corpus and scored in Phase 6. KOBS-01 metrics are added as each component lands (Phases 4-7) and completed and verified in Phase 8. RET-06 and RET-08 sit in Phase 8 so that search, ingestion and freshness all exist to be measured.
 
 ---
-*Requirements defined: 2026-09-09*
-*Last updated: 2026-09-09 after roadmap creation — 49/49 v1 requirements mapped across Phase 1 (14), Phase 2 (15), Phase 3 (20); corrected v1 total from stale count of 45 to actual 49 (v2 items SCHEDX-01/02 counted separately, not in v1 total)*
+*Requirements defined: 2026-12-06*
+*Last updated: 2026-12-06 after roadmap creation (traceability filled: 26 of 26 requirements mapped to Phases 4-9)*

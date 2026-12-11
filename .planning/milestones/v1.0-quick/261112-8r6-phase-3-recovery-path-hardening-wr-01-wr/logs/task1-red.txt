@@ -1,0 +1,25 @@
+        if self._state is _State.EXPIRING:
+            self._state = _State.EXPIRED
+    
+            if self._task.uncancel() <= self._cancelling and exc_type is exceptions.CancelledError:
+                # Since there are no new cancel requests, we're
+                # handling this.
+>               raise TimeoutError from exc_val
+E               TimeoutError
+
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/asyncio/timeouts.py:115: TimeoutError
+----------------------------- Captured stdout call -----------------------------
+{"deleted": false, "event": "visit.sweeper_schedule_retired", "level": "info", "timestamp": "2026-11-12T02:10:43.585948Z"}
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/visit/test_visit_reconciler.py::test_reconcile_runs_the_lost_trigger_pass_first_then_the_settle_pass
+FAILED tests/visit/test_visit_reconciler.py::test_a_slow_settle_pass_cannot_starve_the_lost_trigger_pass
+FAILED tests/visit/test_visit_reconciler.py::test_a_failing_or_slow_lost_trigger_pass_never_skips_the_settle_pass
+FAILED tests/visit/test_visit_reconciler.py::test_the_two_pass_budgets_fit_inside_the_reconcile_activity_timeout
+FAILED tests/visit/test_visit_reconciler.py::test_a_hanging_start_up_reconcile_never_blocks_the_heartbeat_or_the_poll_loop
+5 failed, 1 passed, 15 deselected, 1 warning in 25.20s

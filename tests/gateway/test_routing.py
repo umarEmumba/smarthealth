@@ -78,6 +78,7 @@ def test_route_table_maps_owners_and_has_no_internal_prefix() -> None:
         "/api/billing": "billing",
         "/api/visits": "visit",
         "/api/analytics": "analytics",
+        "/api/knowledge": "knowledge",
     }
     assert not [prefix for prefix in table if prefix.startswith("/internal")]
 
@@ -106,6 +107,10 @@ def test_route_table_maps_owners_and_has_no_internal_prefix() -> None:
         ("/api/analytics/summary", "analytics"),
         ("/api/analytics/timeseries", "analytics"),
         ("/api/analyticsX", None),
+        ("/api/knowledge", "knowledge"),
+        ("/api/knowledge/status", "knowledge"),
+        ("/api/knowledgeX", None),
+        ("/internal/catalog/clinics", None),
         ("/internal/analytics/summary", None),
         ("/internal/billing/prechecks", None),
         ("/internal/billing/records/abc/transitions", None),

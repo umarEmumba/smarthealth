@@ -47,6 +47,17 @@ dev = [
     "pytest",
     "pytest-asyncio",
 ]
+# Phase 4 extras (plan 04-05, D-12). Human-vetted at the 04-05 Task 1 package
+# legitimacy gate (owner answer "approved"); exact pins only. The base
+# `dependencies` list above is deliberately unchanged so no existing image grows;
+# onnxruntime, numpy, tokenizers and huggingface-hub arrive transitively through
+# `embedder` and are never pinned directly.
+knowledge = [
+    "pgvector==0.5.1",
+]
+embedder = [
+    "fastembed==0.9.1",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -42,7 +42,7 @@ from files, and one connected trace per booking across HTTP, Temporal, Kafka and
 | Consumers and background work (Phase 3) | `visit-consumer` (group `visit-downstream`), `notification-consumer` (group `notification-trigger`) with `notification-celery` (Celery on RabbitMQ 4.3, a fake provider) and `notification-temporal-worker` (reminders, follow-ups), `analytics-consumer` (group `analytics-projection`); `rabbitmq-init` provisions the broker vhost and user |
 | Analytics (Phase 3) | `analytics` service and its own `analytics_db`: five operational metrics (total patients, appointments over time, completed visits, cancellation rate, average wait) behind `GET /api/analytics/summary` and `/timeseries`, also in Grafana |
 | Jaeger, Prometheus, Grafana (Phase 3) | One connected trace per booking (57 spans over 12 services measured); Prometheus scrapes 20 targets (APIs, workers, consumers, Celery, RabbitMQ); four Grafana dashboards provisioned from files (booking/NFR, events, notifications, operations) |
-| k6 load test, NFR targets (Phase 2.1) | `loadtest/` (k6, pinned image) and `docs/nfr.md`: the `smoke` profile passed every threshold in three runs on the Phase 3 stack; `sustained`, `burst` and `contention` were **not run** (deferred by the user until after Phase 3), so NFR-01 to NFR-08 are targets that are **not yet measured** (see [Known limitations](#known-limitations)) |
+| k6 load test, NFR targets (Phase 2.1) | `loadtest/` (k6, pinned image) and `docs/nfr.md`: the `smoke` profile passed every threshold in three runs on the Phase 3 stack; the full profiles were run on 2026-11-26: `contention` passed (NFR-07 met) while `sustained` and `burst` crossed their thresholds on a saturated laptop, so NFR-01 to NFR-05 are measured and **not met on the local stack** (see [Known limitations](#known-limitations)) |
 
 This README describes what the repository contains; it does not claim the platform
 is production-hardened. Known gaps are listed under [Known limitations](#known-limitations).
@@ -317,8 +317,8 @@ verified (see [Known limitations](#known-limitations)).
 The numeric targets are single-sourced in `loadtest/nfr.json` and explained in `docs/nfr.md`.
 The profiles need the gateway rate limits raised and a seeded world; follow
 `loadtest/README.md`, and run it only against a local or dedicated stack. The `smoke` profile
-has passed on the Phase 3 stack; the other three profiles are **not yet measured** (deferred by the user until
-after Phase 3).
+has passed on the Phase 3 stack. The other three were run on 2026-11-26: `contention` passed; `sustained`
+and `burst` crossed every threshold (see `docs/nfr.md`).
 
 ## API overview
 
@@ -467,6 +467,7 @@ mode 0600, delivered as Compose secrets, never environment values).
 | `NOTIFICATION_METRICS_PORT` / `NOTIFICATION_CONSUMER_HEARTBEAT_PATH` / `NOTIFICATION_TEMPORAL_HEARTBEAT_PATH` | `.env` (optional) | `9100` / `/tmp/notification-consumer.alive` / `/tmp/notification-temporal-worker.alive` | Metrics port (internal only) and healthcheck files |
 | `DB_POOL_SIZE` | `.env` (optional); Compose sets `5` (APIs and Temporal workers) and `2` (the visit and analytics consumers) | `5` | Connections kept open per process by the shared async engine; part of the Compose connection budget (241 of 297, see `docs/architecture.md` 10.9) |
 | `DB_MAX_OVERFLOW` | `.env` (optional); Compose sets `5` (APIs and Temporal workers) and `2` (the two consumers) | `10` | Extra connections a process may open above `DB_POOL_SIZE` under load |
+| `REDIS_CONNECT_TIMEOUT_SECONDS` / `REDIS_SOCKET_TIMEOUT_SECONDS` | `.env` (optional) | `2.0` / `2.0` | Connect and read timeouts of the per-request Redis client (the denylist check fails closed with `503` on a timeout) |
 | `WORKER_METRICS_PORT` / `TEMPORAL_SDK_METRICS_BIND` | `.env` (optional) | `9100` / `0.0.0.0:9464` | Application and Temporal SDK metrics of each Temporal worker (internal only; Prometheus scrapes both) |
 
 Retired in Phase 1.1 and no longer read by any service: a shared `DATABASE_URL`, any shared
@@ -477,6 +478,7 @@ Host ports (defaults in `infra/docker-compose.yml`, overridable through `infra/.
 gateway 8000, PostgreSQL 5433, MongoDB 27017, Redis 6379, RabbitMQ 5672 / UI 15672,
 Kafka 9092, Schema Registry 8081, Temporal 7233 / UI 8080, Jaeger UI 16686,
 Prometheus 9090, Grafana 3000.
+Every infrastructure port listed is published on 127.0.0.1 only; the gateway is the one port on all interfaces.
 
 ## Technology stack
 
@@ -527,15 +529,18 @@ Phase 2 (scheduling, visits, billing):
   (`audit.write_failed`) instead of changing the outcome. The transition stays durable in
   `appointment_status_history`; the lost audit entry is the known gap. Carrying audit in the outbox is the
   natural fix and was deferred in Phase 3.
-- **Load and NFRs are targets, not results.** The quantified requirements (NFR-01 to NFR-08)
-  and a runnable k6 load test exist (`docs/nfr.md`, `loadtest/README.md`), but the targets are
-  **not yet measured**. The `smoke` profile (5 requests per second for 30 s) crossed its latency thresholds twice
+- **Load: measured on 2026-11-26, and mostly not met on the local stack.** The quantified requirements
+  (NFR-01 to NFR-08) and a runnable k6 load test exist (`docs/nfr.md`, `loadtest/README.md`). The full
+  profiles were run once: `contention` passed (NFR-07 met: exactly one active appointment from 200
+  concurrent requests), `sustained` (accept p95 10.8 s, 8.8 percent of bookings not accepted) and `burst`
+  (69 percent not accepted) crossed every threshold. The host was already at load average 22 and Docker had
+  under 8 GiB, so these are not the design's ceiling; the bottleneck was not isolated. NFR-06 and the NFR-08
+  RTO are not yet measured. Earlier, the `smoke` profile (5 requests per second for 30 s) crossed its latency thresholds twice
   in plan 02.1-13 (booking accept p95 2.0 to 6.0 s against 300 ms; two uncontrolled runs on a heavily loaded
   laptop), then **passed every threshold in three runs** (2026-11-10 pre-Phase 3 baseline: accept p95 21.8 ms,
   p99 78.9 ms; after the producers: 29.3 and 170 ms; on the finished Phase 3 stack: 49.1 and 200.8 ms; saga
   completion p95 about 0.52 s each time; the host load differed between runs). Accept latency crept up across
-  the three and is the number to watch. `sustained`, `burst` and `contention` were **not run**: the user
-  deferred them until after Phase 3. The local single-instance stack is not claimed to meet NFR-01 or NFR-02.
+  the three and is the number to watch. The local single-instance stack does not meet NFR-01 to NFR-05.
   The concurrency suites and the live demo remain the only correctness-under-load evidence.
 
 Phase 2.1 (mentor review remediation) — what is interim, what is open:
@@ -644,3 +649,25 @@ Carried from Phase 1.1 (details in
 - The `scripts/bootstrap_admin.py` admin-creation branch (new admin row plus the `user.bootstrap`
   audit entry) is untested: the test harness always has an admin in `identity_db`, so only the
   no-op and missing-input paths are covered. Run it once against a fresh `identity_db` to confirm.
+
+Pre-close review (2026-11-27, Part A v1.0) — fixed, and not fixed:
+
+- **Fixed.** CR-02, WR-05, WR-08 and WR-14, plus the provider specialty order gap. CR-02's real scope:
+  the shared database engine hides bound statement parameters, and Patient's create and update routes no
+  longer re-raise raw database errors (a generic 500, only the exception class name logged). No per-service
+  catch-all exception handler was added, so a driver message that itself embeds a value in another service's
+  route is not covered. WR-05: specialty names are get-or-created in sorted order, so concurrent provider
+  creations cannot deadlock on the unique index. WR-08: the 14 infrastructure ports bind to 127.0.0.1 (the
+  gateway stays on all interfaces); this takes effect at the next `docker compose up`. WR-14: the Redis client
+  has 2 s connect and read timeouts, set from settings. A provider's specialties now come back in name order
+  from POST, GET and PATCH.
+- **The schedule-change poller is paused on purpose.** The Schedule `scheduling-schedule-change-poller` is
+  intentionally paused on the local Temporal (user decision 2026-11-27). Its behaviour is verified by code and
+  tests, but live propagation of Provider schedule changes into Scheduling is off: on the running stack a
+  template edit or a provider deactivation is not applied to slots until the Schedule is unpaused.
+- **Not fixed.** WR-09: the Compose `env_file` injects the whole `.env` into 13 containers. The gateway has
+  no request-body size cap (also listed above under Phase 1.1). WR-01: the gateway drops the Host header, so a
+  redirect from a service leaks the internal hostname in `Location`. WR-06: specialty names are not validated
+  (length, blank, normalization). There is no per-account login throttle (only the gateway rate limiter).
+  Redis runs the bookworm image variant, not the trixie one the project stack notes name. The host-published
+  infrastructure ports still use default credentials (now reachable from loopback only).

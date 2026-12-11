@@ -1,0 +1,464 @@
+{
+  "better_measured": "minilm",
+  "contended_runs": {
+    "bge-small": 1,
+    "minilm": 1
+  },
+  "d07_outcome": "switch-minilm",
+  "d07_verdicts": {
+    "bge-small": {
+      "failed": [
+        "throughput"
+      ],
+      "failed_count": 1,
+      "measured": true,
+      "summed_relative_miss": 0.013297,
+      "thresholds": {
+        "dim_and_norm": {
+          "limit": 384,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 384
+        },
+        "hit_at_1_vs_minilm": {
+          "limit": 17,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 17
+        },
+        "offline_start": {
+          "limit": true,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": true
+        },
+        "peak_rss_mib": {
+          "limit": 600,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 298.5859375
+        },
+        "query_p95_ms": {
+          "limit": 50.0,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 12.490736043764622
+        },
+        "throughput": {
+          "limit": 15.0,
+          "pass": false,
+          "relative_miss": 0.013297,
+          "value": 14.800541308110486
+        }
+      }
+    },
+    "minilm": {
+      "failed": [],
+      "failed_count": 0,
+      "measured": true,
+      "summed_relative_miss": 0.0,
+      "thresholds": {
+        "dim_and_norm": {
+          "limit": 384,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 384
+        },
+        "offline_start": {
+          "limit": true,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": true
+        },
+        "peak_rss_mib": {
+          "limit": 600,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 346.48828125
+        },
+        "query_p95_ms": {
+          "limit": 50.0,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 3.784936050578834
+        },
+        "throughput": {
+          "limit": 15.0,
+          "pass": true,
+          "relative_miss": 0.0,
+          "value": 25.537085334985157
+        }
+      }
+    }
+  },
+  "d08_realized": {
+    "container_count": 30,
+    "idle_before_pct": 58.2,
+    "note": "informational; the topology is not re-decided here (D-08)",
+    "phase4_containers_bytes": {
+      "smarthealth-embedder-1": 217474662,
+      "smarthealth-knowledge-1": 197027430
+    },
+    "projected_outcome": "separate-container",
+    "projected_pct": 72.9,
+    "realized_minus_projected_pct": -11.74,
+    "realized_pct": 61.16,
+    "realized_total_bytes": 5025753464,
+    "topology": "separate-container",
+    "topology_source": "04-TOPOLOGY.json",
+    "vm_total_bytes": 8217665536
+  },
+  "generated_at": "2026-12-08T06:49:40+00:00",
+  "images": {
+    "bge-small": "smarthealth-embedder:latest",
+    "minilm": "smarthealth-embedder:minilm"
+  },
+  "limits": {
+    "batch_size": 8,
+    "cpus": 2,
+    "memory": "768m",
+    "memory_swap": "768m",
+    "network": "none",
+    "threads": 2
+  },
+  "medians": {
+    "bge-small": {
+      "batch_size": 8,
+      "cgroup_peak_mib": 295.50390625,
+      "chunk_tokens_max": 252,
+      "chunk_tokens_mean": 244.984375,
+      "chunk_tokens_min": 240,
+      "chunks": 128,
+      "contended": true,
+      "contention": {
+        "contended": true,
+        "other_containers_cpu_percent": 119.18,
+        "read_at": "2026-12-08T06:48:20+00:00"
+      },
+      "dim": 384,
+      "dim_ok": true,
+      "embed_seconds": 8.648332336997555,
+      "error_runs": 0,
+      "exit_code": 0,
+      "hit_at_1_with_instruction": 17,
+      "hit_at_1_without_instruction": 17,
+      "label": "bge-small-1",
+      "load_seconds": 0.38050799999473384,
+      "max_norm_deviation": 1.0884795886845211e-07,
+      "model": "BAAI/bge-small-en-v1.5",
+      "norm_ok": true,
+      "oom_runs": 0,
+      "other_containers_cpu_percent": 56.37,
+      "peak_rss_mib": 298.5859375,
+      "query_count": 200,
+      "query_p50_ms": 7.6669584996125195,
+      "query_p95_ms": 12.490736043764622,
+      "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+      "runs_total": 3,
+      "runs_valid": 3,
+      "sanity_queries": 20,
+      "threads": 2,
+      "throughput_chunks_per_s": 14.800541308110486,
+      "wall_seconds": 12.68
+    },
+    "minilm": {
+      "batch_size": 8,
+      "cgroup_peak_mib": 361.39453125,
+      "chunk_tokens_max": 252,
+      "chunk_tokens_mean": 244.984375,
+      "chunk_tokens_min": 240,
+      "chunks": 128,
+      "contended": true,
+      "contention": {
+        "contended": false,
+        "other_containers_cpu_percent": 52.67,
+        "read_at": "2026-12-08T06:48:36+00:00"
+      },
+      "dim": 384,
+      "dim_ok": true,
+      "embed_seconds": 5.012318294000579,
+      "error_runs": 0,
+      "exit_code": 0,
+      "hit_at_1_with_instruction": 18,
+      "hit_at_1_without_instruction": 18,
+      "label": "minilm-1",
+      "load_seconds": 0.37802554100198904,
+      "max_norm_deviation": 5.7504438988331685e-09,
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "norm_ok": true,
+      "oom_runs": 0,
+      "other_containers_cpu_percent": 52.67,
+      "peak_rss_mib": 346.48828125,
+      "query_count": 200,
+      "query_p50_ms": 2.513063001970295,
+      "query_p95_ms": 3.784936050578834,
+      "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+      "runs_total": 3,
+      "runs_valid": 3,
+      "sanity_queries": 20,
+      "threads": 2,
+      "throughput_chunks_per_s": 25.537085334985157,
+      "wall_seconds": 7.87
+    }
+  },
+  "minilm_build": {
+    "error": null,
+    "files": "config.json,model.onnx,special_tokens_map.json,tokenizer.json,tokenizer_config.json",
+    "ok": true,
+    "retried": false
+  },
+  "owner_decision": {
+    "answer": "accept",
+    "decided_at": "2026-12-08T06:55:16+00:00",
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "overrides_computed_outcome": false,
+    "reason": "Owner accepted the computed D-07 outcome (switch-minilm): bge-small missed throughput (median 14.80 vs 15 chunks/s), MiniLM passed every threshold. Not an override. Phase 5 caps chunks near 200 tokens (256-token window)."
+  },
+  "rule": "rule: D-07 as amended by owner decision 3 (2026-12-07)",
+  "runs": {
+    "bge-small": [
+      {
+        "batch_size": 8,
+        "cgroup_peak_mib": 316.03125,
+        "chunk_tokens_max": 252,
+        "chunk_tokens_mean": 244.984375,
+        "chunk_tokens_min": 240,
+        "chunks": 128,
+        "contended": true,
+        "contention": {
+          "contended": true,
+          "other_containers_cpu_percent": 119.18,
+          "read_at": "2026-12-08T06:48:20+00:00"
+        },
+        "dim": 384,
+        "dim_ok": true,
+        "embed_seconds": 8.816008337002131,
+        "exit_code": 0,
+        "hit_at_1_with_instruction": 17,
+        "hit_at_1_without_instruction": 17,
+        "label": "bge-small-1",
+        "load_seconds": 0.8365396669978509,
+        "max_norm_deviation": 1.0884795886845211e-07,
+        "model": "BAAI/bge-small-en-v1.5",
+        "norm_ok": true,
+        "other_containers_cpu_percent": 119.18,
+        "peak_rss_mib": 298.83203125,
+        "query_count": 200,
+        "query_p50_ms": 7.285062500159256,
+        "query_p95_ms": 8.111585746519268,
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+        "sanity_queries": 20,
+        "threads": 2,
+        "throughput_chunks_per_s": 14.519042531160558,
+        "wall_seconds": 13.32
+      },
+      {
+        "batch_size": 8,
+        "cgroup_peak_mib": 258.19921875,
+        "chunk_tokens_max": 252,
+        "chunk_tokens_mean": 244.984375,
+        "chunk_tokens_min": 240,
+        "chunks": 128,
+        "contended": false,
+        "contention": {
+          "contended": false,
+          "other_containers_cpu_percent": 33.28,
+          "read_at": "2026-12-08T06:48:46+00:00"
+        },
+        "dim": 384,
+        "dim_ok": true,
+        "embed_seconds": 8.547502629000519,
+        "exit_code": 0,
+        "hit_at_1_with_instruction": 17,
+        "hit_at_1_without_instruction": 17,
+        "label": "bge-small-2",
+        "load_seconds": 0.31179600000177743,
+        "max_norm_deviation": 1.0884795886845211e-07,
+        "model": "BAAI/bge-small-en-v1.5",
+        "norm_ok": true,
+        "other_containers_cpu_percent": 33.28,
+        "peak_rss_mib": 298.5859375,
+        "query_count": 200,
+        "query_p50_ms": 7.6669584996125195,
+        "query_p95_ms": 12.490736043764622,
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+        "sanity_queries": 20,
+        "threads": 2,
+        "throughput_chunks_per_s": 14.975134323528996,
+        "wall_seconds": 12.51
+      },
+      {
+        "batch_size": 8,
+        "cgroup_peak_mib": 295.50390625,
+        "chunk_tokens_max": 252,
+        "chunk_tokens_mean": 244.984375,
+        "chunk_tokens_min": 240,
+        "chunks": 128,
+        "contended": false,
+        "contention": {
+          "contended": false,
+          "other_containers_cpu_percent": 56.37,
+          "read_at": "2026-12-08T06:49:10+00:00"
+        },
+        "dim": 384,
+        "dim_ok": true,
+        "embed_seconds": 8.648332336997555,
+        "exit_code": 0,
+        "hit_at_1_with_instruction": 17,
+        "hit_at_1_without_instruction": 17,
+        "label": "bge-small-3",
+        "load_seconds": 0.38050799999473384,
+        "max_norm_deviation": 1.0884795886845211e-07,
+        "model": "BAAI/bge-small-en-v1.5",
+        "norm_ok": true,
+        "other_containers_cpu_percent": 56.37,
+        "peak_rss_mib": 297.20703125,
+        "query_count": 200,
+        "query_p50_ms": 7.8583539980172645,
+        "query_p95_ms": 14.949170549516557,
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55",
+        "sanity_queries": 20,
+        "threads": 2,
+        "throughput_chunks_per_s": 14.800541308110486,
+        "wall_seconds": 12.68
+      }
+    ],
+    "minilm": [
+      {
+        "batch_size": 8,
+        "cgroup_peak_mib": 313.59765625,
+        "chunk_tokens_max": 252,
+        "chunk_tokens_mean": 244.984375,
+        "chunk_tokens_min": 240,
+        "chunks": 128,
+        "contended": false,
+        "contention": {
+          "contended": false,
+          "other_containers_cpu_percent": 52.67,
+          "read_at": "2026-12-08T06:48:36+00:00"
+        },
+        "dim": 384,
+        "dim_ok": true,
+        "embed_seconds": 4.946609794998949,
+        "exit_code": 0,
+        "hit_at_1_with_instruction": 18,
+        "hit_at_1_without_instruction": 18,
+        "label": "minilm-1",
+        "load_seconds": 0.37802554100198904,
+        "max_norm_deviation": 5.7504438988331685e-09,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "norm_ok": true,
+        "other_containers_cpu_percent": 52.67,
+        "peak_rss_mib": 350.1328125,
+        "query_count": 200,
+        "query_p50_ms": 2.392812501057051,
+        "query_p95_ms": 3.238055653491755,
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "sanity_queries": 20,
+        "threads": 2,
+        "throughput_chunks_per_s": 25.876308280755993,
+        "wall_seconds": 7.61
+      },
+      {
+        "batch_size": 8,
+        "cgroup_peak_mib": 361.39453125,
+        "chunk_tokens_max": 252,
+        "chunk_tokens_mean": 244.984375,
+        "chunk_tokens_min": 240,
+        "chunks": 128,
+        "contended": true,
+        "contention": {
+          "contended": true,
+          "other_containers_cpu_percent": 102.14,
+          "read_at": "2026-12-08T06:49:00+00:00"
+        },
+        "dim": 384,
+        "dim_ok": true,
+        "embed_seconds": 5.012318294000579,
+        "exit_code": 0,
+        "hit_at_1_with_instruction": 18,
+        "hit_at_1_without_instruction": 18,
+        "label": "minilm-2",
+        "load_seconds": 0.37283383299654815,
+        "max_norm_deviation": 5.7504438988331685e-09,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "norm_ok": true,
+        "other_containers_cpu_percent": 102.14,
+        "peak_rss_mib": 346.48828125,
+        "query_count": 200,
+        "query_p50_ms": 2.8851245006080717,
+        "query_p95_ms": 5.049839546336437,
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "sanity_queries": 20,
+        "threads": 2,
+        "throughput_chunks_per_s": 25.537085334985157,
+        "wall_seconds": 7.87
+      },
+      {
+        "batch_size": 8,
+        "cgroup_peak_mib": 385.25390625,
+        "chunk_tokens_max": 252,
+        "chunk_tokens_mean": 244.984375,
+        "chunk_tokens_min": 240,
+        "chunks": 128,
+        "contended": false,
+        "contention": {
+          "contended": false,
+          "other_containers_cpu_percent": 38.62,
+          "read_at": "2026-12-08T06:49:25+00:00"
+        },
+        "dim": 384,
+        "dim_ok": true,
+        "embed_seconds": 6.052107627001533,
+        "exit_code": 0,
+        "hit_at_1_with_instruction": 18,
+        "hit_at_1_without_instruction": 18,
+        "label": "minilm-3",
+        "load_seconds": 0.41714958300144644,
+        "max_norm_deviation": 5.7504438988331685e-09,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "norm_ok": true,
+        "other_containers_cpu_percent": 38.62,
+        "peak_rss_mib": 346.0703125,
+        "query_count": 200,
+        "query_p50_ms": 2.513063001970295,
+        "query_p95_ms": 3.784936050578834,
+        "revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+        "sanity_queries": 20,
+        "threads": 2,
+        "throughput_chunks_per_s": 21.14965692760103,
+        "wall_seconds": 8.47
+      }
+    ]
+  },
+  "selfcheck": {
+    "bge-small": true,
+    "details": {
+      "bge-small": {
+        "exit_code": 0,
+        "ok": true,
+        "output": "Failed to export traces to localhost:4317, error code: StatusCode.UNAVAILABLE, error details: failed to connect to all addresses; last error: UNKNOWN: ipv6:%5B::1%5D:4317: Failed to connect to remote host: Connection refused"
+      },
+      "minilm": {
+        "exit_code": 0,
+        "ok": true,
+        "output": "Failed to export traces to localhost:4317, error code: StatusCode.UNAVAILABLE, error details: failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:4317: Failed to connect to remote host: Connection refused"
+      }
+    },
+    "minilm": true
+  },
+  "status": "confirmed",
+  "stopped_during_runs": "embedder",
+  "thresholds": {
+    "dim": 384,
+    "peak_rss_mib": 600,
+    "query_p95_ms_max": 50.0,
+    "throughput_min": 15.0
+  },
+  "workload_threshold": {
+    "chunks_per_s": 3.3333,
+    "corpus_chunks": 600,
+    "note": "Phase 5 inputs, recorded so Phase 5 can correct them",
+    "target_seconds": 180
+  }
+}

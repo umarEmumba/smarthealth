@@ -1,341 +1,224 @@
-# Roadmap: SmartHealth — Intelligent Healthcare Operations Platform (Part A)
+# Roadmap: SmartHealth — Intelligent Healthcare Operations Platform
 
-## Overview
+## Milestones
 
-Part A delivers a reliable, distributed healthcare-operations backend across three weeks, each week a phase, in strict dependency order. Week 1 lays the foundation — infra skeleton, identity/RBAC, patient/provider/clinic management, audit trail, and the first cut of the Architecture & Decision dashboard — with zero dependency on Temporal or Kafka, so it is buildable and demoable with no architectural risk. Week 2 builds the highest-scrutiny, highest-risk component: Temporal-orchestrated booking, cancel/reschedule, and visit-lifecycle sagas with real concurrency-safe slot reservation, compensation, and a modeled billing pre-check — the direct implementation of the project's core reliability requirement ("partial failures never corrupt scheduling state"). Week 3 is additive: it wires the event-driven backbone (Kafka + Schema Registry via transactional outbox), background workers (Celery + RabbitMQ with DLQ), event-derived analytics, full observability (Prometheus/Grafana/Jaeger/OTel with end-to-end trace propagation), and closes out the Architecture & Decision dashboard with data/event flows and the evaluation Q&A. This order exists specifically so events never need re-plumbing after the saga design shifts, and so Temporal — the component every research document flags as the single most scrutinized design decision — gets a full week with nothing else competing for attention.
+- ✅ **v1.0 Part A Core Platform** — Phases 1, 1.1, 2, 2.1, 3 (shipped 2026-12-06, override closeout; Phases 3.1 and 3.2 inserted but not executed, carried forward)
+- 🚧 **v2.0 Part B GenAI Layer** — Phases 4-9, Week 4 Data Preparation + Retrieval (in progress; Week 5 assistant and streaming follow in a later pass)
 
 ## Phases
 
+<details>
+<summary>✅ v1.0 Part A Core Platform (Phases 1-3) — SHIPPED 2026-12-06</summary>
+
+- [x] Phase 1: Foundation + Core Services (7/7 plans) — completed 2026-09-09
+- [x] Phase 1.1: Microservice Re-architecture (INSERTED) (10/10 plans) — completed 2026-10-12
+- [x] Phase 2: Scheduling + Service Workflow (12/12 plans) — completed 2026-11-10
+- [x] Phase 2.1: Week 1-2 mentor review remediation (INSERTED) (13/13 plans) — completed 2026-11-10
+- [x] Phase 3: Event-Driven System + Observability (26/26 plans) — completed 2026-11-12
+- [ ] Phase 3.1: Close gap NFR-01..08 (INSERTED) — not planned; carried forward (see MILESTONES.md Known Gaps)
+- [ ] Phase 3.2: v1.0 gap closure, security and reliability residuals (INSERTED) — not planned; carried forward
+
+Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/milestones/v1.0-REQUIREMENTS.md`. Audit: `.planning/milestones/v1.0-MILESTONE-AUDIT.md`.
+
+</details>
+
+### 🚧 v2.0 Part B GenAI Layer
+
+**Milestone Goal:** Searchable healthcare embeddings and a working, relevance-checked semantic retrieval pipeline over SmartHealth's operational data and synthetic clinic documents (Part B, Week 4: Data Preparation + Retrieval).
+
+**Overview:** Week 4 adds a new `knowledge` service that owns a pgvector-enabled `knowledge_db` in the existing Postgres, a local, memory-capped embedder, and the pipeline that turns synthetic clinic PDFs and stable operational facts (clinics, departments, providers, specialties, availability templates) into provenance-tagged vectors, searched through an authenticated, role- and clinic-scoped API. The order follows the dependencies. The Postgres image swap is blocking and comes first, together with the service skeleton, the embedder benchmark and the guarded catalog export routes (Phase 4). The corpus and the idempotent ingestion come next, with the golden-query set written alongside the corpus (Phase 5). Scoped search and the relevance evaluation follow once there is an index to search (Phase 6). Freshness comes after search, so a change can be observed through search (Phase 7). The retrieval NFRs and the end-to-end test come once there is something real to measure (Phase 8). The PRD traceability and the decision record are written last (Phase 9). The retrieval layer must never weaken the Part A core value, and must never leak PHI or cross-clinic data.
+
 **Phase Numbering:**
 
-- Integer phases (1, 2, 3): Planned milestone work, one per execution week
-- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+- Numbering continues from v1.0: the first v2.0 phase is Phase 4. The unexecuted v1.0 Phases 3.1 and 3.2 are carried-forward known gaps and are not part of v2.0.
+- Decimal phases (e.g. 5.1) are urgent insertions (marked with INSERTED).
 
-- [x] **Phase 1: Foundation + Core Services** - Infra skeleton, identity/RBAC, patient/provider/clinic/department management, audit trail, tracing conventions, and dashboard v1 (completed 2026-09-09)
-- [x] **Phase 1.1: Microservice Re-architecture** (INSERTED) - Split the Phase 1 monolith into independently deployable services with their own databases, an API gateway, and RS256/JWKS token verification (week-1 mentor feedback) (completed 2026-10-12)
-- [x] **Phase 2: Scheduling + Service Workflow** - Temporal-orchestrated booking/cancel/reschedule/visit sagas with conflict prevention, idempotency, waitlist, and modeled billing pre-check (completed 2026-11-10)
-- [x] **Phase 2.1: Week 1-2 mentor review remediation** (INSERTED) - Appointment state machine and check-in window, provider schedule-change propagation, post-commit saga safety, reconcilers, Week 1 carry-overs, quantified NFRs and a load test (week 1-2 mentor feedback) (completed 2026-11-10)
-- [x] **Phase 3: Event-Driven System + Observability** - Kafka event backbone, Celery background workers, event-derived analytics, full observability, and dashboard closeout (completed 2026-11-12)
+**Cross-cutting notes:**
+
+- Metrics for KOBS-01 are added as each component lands in Phases 4-7 (embedder, ingestion, search, consumer). Phase 8 completes coverage, scrape jobs and the dashboard, and verifies them.
+- Each phase records its decisions in its SUMMARY and in PROJECT.md Key Decisions, so Phase 9 compiles and justifies decisions that already exist.
+- Decided at milestone start, not open: appointments are embedded as policy and vocabulary only; the embedder is a separate memory-capped container with a measured fallback; ingestion and sync run on Temporal, not Celery; no upload endpoint; hybrid search is deferred (RET-09).
+- Sizing: this whole milestone is one assignment week. Phases 5 and 6 are the heaviest; each carries a split proposal below.
+
+- [x] **Phase 4: Knowledge Foundation** - pgvector image swap and `knowledge_db`, authenticated `knowledge` service skeleton, benchmarked local embedder, guarded catalog export routes, existing suite still green (completed 2026-12-08)
+- [ ] **Phase 5: Corpus and Ingestion** - Seeded synthetic clinic PDFs with hard cases, structure-aware parsing and chunking, operational catalog records, idempotent Temporal ingestion with generation swap, PHI canary, golden-query set v0
+- [ ] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter
+- [ ] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
+- [ ] **Phase 8: Retrieval Observability and Measured NFRs** - Retrieval metrics and traces, provisioned Grafana dashboard, retrieval NFRs defined and measured on the real stack, real-stack end-to-end test
+- [ ] **Phase 9: Part B Documentation and Decision Record** - Architecture docs, README and ERD, decision record, Architecture & Decision dashboard and re-embed runbook, Part B PRD with feature traceability
 
 ## Phase Details
 
-### Phase 1: Foundation + Core Services
+### Phase 4: Knowledge Foundation
 
-**Goal**: Operators can authenticate with role-scoped access, register and manage patients/providers/clinics/departments with consistent state, every mutating action is captured in an audit trail with no PHI in logs, the full stack runs locally with health checks, and the Architecture & Decision dashboard exists showing the system diagram and initial tech-choice rationale.
-**Depends on**: Nothing (first phase)
-**Requirements**: IAM-01, IAM-02, IAM-03, IAM-04, PPL-01, PPL-02, PPL-03, PPL-04, ORG-01, ORG-02, ORG-03, OBS-04, DASH-01, DASH-02
+**Goal**: The platform runs a pgvector-enabled Postgres with every existing database intact and a new authenticated `knowledge` service on its own `knowledge_db`. A local, memory-capped embedder serves vectors, with its cost on this machine measured. The knowledge service can read catalog data only through guarded export routes. The whole existing test suite stays green.
+**Depends on**: Phase 3 (the shipped v1.0 stack)
+**Requirements**: KNW-01, KNW-02, KNW-03, KNW-04, KNW-05
 **Success Criteria** (what must be TRUE):
 
-  1. A user can register and log in as patient, provider, front-desk, or admin, receiving a session/token validated on every subsequent protected request.
-  2. Role-based access control is enforced end-to-end — e.g., a front-desk account can manage appointments but is rejected (403) attempting an admin-only operation.
-  3. Front-desk/admin can register and retrieve a patient profile, and admin can register a provider with one or more specialties and configure availability windows, with reads reflecting the latest committed state.
-  4. Admin can create a clinic and departments within it, and providers/slots are visibly scoped to the correct clinic/department.
-  5. Every mutating profile/operational action produces an audit-trail entry (who, what, when) inspectable in MongoDB, with no PHI content present in application logs.
-  6. `docker compose up` brings up the full stack (Postgres, MongoDB, Redis, plus Kafka/Temporal/RabbitMQ/observability scaffolding even if not yet wired into code) with passing health checks, and the self-contained HTML dashboard opens with an architecture diagram and documented technology tradeoffs (including NoSQL choice, Temporal, Kafka+RabbitMQ split, Postgres system-of-record, Redis role).
+  1. After the Postgres image is swapped to `pgvector/pgvector:0.8.7-pg15-trixie` on the existing volume, every v1.0 database still holds its data. `knowledge_db` exists with the `vector` extension, created by the bootstrap script as superuser and not by a service migration.
+  2. Through the gateway, a knowledge endpoint answers 401 without a token and succeeds with a valid JWT verified from the JWKS. The service reports healthy and runs its own Alembic migrations under its own database role. Every other service's role is refused a connection to `knowledge_db`.
+  3. The `embedder` container returns vectors of the configured dimension (384 for the provisional `BAAI/bge-small-en-v1.5`) for a batch, with no network access at runtime, under a memory limit and thread caps. Its peak memory, throughput and query latency, measured on this machine, are recorded together with the fallback to use if the memory budget does not fit.
+  4. A knowledge service token reads clinics, departments and providers from the new Organization and Provider catalog export routes. A request with no token gets 401, a token from any other caller gets 403, and a test fails if the knowledge service gains a Patient-service client.
+  5. The existing test suite passes after the image swap and the new containers. This includes the Compose connection-budget test, updated together with its comment, and the Prometheus configuration test.
 
-**Plans**: 7/7 plans executed
+**Notes**:
 
-**Wave 1**
+- Blocking first step: swap the image on the existing volume. Never use the bookworm tag, and never run `docker compose down -v`. Take a `docker stats` snapshot before the new containers are added (about 1.7 GiB of the 7.65 GiB Docker VM is free).
+- Research spike: benchmark the embedder on the target machine. Compare the provisional `bge-small-en-v1.5` (fastembed, ONNX) against the fallback `all-MiniLM-L6-v2` on peak RSS, chunks/s, query p50, offline start and query/passage prefix handling. Choose a separate container or the in-process single-worker fallback from the measured budget.
+- The connection budget is 241 of 297 now and about 275 after the change. Keep the knowledge pools small.
+- Known v1.0 test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway` (it fails on specialty list ordering).
+- Parallel option: the corpus generator, parser and chunker (ING-01..03) are pure code with no dependency on this phase and may start alongside it.
 
-- [x] 01-01-scaffold-compose-pytest-PLAN.md — Project scaffolding, full-stack Docker Compose with health checks (OBS-04), pytest infrastructure
+**Plans**: 11/11 plans complete
 
-**Wave 2** *(blocked on Wave 1 completion)*
+Plans:
 
-- [x] 01-02-data-model-migrations-PLAN.md — SQLAlchemy 2.0 async data model + Alembic migrations (all entities, empty provider_slots with GiST exclusion constraint) + Mongo audit indexes
+- [x] 04-01-PLAN.md — Bring the stack up on current images; record docker stats, DB integrity and test baselines (non-e2e and e2e failure lists); backup and rollback tooling; amended D-08 rule coded (wave 1)
+- [x] 04-02-PLAN.md — Compose and bootstrap changes proven on an empty pgvector cluster, owner go/no-go right before the first stop, live swap with rehearsal and exact before/after diff, post-swap regression against the baseline failure lists (wave 2)
+- [x] 04-03-PLAN.md — Identity knowledge client, Organization clinic/department catalog exports, secrets --only-missing (wave 3)
+- [x] 04-04-PLAN.md — Provider catalog export and availability-route widening for knowledge (wave 3)
+- [x] 04-05-PLAN.md — Package legitimacy gate, then the embedder service with a baked pinned model, shared libs/embedding backend and offline selfcheck (wave 3)
+- [x] 04-06-PLAN.md — Knowledge service skeleton: status via gateway, health and readiness, gateway row, harness registration (wave 3)
+- [x] 04-07-PLAN.md — Knowledge Alembic baseline, database isolation, no-Patient architecture test, knowledge Dockerfile built under the approved pin (wave 4)
+- [x] 04-08-PLAN.md — Pre-add snapshot and D-08 projection first, then knowledge on the live stack with CMD-contract and D-12 guards, image roll through the gateway, catalog client, budget 251/297 (wave 5)
+- [x] 04-09-PLAN.md — Owner confirms the embedder topology from the projection; separate-container branch deploys the embedder (wave 6)
+- [x] 04-10-PLAN.md — Conditional D-08 in-process fallback: embedder inside the knowledge image with one worker (no-op when separate container) (wave 7)
+- [x] 04-11-PLAN.md — Embedder benchmark at real limits, model decision (including a documented-gap path), regression against the baseline failure lists, then the Semgrep and code-review gate (wave 8)
 
-**Wave 3** *(blocked on Wave 2 completion)*
+### Phase 5: Corpus and Ingestion
 
-- [x] 01-03-tracer-auth-rbac-audit-PLAN.md — TRACER: end-to-end register→login→RBAC-scoped request→audit→PHI-safe log/trace (IAM-01/02/03/04)
-
-**Wave 4** *(blocked on Wave 3 completion)*
-
-- [x] 01-04-clinic-department-crud-PLAN.md — Clinic + department CRUD, admin-only, clinic-scoped, audited (ORG-01/02/03)
-
-**Wave 5** *(blocked on Wave 4 completion)*
-
-- [x] 01-05-patient-provider-availability-crud-PLAN.md — Patient + provider (with specialties) + availability-template CRUD, PHI-safe (PPL-01/02/03/04)
-
-**Wave 6** *(blocked on Wave 5 completion)*
-
-- [x] 01-06-dashboard-reconciliation-PLAN.md — Reconcile the self-contained Architecture & Decision dashboard to the actual build (DASH-01/02)
-
-**Wave 7** *(gap-closure, blocked on Wave 4/5 completion)*
-
-- [x] 01-07-crud-update-softdelete-PLAN.md — PATCH + soft-delete (deactivate) for clinics/departments/patients/providers/availability, closing the PPL-01/ORG-01/ORG-02 "manage" gap surfaced in Phase 1 verification (no hard deletes)
-
-### Phase 01.1: Microservice Re-architecture (INSERTED)
-
-**Goal**: The Phase 1 monolith (`services/identity`) is re-delivered as a true microservice architecture, following week-1 mentor review feedback. Each bounded context runs as an independently deployable service that owns its own database. There are no cross-service foreign keys or shared-table reads, and traffic enters through an API gateway. All Phase 1 behaviour (IAM, RBAC, patient/provider/clinic/department CRUD, audit, PHI-safe logging) keeps working end-to-end. The Architecture & Decision dashboard records the monolith→microservices decision and the service map.
-**Depends on**: Phase 1
-**Requirements**: Re-delivers IAM-01..04, PPL-01..04, ORG-01..03, OBS-04, DASH-01/02 under the new architecture (no new functional requirements)
+**Goal**: Synthetic clinic documents and operational catalog data become provenance-tagged, embedded chunks in `knowledge_db`. They arrive through an idempotent, recoverable Temporal ingestion that no patient data can enter. A hand-written golden-query set exists alongside the corpus.
+**Depends on**: Phase 4
+**Requirements**: ING-01, ING-02, ING-03, ING-04, ING-05, ING-06
 **Success Criteria** (what must be TRUE):
 
-  1. The Phase 1 domain is split into separately deployable services (locked in 01.1-CONTEXT.md: API Gateway, Identity, Organization, Provider, Patient, plus a Scheduling skeleton that owns `provider_slots`; audit remains a shared library until Phase 3). Each has its own codebase directory, Dockerfile, Alembic migrations, and database. No service connects to another service's database.
-  2. Cross-service foreign keys (users→clinics, patients→users/clinics, providers→users/departments, availability_templates→departments, provider_slots→providers) are replaced by ID references. Integrity is validated through the owning service's API or through local copies of other services' data kept up to date by events.
-  3. Identity is the only service that issues tokens (RS256 signing plus a JWKS endpoint). Every other service verifies tokens locally with the public key and enforces RBAC itself. The gateway routes all external traffic and applies rate limiting.
-  4. Shared `libs/` is limited to infrastructure code (token verification, audit client, OTel/logging) and never shares domain models. Audit entries stay PHI-safe, and every service's traces carry a shared trace context across service-to-service calls.
-  5. `docker compose up` starts every service plus the infrastructure with passing health checks. The existing Phase 1 test scenarios pass through the gateway, and the dashboard shows the updated service-map diagram and the rationale for the microservices move.
+  1. Running the seeded generator twice yields identical synthetic clinic PDFs: service catalogue, clinic policies, provider bios, FAQs, and appointment and billing/cancellation policy. They include the four hard cases: a two-column page, a table spanning pages with a repeated header, a running header and footer, and an image-only page. Parsing keeps headings and tables and drops the running header and footer. The image-only page fails the run loudly instead of storing empty text.
+  2. Every stored chunk is one unit of meaning: a table row rewritten as a self-contained sentence, a whole policy clause, or one FAQ question and answer. No chunk is truncated by the embedder's token budget. Each chunk carries document id, page, section, clinic scope, audience, model, dimension, chunker version and content hash.
+  3. Each active clinic, department and provider (with specialties and availability templates) is stored as exactly one self-contained text record built from the catalog export routes. No appointment record, slot row or patient-linked field is present in the store.
+  4. Re-running ingestion on unchanged input writes nothing, and changing one document replaces only its changed chunks. Killing the worker mid-run leaves the previous generation fully visible. Every run appears as a Temporal workflow with a per-document status.
+  5. A PHI canary test proves that a planted patient identifier never reaches the vector store or any log line. Ingestion logs carry only ids, hashes and counts.
 
-**Plans:** 10/10 plans complete (sequential waves — shared working tree and shared live test infrastructure)
+**Notes**:
 
-**Wave 1**
+- Also written here: golden-query set v0, with paraphrase, exact-term, cross-document, out-of-scope and filtered buckets. It is written by hand from the corpus, never generated by the embedder, and is scored under RET-04 in Phase 6.
+- The corpus includes documents for clinic A only, clinic B only, and staff only, so the Phase 6 RBAC tests have something that could leak.
+- Research spike: test the extractor on the hard-case fixtures (pdfplumber chosen, pypdf as fallback, PyMuPDF excluded for its AGPL licence). Start chunks at 200-350 tokens minus the query/passage prefix. Strip invisible text and keep doc_id/page provenance for Week 5 prompt-injection hygiene. Size the Temporal activity executor for CPU-bound parsing.
+- Size flag: this is the largest phase (6 requirements across corpus, parsing and chunking, and durable ingestion). If planning shows it will not fit its share of the week, split it with /gsd-phase into "Corpus, parsing and chunking" (ING-01, ING-02, ING-03 and the golden set; pure code, no database) and "Durable ingestion into the vector store" (ING-04, ING-05, ING-06).
 
-- [x] 01.1-01-PLAN.md — TRACER: Identity on its own database with RS256 signing + JWKS, infrastructure-only shared libs, idempotent database-per-service bootstrap, multi-app test harness (IAM-01..04, OBS-04)
+**Plans**: TBD
 
-**Wave 2** *(blocked on Wave 1 completion)*
+Plans:
 
-- [x] 01.1-02-PLAN.md — Identity parity: account lifecycle, duplicate-registration race, relocated identity/audit/bootstrap tests (IAM-01..04)
+- [ ] TBD (run /gsd-plan-phase 5 to break down)
 
-**Wave 3** *(blocked on Wave 2 completion)*
+### Phase 6: Scoped Semantic Search and Relevance
 
-- [x] 01.1-03-PLAN.md — API gateway core + Organization service (clinics, departments, internal reference lookups); every test now travels through the gateway (ORG-01..03)
-
-**Wave 4** *(blocked on Wave 3 completion)*
-
-- [x] 01.1-04-PLAN.md — Connected cross-service traces, package-legitimacy checkpoint (tenacity, opentelemetry-instrumentation-httpx), gateway rate limiting (IAM-03/04)
-
-**Wave 5** *(blocked on Wave 4 completion)*
-
-- [x] 01.1-05-PLAN.md — D-05 reference-check client, users.clinic_id validation, service tokens, Identity /internal/users (IAM-01/03/04, ORG-03)
-
-**Wave 6** *(blocked on Wave 5 completion)*
-
-- [x] 01.1-06-PLAN.md — Patient service (only PHI holder) with clinic/user reference checks (PPL-01, PPL-04)
-
-**Wave 7** *(blocked on Wave 6 completion)*
-
-- [x] 01.1-07-PLAN.md — Provider service (providers, specialties, availability) with department/user checks, no-cascade deactivation, /internal/providers (PPL-02..04, ORG-03)
-
-**Wave 8** *(blocked on Wave 7 completion)*
-
-- [x] 01.1-08-PLAN.md — Scheduling skeleton (provider_slots + exclusion constraint), per-service Dockerfiles, Compose wiring with the gateway as sole ingress, real-stack smoke test (OBS-04, ORG-03)
-
-**Wave 9** *(blocked on Wave 8 completion)*
-
-- [x] 01.1-09-PLAN.md — Monolith retirement + isolation invariant suite (OBS-04, PPL-01, ORG-03)
-
-**Wave 10** *(blocked on Wave 9 completion)*
-
-- [x] 01.1-10-PLAN.md — Architecture & Decision dashboard service map + decision records, README, architecture/ERD docs (DASH-01, DASH-02)
-
-### Phase 2: Scheduling + Service Workflow
-
-**Goal**: Booking, rescheduling, cancelling, and completing a visit are reliable and consistent under concurrent load — every multi-step transition is Temporal-orchestrated, double-booking is impossible at the data layer, retries never duplicate effects, partial failures compensate cleanly with no corrupted state, and the dashboard is extended with workflow/state diagrams and the "why Temporal" rationale.
-**Depends on**: Phase 1.1 (microservice re-architecture — scheduling/visit/billing are built as their own services)
-**Requirements**: SCHED-01, SCHED-02, SCHED-03, SCHED-04, SCHED-05, SCHED-06, SCHED-07, SCHED-08, VISIT-01, VISIT-02, VISIT-03, VISIT-04, VISIT-05, BILL-01, BILL-02
+**Goal**: An authenticated user can search the knowledge base through the gateway. They get cited, relevant chunks limited to what their role and clinic may see. The relevance bar is one a broken embedder cannot pass. The same scoped search is available as a LangChain retriever for the Week 5 assistant.
+**Depends on**: Phase 5
+**Requirements**: RET-01, RET-02, RET-03, RET-04, RET-05, RET-07
 **Success Criteria** (what must be TRUE):
 
-  1. A patient/front-desk user can book an appointment against an available slot, and the appointment is marked confirmed only after the full Temporal saga (validate → reserve slot → prevent conflicts → schedule notification → billing pre-check → confirm) completes successfully.
-  2. Under a concurrent load test, parallel booking attempts against the same provider slot never produce more than one confirmed appointment — enforced by a Postgres-level constraint, not application logic alone.
-  3. Retried/duplicate booking requests (same idempotency key) never create a second appointment, and visit-state transitions (checked-in → in-progress → complete) are safely repeatable without duplicate side effects.
-  4. A patient/front-desk user can reschedule (old slot released and new slot reserved atomically) or cancel (slot released, billing/refund state updated) an appointment, and a freed slot correctly advances the waitlist to the next matching patient.
-  5. A deliberately-failed booking (e.g., billing pre-check failure) leaves no corrupted or half-true state — compensating actions run as forward transactions (release, reverse, notify) preserving full audit history, never a hard delete or silent rollback.
-  6. Front-desk can check in a confirmed appointment and advance it through visit states in real time queryable by ops staff, and completing a visit triggers downstream billing/follow-up/analytics work without blocking the transition; the dashboard now shows booking/visit workflow diagrams and the Temporal rationale.
+  1. `POST /api/knowledge/search` through the gateway returns the top-k chunks with scores and citations (document, plus page or section) and never the embedding vectors. A canary test shows the query text appears in no log line and no span.
+  2. Negative tests across the four roles and two clinics show no result above the caller's role and none from another clinic. A request for another clinic returns 403. Role and clinic predicates run in the same SQL statement as the vector search.
+  3. A filtered search returns k results whenever at least k matching chunks exist. An `EXPLAIN` test with sequential scans disabled shows the HNSW index path.
+  4. The golden-query set from Phase 5 is scored with hit@1/3/5 and MRR against keyword and random baselines, from a CLI and as a non-skippable pytest. The real model clears the quality bar, a random embedder fails it, and out-of-scope queries fall below a calibrated abstain threshold.
+  5. An oversized request body or query is rejected. Search answers 503, not an empty result, when the embedder is down. The same scoped search is callable as a `langchain-core` `BaseRetriever` and returns the same results as the API.
 
-**Plans:** 12 plans (sequential waves — shared working tree and shared live test infrastructure)
+**Notes**:
 
-**Execution status (2026-10-13):** all 12 plans executed (each has a SUMMARY). Phase NOT yet complete: phase verification — the full non-e2e regression, the deferred tests listed in the 02-1x SUMMARY files and the 02-12 human dashboard check — is pending by user request.
+- Light spike: filtered HNSW at this corpus size. Set `SET LOCAL hnsw.iterative_scan = relaxed_order` per transaction, never with a session `SET`. Tune `ef_search` and check whether a materialized re-sort is needed. Tune chunk size on the golden set.
+- Use the eval numbers to decide whether hybrid search (RET-09, deferred) is worth a later pass. Record the decision.
+- Size flag: 6 requirements on one code path. If needed, split into "Scoped search API" (RET-01, RET-02, RET-03, RET-05) and "Relevance evaluation and retriever adapter" (RET-04, RET-07).
 
-**Wave 1**
+**Plans**: TBD
 
-- [x] 02-01-PLAN.md — Internal auth foundations: Identity client-credentials service-token mint, per-audience `aud` + required `exp`, allowed-caller checks, write-capable internal client, idempotent audit writer (SCHED-01/02/08)
+Plans:
 
-**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] TBD (run /gsd-plan-phase 6 to break down)
 
-- [x] 02-02-PLAN.md — Scheduling data layer: appointments/idempotency/history tables, active-slot unique index, patient-overlap EXCLUDE, one-transaction accept, retry-safe state steps, 1-of-50 concurrency proof (SCHED-03/04/08)
+### Phase 7: Index Freshness
 
-**Wave 3** *(blocked on Wave 2 completion)*
-
-- [x] 02-03-PLAN.md — Internal reference lookups: Patient internal router, Provider availability + by-user, clinic IANA timezone (SCHED-01, VISIT-02)
-
-**Wave 4** *(blocked on Wave 3 completion)*
-
-- [x] 02-04-PLAN.md — Slot supply: DST-safe on-demand generation over a 28-day horizon, search, withdrawal, Scheduling gateway routes, shared seed helper (SCHED-01)
-
-**Wave 5** *(blocked on Wave 4 completion)*
-
-- [x] 02-05-PLAN.md — Billing service: deterministic pre-check and refund/finalize state machine, visit_db/billing_db provisioning, gateway row (BILL-01/02)
-
-**Wave 6** *(blocked on Wave 5 completion)*
-
-- [x] 02-06-PLAN.md — Temporal booking saga: temporalio checkpoint + pin, async 202 booking API, BookingWorkflow with reverse-order compensation, scheduling worker, contract/trace tests (SCHED-01/02/04, BILL-01)
-
-**Wave 7** *(blocked on Wave 6 completion)*
-
-- [x] 02-07-PLAN.md — Failure hardening: forced-billing-failure compensation, hold reaper + pending-starter Schedules, HTTP single-winner proof, history replay, worker-crash e2e (SCHED-03/04/08)
-
-**Wave 8** *(blocked on Wave 7 completion)*
-
-- [x] 02-08-PLAN.md — Cancel and reschedule workflows: cutoff refund policy, 409 while pending, atomic reserve-then-swap with billing re-link (SCHED-05/06, BILL-02)
-
-**Wave 9** *(blocked on Wave 8 completion)*
-
-- [x] 02-09-PLAN.md — Waitlist: FIFO SKIP LOCKED claim, auto-book via child BookingWorkflow, failure skip and lost-race put-back, cancel/reschedule advance behind `workflow.patched` with replay proof (SCHED-07)
-
-**Wave 10** *(blocked on Wave 9 completion)*
-
-- [x] 02-10-PLAN.md — Visit service: check-in against Scheduling's internal appointment lookup, duplicate-safe state machine, provider ownership, clinic-scoped visit list (VISIT-01/02/03/05)
-
-**Wave 11** *(blocked on Wave 10 completion)*
-
-- [x] 02-11-PLAN.md — Non-blocking visit completion: VisitCompletedWorkflow (billing finalize, follow-up/analytics intents), visit worker, sweeper Schedule + run-on-start (VISIT-04, BILL-02)
-
-**Wave 12** *(blocked on Wave 11 completion)*
-
-- [x] 02-12-PLAN.md — Compose wiring for Billing/Visit APIs and both workers, real-stack e2e flows, one-command concurrent-booking demo, docs + dashboard v3, requirement-coverage gate, human dashboard check (all 15)
-
-### Phase 02.1: Week 1-2 mentor review remediation (INSERTED)
-
-**Goal:** Close every gap raised in the mentor's Week 1 + Week 2 review before Phase 3 starts, without losing the praised design (database-enforced races, disciplined saga, layered idempotency, `workflow.patched` plus replay tests): the appointment state machine is complete (checked_in, completed, no_show, check-in window, no cancel or reschedule after check-in); provider schedule changes withdraw future slots and flag affected bookings; failures after commit never undo a committed booking; stuck states are reconciled and billing keeps retrying; the Week 1 carry-overs are fixed (token rotation and logout, bcrypt off the event loop, case-insensitive email, self-views, pagination); and the PRD carries quantified NFRs with a runnable load test.
-**Requirements**: VISIT-01, VISIT-02, VISIT-03, VISIT-04, SCHED-01, SCHED-02, SCHED-05, SCHED-06, SCHED-07, SCHED-08, BILL-02, IAM-01, IAM-02, IAM-03, PPL-03, PPL-04, ORG-01, DASH-02, DASH-04 (re-hardened), plus mentor-review items M1, M2, S3, S4, S5, S6, S7, C1, C2, C3, C4, C5, D1, D2; this phase also defines NFR-01..NFR-08 in REQUIREMENTS.md (targets only; measuring them is Phase 3)
-**Depends on:** Phase 2
+**Goal**: When operational data changes, it is re-chunked, re-embedded and searchable within a documented delay, without one embed call per event. Clinic, department and provider edits are caught by a scheduled catalog sync. Availability changes are caught by an idempotent consumer of `provider.schedule_changed`.
+**Depends on**: Phase 6
+**Requirements**: FRESH-01, FRESH-02
 **Success Criteria** (what must be TRUE):
 
-  1. An appointment moves confirmed -> checked_in (inside a time window around the slot, decided by the database clock) -> completed, and a no-show becomes no_show; once checked in, cancel and reschedule are refused at the API and in the workflows, and the slot stays reserved (M1).
-  2. Editing or deactivating an availability template, or deactivating a provider, withdraws the affected future slots and flags already-booked appointments through a durable, replay-recorded schedule-change workflow (M2).
-  3. A compensation never undoes a confirmed booking, an audit failure after commit is non-fatal, the booking notification is requested only after confirm, past slots cannot be booked, and a freed slot is offered to the waitlist again after a direct booking fails (S3, S5, S6, S7).
-  4. Reconcilers settle pending appointments whose workflow died, waitlist entries stuck in matched, orphaned billing and unsettled visits, and visit billing keeps retrying instead of being skipped (S4).
-  5. Refresh tokens are single-use and logout kills them, bcrypt runs off the event loop, emails are case-insensitive, patients and providers can read their own data, and the three list endpoints are paginated (C1..C5).
-  6. The PRD has quantified NFRs (throughput, latency, availability, durability, contention) with a single numeric source, and a k6 load test and seed script exist (D1, D2).
+  1. After an admin edits a provider's specialties or a clinic's details, the next scheduled catalog sync makes the new text searchable. It re-embeds only the records whose content hash changed, and a sync with nothing changed embeds nothing.
+  2. After a clinic, department or provider is deactivated, it stops appearing in search results once the sync has run.
+  3. An edit to an availability template becomes searchable within the documented delay through the `provider.schedule_changed` consumer. Replaying the same event changes nothing. A burst of events for one provider costs one re-embed of that provider's record, not one embed call per event.
+  4. A malformed `provider.schedule_changed` message goes to the knowledge dead-letter topic, and the consumer carries on with the next message.
 
-**Plans:** 13/13 plans executed (waves ordered by file ownership; plans in one wave touch disjoint files and databases)
+**Notes**:
 
-**Wave 1**
+- Kafka is a change signal only, because events carry ids. Content is re-read from the Phase 4 export routes and goes through the Phase 5 hash-diff pipeline.
+- Appointment events are not consumed, because appointments are policy and vocabulary only. Clinic, department and provider-profile edits emit no events, so the scheduled sync covers them.
+- No deep research is needed. Reuse the v1.0 shared consumer base: `claim_event` in the same transaction as the effect, the DLQ conventions and start-offset pinning. Register the new topic and consumer group in the event catalog.
+- If time runs short, FRESH-02 is the easiest item to defer, because the sync alone also catches schedule changes, only later. Moving it out of v2.0 needs the owner's decision.
 
-- [x] 02.1-01-appointment-state-machine-PLAN.md — TRACER: checked_in/completed/no_show states, widened slot constraints, DB-clock check-in window, internal check-in/complete routes, cancel/reschedule refusal (M1)
-- [x] 02.1-02-identity-carryovers-PLAN.md — single-use rotated refresh tokens and logout revocation, bcrypt off the event loop, case-insensitive email with a safe migration (C1, C2, C3)
-- [x] 02.1-03-list-pagination-PLAN.md — limit/offset, stable order and X-Total-Count on patient, provider and clinic lists (C5)
-- [x] 02.1-04-nfr-and-load-test-PLAN.md — NFR-01..08 in the PRD, docs/nfr.md, single-source nfr.json, load-test seed script and k6 profiles (D1, D2)
+**Plans**: TBD
 
-**Wave 2** *(blocked on Wave 1 completion)*
+Plans:
 
-- [x] 02.1-05-provider-schedule-change-feed-PLAN.md — Provider schedule-change event table written atomically with each change, plus the internal feed and acknowledgement (M2)
-- [x] 02.1-06-visit-checkin-integration-PLAN.md — Visit check-in moves the appointment to checked_in first, window refusals, retry convergence (M1)
-- [x] 02.1-07-booking-saga-reliability-PLAN.md — patched BookingWorkflow (notify after confirm, waitlist re-offer), state-guarded compensations, non-fatal post-commit audits, past-slot rejection (S3, S5, S6, S7)
+- [ ] TBD (run /gsd-plan-phase 7 to break down)
 
-**Wave 3** *(blocked on Wave 2 completion)*
+### Phase 8: Retrieval Observability and Measured NFRs
 
-- [x] 02.1-08-schedule-change-workflow-PLAN.md — poller Schedule and ScheduleChangeWorkflow withdraw stale slots, flag booked appointments, second pass for held slots (M2)
-- [x] 02.1-09-visit-completion-sync-PLAN.md — patched fourth branch completes the appointment, settlement markers in visit_db (M1)
-
-**Wave 4** *(blocked on Wave 3 completion)*
-
-- [x] 02.1-10-visit-billing-reconciler-PLAN.md — open-ended visit billing retry behind workflow.patched and a visit reconciler Schedule (S4)
-- [x] 02.1-11-scheduling-reconciler-PLAN.md — reconciler for dead pending bookings, stuck waitlist entries, orphaned billing and no-shows; reaper offers freed slots to the waitlist (S4, S5, M1)
-- [x] 02.1-12-self-service-views-PLAN.md — GET /api/patients/me and provider read access to own appointments (C4)
-
-**Wave 5** *(blocked on Wave 4 completion)*
-
-- [x] 02.1-13-docs-closeout-PLAN.md — README, architecture doc, ERD, dashboard and decision log updated; review-item traceability test; full non-e2e regression (all items)
-
-### Phase 3: Event-Driven System + Observability
-
-**Goal**: Every state change reliably becomes a durable, replayable event with no dual-write gaps, background jobs run independently of user-facing flows with guaranteed at-least-once delivery and no silent loss, operators can see the five core operational metrics derived from the event stream, and every critical flow is traceable end-to-end and observable via metrics/logs/dashboards — with the Architecture & Decision dashboard fully closed out.
-**Depends on**: Phase 2
-**Requirements**: EVENT-01, EVENT-02, EVENT-03, EVENT-04, EVENT-05, NOTIF-01, NOTIF-02, NOTIF-03, NOTIF-04, ANLY-01, ANLY-02, ANLY-03, ANLY-04, ANLY-05, ANLY-06, OBS-01, OBS-02, OBS-03, DASH-03, DASH-04
+**Goal**: A failure anywhere in the retrieval pipeline can be diagnosed from metrics, traces and a Grafana dashboard. The retrieval layer's quantified NFRs are measured on the real stack and stated plainly as met or not met. One end-to-end test proves the full path through the gateway.
+**Depends on**: Phase 7
+**Requirements**: KOBS-01, KOBS-02, RET-06, RET-08
 **Success Criteria** (what must be TRUE):
 
-  1. Booking/cancellation/reschedule/visit-completion/provider-schedule-change/analytics events are published to Kafka with a registered schema via a transactional outbox — killing the process between DB commit and event publish never loses or duplicates the event, and consumers tolerate at-least-once redelivery without duplicate side effects.
-  2. Booking, cancellation, and reschedule each trigger an asynchronous patient notification that never blocks the booking transaction; appointment reminders and post-visit follow-ups are scheduled and delivered by Celery/RabbitMQ workers, which retry on failure without double-sending and route poison messages to a dead-letter queue.
-  3. An operator can view all five operational metrics (total patients, appointments over time, completed visits, cancellation rate, average wait time), each computed from the Kafka event stream/projections rather than by polling the transactional database on the hot path.
-  4. Every service exposes Prometheus metrics visible in Grafana dashboards for critical flows, and a single booking request can be traced end-to-end in Jaeger across HTTP → Temporal workflow/activity → Kafka → Celery as one connected trace (not disconnected fragments), with structured logs available for booking, availability sync, billing, notifications, and background workers.
-  5. The Architecture & Decision dashboard shows the key data/event flows (booking, cancel/reschedule, visit lifecycle, notifications, analytics) and includes a prepared evaluation Q&A section, complete and current as of this phase's close.
+  1. Prometheus shows the knowledge API, the knowledge worker and the embedder as up. It has metrics for search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog, index freshness and embedder latency. A search produces one connected trace across gateway, knowledge and embedder, and its spans carry counts and ids only.
+  2. A Grafana dashboard provisioned from files shows those metrics. An embedder outage or a slow search stage can be traced to its stage from the dashboard and the trace.
+  3. The retrieval NFRs are defined with justification in one source that the docs and tests read: search p95 and p99 latency, golden-set hit@k and MRR floors, ingest throughput, and freshness delay. Each is measured on the real Compose stack and recorded as met or not met, as plainly as the Part A NFRs.
+  4. One end-to-end test on the real Compose stack ingests the synthetic corpus. Through the gateway, it returns a cited, correctly scoped answer for a staff user and for a public user, and the public user never sees a staff-only chunk.
 
-Success criterion 1 is defined honestly (research F4): no loss, at-least-once on the wire, effect-level exactly-once through idempotent consumers, proven by forced redelivery (plans 03-05, 03-11, 03-17). Notifications reach the fake provider once per dedupe key even across a worker kill (plan 03-02); a real provider must accept an idempotency key for the same guarantee (documented in plan 03-18).
+**Notes**:
 
-**Plans:** 26/26 plans complete: 20/20 executed in 13 waves (revised after plan-check: every plan under 15 files and at most 3 tasks; one plan per wave edits `infra/docker-compose.yml`; disruptive live-stack proofs run in waves of their own), plus 6 gap-closure plans (0/6 executed) from the phase verification (CR-01 event reliability, CR-02 metrics correctness), in waves 14-19, one plan per wave because they share the live stack (revised after plan-check: the multiprocess rollout split into 03-24 and 03-25, closeout renumbered 03-26)
+- The NFR numbers are single-sourced, as `loadtest/nfr.json` is for Part A, and justified from a stated demand assumption. A not-met result is recorded as not met.
 
-**Wave 1**
+**Plans**: TBD
 
-- [x] 03-01-event-foundation-PLAN.md — package and Connect-image approval checkpoint, D-05 contract and user-veto checkpoint (incl. EVENT-04 projection deviation), catalogue, strict registry client, outbox helper, first schema (EVENT-01, EVENT-02, OBS-02)
+Plans:
 
-**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] TBD (run /gsd-plan-phase 8 to break down)
 
-- [x] 03-02-notification-delivery-PLAN.md — Celery on RabbitMQ 4.3, one send task, idempotent fake provider (one call per dedupe key even after a worker kill), retry, DLX dead-lettering, closed-appointment guard (EVENT-04, EVENT-05, NOTIF-04, OBS-02)
-- [x] 03-03-event-schemas-PLAN.md — nine more PHI-free Avro schemas, deploy-time BACKWARD registration CLI, infra secret files (EVENT-01)
-- [x] 03-04-consumer-base-PLAN.md — shared consumer: child-span tracing, commit after effect, DLQ, outage retry, metrics, processed-event claims (EVENT-03, EVENT-05, OBS-02)
+**UI hint**: yes
 
-**Wave 3** *(blocked on Wave 2 completion)*
+### Phase 9: Part B Documentation and Decision Record
 
-- [x] 03-05-cdc-pipeline-PLAN.md — TRACER: wal_level=logical, Debezium Connect, topics, schema-init, scheduling outbox and connector, per-connector task-state checks, Connect stop/kill durability (EVENT-01, EVENT-02)
-- [x] 03-06-reminder-workflows-PLAN.md — Temporal ReminderWorkflow and FollowUpReminderWorkflow enqueueing the Celery send, recorded histories (NOTIF-02, NOTIF-03, EVENT-04)
+**Goal**: A mentor can understand and challenge the Week 4 design from the repository alone. The architecture docs, README and ERD describe the knowledge service as built. The decision record justifies each choice against the defined stack. The Architecture & Decision dashboard and a re-embed and rollback runbook are current. A Part B PRD maps every requirement to code and tests.
+**Depends on**: Phase 8
+**Requirements**: KDOC-01, KDOC-02, KDOC-03
+**Success Criteria** (what must be TRUE):
 
-**Wave 4** *(blocked on Wave 3 completion)*
+  1. `docs/architecture.md`, the README and the ERD describe the knowledge service, its data flow, event flow and RBAC model as built. A decision record justifies each choice against the defined stack, with assumptions and tradeoffs: pgvector as the Vector DB; the local embedding model; our own retrieval code with a LangChain adapter now and LangGraph plus the LLM provider in Week 5; Temporal over Celery; the separate embedder; de-identification and the appointment interpretation; availability as templates; SQL-level authorization; and the sync-plus-event freshness design.
+  2. The Architecture & Decision dashboard shows the Part B decisions. Following the runbook re-embeds the corpus after a model change and rolls back to the previous generation.
+  3. The Part B PRD section lists the AI use cases, the functional and non-functional requirements (with the Phase 8 measured results), the delivery milestones, and a traceability table that maps each of the 26 requirements to code and tests. A test checks that every mapped path exists, as the v1.0 traceability gate did.
 
-- [x] 03-07-scheduling-producer-PLAN.md — six appointment events through the outbox, accept path untouched, one event per booking/cancel/reschedule (EVENT-01, EVENT-02, NOTIF-01, ANLY-02, ANLY-04)
-- [x] 03-08-patient-provider-producer-PLAN.md — patient and provider outboxes and connectors, patient.registered/deactivated and provider.schedule_changed, PHI-free (EVENT-01, EVENT-02, ANLY-01)
-- [x] 03-09-visit-outbox-downstream-PLAN.md — visit outbox and connector, visit.completed, visit-downstream consumer replacing the API trigger (EVENT-01, EVENT-02, EVENT-03, ANLY-03, ANLY-05)
-- [x] 03-10-analytics-projections-PLAN.md — analytics_db projections and five metric views from Kafka events, idempotent and order-tolerant (ANLY-01..06, EVENT-03)
+**Notes**:
 
-**Wave 5** *(blocked on Wave 4 completion)*
+- The docs state only what the code does and what was measured, with unverified items listed next to the claims they qualify (v1.0 practice).
 
-- [x] 03-11-commit-kill-proofs-PLAN.md — quiet-stack kill-between-commit-and-publish proofs (scheduling worker, visit API, consumer, Connect), the D-03 gate, k6 smoke (EVENT-02, EVENT-03)
+**Plans**: TBD
 
-**Wave 6** *(blocked on Wave 5 completion)*
+Plans:
 
-- [x] 03-12-visit-sweeper-retirement-PLAN.md — delete the live sweeper Schedule, tombstone, backfill (EVENT-02, EVENT-03; D-03)
-- [x] 03-13-analytics-api-PLAN.md — analytics API behind the gateway, analytics containers, RBAC, isolation, replay rebuild (ANLY-01..06)
+- [ ] TBD (run /gsd-plan-phase 9 to break down)
 
-**Wave 7** *(blocked on Wave 6 completion)*
-
-- [x] 03-14-notification-trigger-PLAN.md — notification-trigger consumer, notification image and broker provisioning, Compose notification processes, live DLQ proofs (NOTIF-01..04, EVENT-03, EVENT-04, EVENT-05)
-
-**Wave 8** *(blocked on Wave 7 completion)*
-
-- [x] 03-15-metrics-scrape-PLAN.md — every process scraped, Temporal SDK metrics, saga histogram, booking/NFR dashboard (OBS-01)
-
-**Wave 9** *(blocked on Wave 8 completion)*
-
-- [x] 03-16-dashboards-nfr-PLAN.md — operations, events and notifications dashboards, analytics and Jaeger datasources, NFR histograms, k6 smoke on the finished stack (OBS-01, ANLY-01..05)
-
-**Wave 10** *(blocked on Wave 9 completion)*
-
-- [x] 03-17-e2e-guarantees-PLAN.md — one Jaeger trace across HTTP/Temporal/Kafka/Celery, forced redelivery with one effect, structured logs (OBS-02, OBS-03, EVENT-02, EVENT-03)
-
-**Wave 11** *(blocked on Wave 10 completion)*
-
-- [x] 03-18-docs-closeout-PLAN.md — README, architecture, ERD, NFR docs for Phase 3 (incl. EVENT-04 deviation and real-provider caveat) with a docs-to-code test (DASH-03, DASH-04, EVENT-01, OBS-01)
-
-**Wave 12** *(blocked on Wave 11 completion)*
-
-- [x] 03-19-dashboard-closeout-PLAN.md — dashboard flows, decision cards, Q&A, roadmap, PROJECT.md rows (DASH-03, DASH-04)
-
-**Wave 13** *(blocked on Wave 12 completion)*
-
-- [x] 03-20-phase-gate-PLAN.md — PHASE3_TRACE, phase-gate full regression on a rebuilt stack, end-of-phase human checks (all 20)
-
-**Wave 14** *(gap closure, blocked on Wave 13 completion)*
-
-- [x] 03-21-consumer-reliability-PLAN.md — shared classifier `libs/events/classify.py` (SQLSTATE 08/53/57/40, the seven Temporal outage statuses kept transient) in all three consumers with an AST guard against copies, transient cap with `TransientExhausted` bounding every transient class, Schema Registry 408/429/5xx retried, commit failures survive (CR-01, WR-02, IN-01, WR-03, WR-07)
-
-**Wave 15** *(gap closure, blocked on Wave 14 completion)*
-
-- [x] 03-22-visit-trigger-recovery-PLAN.md — the existing visit-reconciler restarts lost `visit.completed` triggers, clinic-scoped harness tests with a leftover guard, backfill restarts queued-but-dead-lettered visits, `scripts/replay_dlq.py` (dry run by default) replays dead-lettered records to their original topic, live e2e recovery proof (CR-01, D-03, WR-03 recovery)
-
-**Wave 16** *(gap closure, blocked on Wave 15 completion)*
-
-- [x] 03-23-connection-budget-PLAN.md — engine registry retires closed-loop engines, pool size as settings, Compose budget under `max_connections=300` derived from Compose, Dockerfiles, connectors and Grafana provisioning, measured peak below 270 (WR-05)
-
-**Wave 17** *(gap closure, blocked on Wave 16 completion)*
-
-- [x] 03-24-multiprocess-metrics-PLAN.md — Prometheus multiprocess mode (two workers kept): shared gunicorn config and exposition helper, scheduling and gateway switched, gateway `/metrics` from `MultiProcessCollector`, no-reset e2e with driven traffic, red before and green after (CR-02, OBS-01)
-
-**Wave 18** *(gap closure, blocked on Wave 17 completion)*
-
-- [x] 03-25-multiprocess-rollout-PLAN.md — the other seven APIs in multiprocess mode, traffic proven to reach and be fully counted for all nine jobs, single-process roles unaffected, k6 smoke rerun only with exit status and per-job resets recorded (CR-02, OBS-01, D-04 smoke)
-
-**Wave 19** *(gap closure, blocked on Wave 18 completion)*
-
-- [x] 03-26-gap-closeout-PLAN.md — docs and dashboard corrected with guard tests (three dashboard sentences), final regression with fail-closed gate checks, follow-ups, gateway budget restored as the last automated step, user re-check of the three sentences (EVENT-05, OBS-01, DASH-03, DASH-04)
+**UI hint**: yes
 
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 → 2 → 3
+Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Foundation + Core Services | 7/7 | Complete    | 2026-09-10 |
-| 2. Scheduling + Service Workflow | 12/12 | Complete | 2026-11-10 |
-| 2.1. Week 1-2 mentor review remediation | 13/13 | Complete | 2026-11-10 |
-| 3. Event-Driven System + Observability | 26/26 | Complete    | 2026-11-12 |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
+| 5. Corpus and Ingestion | v2.0 | 0/TBD | Not started | - |
+| 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
+| 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
+| 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
+| 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |

@@ -29,6 +29,9 @@ missing credentials, missing secret file and wrong secret all get the identical
 issuance for machine callers is high-volume and carries no PHI, so it is NOT
 audited — the `internal.service_token_minted` log line (client + audience only,
 never the secret or token) is the record.
+
+Known clients: scheduling, visit, billing, and (Phase 4, D-16) knowledge, which may
+ask for the `organization` and `provider` audiences only.
 """
 
 from __future__ import annotations
@@ -62,6 +65,9 @@ SERVICE_TOKEN_AUDIENCES: dict[str, frozenset[str]] = {
     "scheduling": frozenset({"patient", "provider", "organization", "billing", "scheduling"}),
     "visit": frozenset({"scheduling", "provider", "billing", "visit"}),
     "billing": frozenset(),
+    # Phase 4 (D-16): the knowledge service reads the Organization and Provider
+    # catalog exports only and may never obtain a patient token.
+    "knowledge": frozenset({"organization", "provider"}),
 }
 
 _basic_scheme = HTTPBasic(auto_error=False)

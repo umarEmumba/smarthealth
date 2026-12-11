@@ -17,7 +17,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 NFR_JSON = REPO_ROOT / "loadtest" / "nfr.json"
-REQUIREMENTS = REPO_ROOT / ".planning" / "REQUIREMENTS.md"
+REQUIREMENTS = REPO_ROOT / ".planning" / "milestones" / "v1.0-REQUIREMENTS.md"
 NFR_DOC = REPO_ROOT / "docs" / "nfr.md"
 
 NFR_IDS = [f"NFR-{n:02d}" for n in range(1, 9)]
@@ -79,10 +79,11 @@ def test_headline_numbers_are_the_stated_targets() -> None:
 @pytest.mark.parametrize("nfr_id", NFR_IDS)
 def test_every_nfr_has_a_checklist_line_and_a_traceability_row(nfr_id: str) -> None:
     text = REQUIREMENTS.read_text(encoding="utf-8")
-    assert re.search(rf"^- \[ \] \*\*{nfr_id}\*\*: ", text, re.MULTILINE), f"{nfr_id} checklist line"
+    assert re.search(rf"^- \[[ x]\] \*\*{nfr_id}\*\*: ", text, re.MULTILINE), f"{nfr_id} checklist line"
     row = re.search(rf"^\|\s*{nfr_id}\s*\|\s*Phase 2\.1\s*\|\s*([^|]+?)\s*\|\s*$", text, re.MULTILINE)
     assert row, f"{nfr_id} traceability row mapped to Phase 2.1"
-    assert "measurement Phase 3" in row.group(1)
+    # Targets were defined in 2.1; the status says what was measured (2026-11-26 full run).
+    assert "measur" in row.group(1).lower()
 
 
 @pytest.mark.parametrize("nfr_id", NFR_IDS)

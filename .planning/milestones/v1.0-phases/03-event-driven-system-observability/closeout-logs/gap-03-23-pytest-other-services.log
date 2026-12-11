@@ -1,0 +1,113 @@
+........................................................................ [ 13%]
+[2m2026-11-11T18:21:44.457635Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+....[2m2026-11-11T18:21:55.171712Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+....[2m2026-11-11T18:22:05.454268Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:22:07.842331Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:22:10.174784Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+............................................................[2m2026-11-11T18:22:51.464098Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.. [ 26%]
+..................[2m2026-11-11T18:24:24.097693Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:27.036102Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T18:24:32.226488Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:34.515491Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:37.552534Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:40.182902Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:42.804624Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:45.718332Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:48.517143Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:51.045455Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:24:53.493925Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.....[2m2026-11-11T18:25:03.561371Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T18:25:11.370282Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T18:25:16.743381Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:25:19.133447Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:25:21.521119Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+..[2m2026-11-11T18:25:26.827126Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.............................. [ 39%]
+........................[2m2026-11-11T18:26:22.581209Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+.[2m2026-11-11T18:26:26.328068Z[0m [33m WARN[0m [2mtemporalio_sdk_core::worker[0m[2m:[0m Temporal Server 1.16.0 or newer is required to guarantee that the latest heartbeat details are preserved when an activity fails; the server did not advertise the activity_failure_include_heartbeat capability, so heartbeat details may be lost on failure
+............................................... [ 52%]
+........................................................................ [ 66%]
+........................................................................ [ 79%]
+........................................................................ [ 92%]
+.........................................                                [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.recorder was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.asyncio.client was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._defaults was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.helpers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis._parsers.base was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.maint_notifications was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.attributes was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.config was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module redis.observability.providers was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.sdk.metrics._internal.aggregation was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.environment_variables was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.metrics._internal.instrument was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.context was imported after initial workflow load.
+    warnings.warn(
+
+tests/scheduling/test_schedule_change.py::test_a_lost_acknowledgement_attaches_to_the_still_running_workflow
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/temporalio/worker/workflow_sandbox/_importer.py:238: UserWarning: Module opentelemetry.context.contextvars_context was imported after initial workflow load.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+545 passed, 1 deselected, 19 warnings in 684.29s (0:11:24)
+rc=0

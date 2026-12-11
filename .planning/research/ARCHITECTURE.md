@@ -1,462 +1,610 @@
 # Architecture Research
 
-**Domain:** Distributed, event-driven healthcare-operations backend (appointment scheduling, visit lifecycle, notifications, analytics)
-**Researched:** 2026-09-09
-**Confidence:** MEDIUM
+**Domain:** GenAI data-preparation + semantic-retrieval layer added to an existing event-driven, database-per-service healthcare platform (SmartHealth v2.0, Part B Week 4)
+**Researched:** 2026-12-06
+**Confidence:** MEDIUM-HIGH. Integration points are HIGH (read directly from the repo: compose file, `libs/`, Identity/Provider/Organization internals, event catalogue). Embedding-runtime sizing and pgvector filtered-search tuning are MEDIUM/LOW (web sources, vendor blogs; must be measured locally, see "Gaps").
 
-> Confidence note: Vendor-authoritative sources (Temporal's own docs/blog, Debezium's own blog, Stripe's own idempotency writeup) corroborate the community sources found. No Context7/official-docs MCP was available in this session, so everything below is sourced via web search and cross-checked across 3+ independent sources per claim rather than a single vendor doc lookup — hence MEDIUM, not HIGH, but every load-bearing claim (Temporal saga mechanics, outbox pattern, idempotency keys, Kafka Schema Registry compatibility modes) is triangulated. Treat this as ready-to-build guidance; verify Temporal SDK API specifics against `docs.temporal.io` during Week 2 implementation.
+Scope: only how the NEW layer integrates. Part A is not re-researched. Decisions already made by the user and treated as fixed: local open embedding model, pgvector in the existing Postgres server (own database, consistent with database-per-service), synthetic clinic PDFs. Week 5 (assistant, streaming, AI monitoring) is out of scope but the Week 4 shape is chosen so Week 5 plugs in without rework.
+
+---
+
+## Headline Recommendations (read this first)
+
+| Question | Recommendation | One-line why |
+|---|---|---|
+| New service or extend one? | **New `knowledge` service** with its own `knowledge_db` (pgvector). Do not extend Analytics or Patient. | Database-per-service is asserted by tests; Analytics is a read-only metrics projection; Patient is the only PHI holder and must stay narrow. |
+| How does operational data get in? | **Hybrid: Kafka is the change signal, internal HTTP (service token) is the content source, a Temporal Schedule is the safety net.** Never read another service's database. | Existing events are deliberately id-only (no names), and clinic/provider profile edits emit no event at all, so Kafka alone cannot produce chunk text. |
+| How do PDF jobs run? | **Temporal workflow on a new `knowledge-tq`**; a thin CLI only *starts* workflows. Not Celery, not a CLI doing the work. | Multi-step, resumable, idempotent by deterministic id, visible in Temporal UI (demo value); matches the project's own rule "Temporal for multi-step, Celery for single-step jobs". |
+| Where does the model run? | **Separate `embedder` container** (internal HTTP, one copy of the model), behind an `EmbeddingProvider` interface that also has an in-process implementation for tests/CLI. | API (2 gunicorn workers) + worker + CLI would otherwise each load the model; one pinned model/revision, one place to measure and scale. |
+| Retrieval API + RBAC | `POST /api/knowledge/search`, routed through the gateway, JWT verified locally like every service. **Clinic scope and role visibility are SQL `WHERE` predicates derived from the token, never request-supplied and never applied after top-k.** | Post-filtering leaks via starvation and is the classic RAG authorization bug. |
+| Observability | New Prometheus jobs + one provisioned Grafana dashboard; spans around embed and vector query; **never log or trace query text.** | Patient queries ("chest pain since Tuesday") are PHI-adjacent; the repo already enforces "no PHI in logs" by test. |
+| Compose | Swap Postgres image to `pgvector/pgvector:0.8.7-pg15-trixie` (same major + same Debian base, existing volume keeps working), add `embedder`, `knowledge`, `knowledge-worker`, `knowledge-consumer`. | One image swap, four small containers, no new infra products. |
+
+---
 
 ## Standard Architecture
 
-### System Overview
+### System Overview (new components marked `NEW`, touched existing marked `MOD`)
 
 ```
-┌───────────────────────────────────────────────────────────────────────────┐
-│                          CLIENT LAYER                                     │
-│   Patient app · Front-desk console · Provider console · Admin console     │
-└───────────────────────────────┬───────────────────────────────────────────┘
-                                 │ HTTPS/REST (+ idempotency-key header)
-┌───────────────────────────────▼───────────────────────────────────────────┐
-│                       API LAYER (FastAPI services)                        │
-│  ┌────────────┐ ┌────────────┐ ┌────────────┐ ┌────────────┐              │
-│  │ Identity & │ │ Scheduling │ │   Visit    │ │ Analytics  │              │
-│  │ Directory  │ │    API     │ │   API      │ │   API      │              │
-│  │ (patients, │ │ (booking,  │ │ (check-in, │ │ (read-only │              │
-│  │ providers, │ │ cancel,    │ │ in-progress│ │ metrics)   │              │
-│  │ depts,     │ │ reschedule)│ │ complete)  │ │            │              │
-│  │ auth/RBAC) │ │            │ │            │ │            │              │
-│  └─────┬──────┘ └─────┬──────┘ └─────┬──────┘ └─────┬──────┘              │
-└────────┼──────────────┼──────────────┼──────────────┼─────────────────────┘
-         │              │ starts/signals│              │ reads
-         │              ▼              │              │
-         │    ┌──────────────────────────────┐         │
-         │    │   TEMPORAL (orchestration)    │         │
-         │    │  BookingWorkflow              │         │
-         │    │  CancelRescheduleWorkflow     │         │
-         │    │  VisitLifecycleWorkflow       │         │
-         │    │  (durable state, retries,     │         │
-         │    │   saga compensation, timers)  │         │
-         │    └───────┬───────────────┬───────┘         │
-         │      activities invoke      │ emits outbox rows
-         │            │                │                │
-┌────────▼────────────▼────────────────▼────────────────▼──────────────────┐
-│                        DATA + COORDINATION LAYER                         │
-│ ┌──────────┐ ┌───────────┐ ┌──────────┐  ┌─────────────────────────────┐ │
-│ │PostgreSQL│ │ MongoDB   │ │  Redis   │  │ Outbox table (in Postgres)  │ │
-│ │(system of│ │(documents:│ │(cache +  │  │ → Debezium CDC → Kafka      │ │
-│ │ record:  │ │ audit log,│ │ locks +  │  │                             │ │
-│ │ patients,│ │ visit/    │ │ rate     │  └──────────────┬──────────────┘ │
-│ │providers,│ │ service   │ │ limit +  │                 │                │
-│ │appts,    │ │ records,  │ │ idempot- │                 ▼                │
-│ │billing   │ │ notif.    │ │ ency     │  ┌─────────────────────────────┐ │
-│ │pre-check)│ │ logs)     │ │ cache)   │  │  KAFKA + SCHEMA REGISTRY    │ │
-│ └──────────┘ └───────────┘ └──────────┘  │  topics: appointment.*,     │ │
-│                                            │  visit.*, billing.*,        │ │
-│                                            │  provider.schedule.*        │ │
-│                                            └──────────────┬──────────────┘ │
-└───────────────────────────────────────────────────────────┼───────────────┘
-                                                              │ consumed by
-┌─────────────────────────────────────────────────────────────▼─────────────┐
-│                    ASYNC WORKER LAYER                                     │
-│  ┌───────────────────────────┐   ┌────────────────────────────────────┐  │
-│  │ Celery workers + RabbitMQ │   │ Kafka consumer groups (analytics,  │  │
-│  │ (notifications, reminders,│   │  audit-log writer, cross-service   │  │
-│  │  follow-ups — discrete,   │   │  projections into MongoDB)         │  │
-│  │  short-lived jobs, often  │   │                                    │  │
-│  │  triggered BY a Kafka     │   │                                    │  │
-│  │  consumer or a Temporal   │   │                                    │  │
-│  │  activity)                │   │                                    │  │
-│  └───────────────────────────┘   └────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────┘
-┌─────────────────────────────────────────────────────────────────────────┐
-│         OBSERVABILITY (cross-cutting, every layer instrumented)          │
-│   OpenTelemetry SDK (traces+metrics+logs) → Jaeger (traces) ·             │
-│   Prometheus (metrics) → Grafana (dashboards)                             │
-└─────────────────────────────────────────────────────────────────────────┘
+Clients (patient / provider / front_desk / admin)
+        |  Bearer JWT
+        v
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ API Gateway (MOD: +1 route-table row "/api/knowledge" -> knowledge)          │
+└───────────────┬──────────────────────────────────────────────────────────────┘
+                v
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ knowledge API (NEW)  FastAPI, gunicorn+uvicorn, local JWKS verification      │
+│  POST /api/knowledge/search      (all four roles, scoped)                    │
+│  POST/GET /api/knowledge/documents  (admin upload, status)                   │
+│  GET  /api/knowledge/stats       (staff: counts, freshness)                  │
+└───────┬───────────────────────────────┬──────────────────────────────────────┘
+        │ embed query (HTTP, internal)  │ SQL (own role only)
+        v                               v
+┌───────────────────┐        ┌─────────────────────────────────────────────────┐
+│ embedder (NEW)    │        │ knowledge_db (NEW database, pgvector extension) │
+│ fastembed/ONNX    │<───────│ documents, document_blobs, chunks(vector 384),  │
+│ POST /embed       │ embed  │ dirty_sources, entity_snapshot,                 │
+│ model baked in    │ batches│ appointment_daily, processed_events             │
+└───────────────────┘        └──────────▲──────────────────────▲───────────────┘
+        ^                               │ writes               │ writes
+        │ embed batches                 │                      │
+┌───────┴───────────────────────────────┴──────┐   ┌───────────┴──────────────┐
+│ knowledge-worker (NEW) Temporal, knowledge-tq│   │ knowledge-consumer (NEW) │
+│  IngestDocumentWorkflow  (parse>chunk>embed> │   │ Kafka group              │
+│    upsert generation>activate)               │   │ "knowledge-index"        │
+│  SyncCatalogWorkflow     (Schedule, pull)    │   │ claim event + upsert     │
+│  DrainDirtyWorkflow      (Schedule, batches) │   │ dirty marker / daily cnt │
+└───────┬──────────────────────────────────────┘   └───────────▲──────────────┘
+        │ service token (aud organization/provider)            │ Avro + Schema Registry
+        v                                                      │
+┌──────────────────────────────────┐        ┌─────────────────┴────────────────┐
+│ Organization (MOD) Provider (MOD)│        │ smarthealth.appointment.events   │
+│ NEW internal list/export routes; │        │ smarthealth.provider.events      │
+│ allowed_services += knowledge    │        │ (existing topics, unchanged)     │
+└──────────────────────────────────┘        └──────────────────────────────────┘
+
+Identity (MOD): SERVICE_TOKEN_AUDIENCES["knowledge"] = {organization, provider, scheduling}
+Observability (MOD): +4 Prometheus jobs, +1 Grafana dashboard, spans to Jaeger
+Postgres container (MOD): pgvector image, db-init creates knowledge_db + extension
 ```
 
 ### Component Responsibilities
 
-| Component | Responsibility | Typical Implementation |
-|-----------|----------------|-------------------------|
-| Identity & Directory service | Patients, providers, staff, departments, clinics, RBAC, audit trail of profile changes | FastAPI + PostgreSQL; writes audit entries to MongoDB |
-| Scheduling API | Thin HTTP layer over Temporal: accepts booking/cancel/reschedule requests, validates idempotency key, starts/signals workflows, returns workflow status | FastAPI; talks to Temporal client SDK, not to DB directly for scheduling state |
-| Temporal (workflow engine) | Owns the multi-step business process: validate → reserve slot → prevent conflicts → billing pre-check → schedule notifications → confirm; owns saga compensation on failure | Temporal Server + Python SDK workers; workflow history is the durable source of truth for "where is this booking in its lifecycle" |
-| Visit API + VisitLifecycleWorkflow | Check-in → in-progress → complete state machine; idempotent transitions; triggers billing + follow-up + analytics on completion | FastAPI + Temporal workflow (shorter-lived than booking workflow, still benefits from durable retries) |
-| PostgreSQL | System of record for anything requiring strong consistency and relational integrity: patients, providers, appointments, provider schedules/slots, billing pre-check state, outbox table | Managed via migrations; row-level locking / `SELECT ... FOR UPDATE` for slot reservation inside a transaction |
-| MongoDB | Operational/document data: audit trail entries, visit/service records (semi-structured, evolving fields), notification delivery logs, analytics event projections | Schema-flexible collections; not the source of truth for anything Temporal needs to make a scheduling decision |
-| Redis | Hot-path cache (provider availability snapshots) + short-lived coordination (distributed lock/lease during slot reservation race, idempotency-key response cache, rate limiting on booking endpoint) | Redis with TTL keys; Lua scripts or `SET NX PX` for atomic check-and-set; not a durable store |
-| Kafka + Schema Registry | Durable, replayable, ordered-per-key event backbone for cross-service facts that already happened: appointment.booked, appointment.cancelled, visit.completed, billing.status_changed, provider.schedule_changed | Avro/Protobuf schemas registered centrally, FULL compatibility mode; outbox-table + CDC (Debezium) as the producer path from Postgres |
-| Celery + RabbitMQ | Discrete, short-lived background jobs that don't need multi-step durable orchestration: send this reminder, send this notification, run this single follow-up job | Celery workers behind RabbitMQ; tasks triggered either by a Temporal activity (schedule-a-reminder) or by a Kafka consumer (react-to-event) |
-| OpenTelemetry / Jaeger / Prometheus / Grafana | Cross-cutting tracing, metrics, dashboards for every layer above | OTel SDK auto-instrumentation in FastAPI + Temporal workers + Celery workers; trace context propagated through Kafka headers and Temporal workflow metadata |
+| Component | New/Mod | Responsibility | Implementation |
+|---|---|---|---|
+| `knowledge` API | NEW | Auth, RBAC scoping, query embedding call, vector search, document upload/status, stats. Owns `knowledge_db`. Holds no URL/role/import for any other service's DB. | `services/knowledge/` copy of the `services/analytics/` shape (app factory, `config.py` with only `KNOWLEDGE_DATABASE_URL`, Alembic, `build_health_router`, `instrument_http`, `setup_tracing`). |
+| `embedder` | NEW | The only process that loads the model. `POST /embed {texts[], kind: query\|passage}` returns vectors + `model_id` + `dim`. | Tiny FastAPI + `fastembed` (ONNX Runtime, CPU). Model files baked into the image at build time (offline, no first-request download). No DB, no JWT (internal Compose network only, same trust level as Kafka/Connect on the dev network; documented limitation). |
+| `knowledge-worker` | NEW | Temporal worker on `knowledge-tq`: ingestion, catalog sync, dirty drain. All embedding batches originate here. | Same pattern as `services/visit/worker.py` and `services/notification/temporal_worker.py` (eager connect with retry, heartbeat file, metrics on 9100, graceful shutdown). CPU-bound parsing runs in the activity thread-pool executor. |
+| `knowledge-consumer` | NEW | Kafka consumer, group `knowledge-index`: records *that something changed*, cheaply, in the same DB transaction as the idempotency claim. Never embeds. | Subclass use of `libs.events.consumer.EventConsumer` exactly like `services/analytics/consumer.py`; `claim_event` + upsert in one tx; DLQ `smarthealth.dlq.knowledge-index`. |
+| Organization / Provider | MOD | Expose *content* for indexing through new internal routes (see "Existing services: exact modifications"). | Additive `/internal/...` list routes behind `require_internal_caller(..., allowed_services={"knowledge"})`. |
+| Identity | MOD | Mint `aud=organization|provider|scheduling` service tokens for client `knowledge`. | One dict entry in `SERVICE_TOKEN_AUDIENCES` + one client secret via `scripts/generate_service_secrets.py`. |
+| Gateway | MOD | Route `/api/knowledge/*` to the knowledge API. | One row in `ROUTE_TABLE`; `/internal` stays unroutable. |
+| Postgres container | MOD | pgvector available server-side. | Image swap; `vector` extension created by the superuser in `db-init` (same pattern as `btree_gist` for `scheduling_db`). |
+
+---
+
+## Decision 1: New `knowledge` service, not an extension of an existing one
+
+**Recommendation: new service + new database `knowledge_db` (role `knowledge_svc`).**
+
+| Candidate home | Verdict | Reason |
+|---|---|---|
+| Analytics | Reject | It is explicitly "read-only metrics API over projections" with `ANLY-06` asserting it holds no OLTP URL. Vectors, uploads and an embedder dependency change its availability profile, scaling and blast radius. Mixing would also muddy the graded "bounded contexts" story. |
+| Patient | Reject | The only PHI holder; must stay minimal. The knowledge layer is deliberately PHI-free. |
+| Scheduling / Provider / Organization | Reject | Their databases are system-of-record OLTP under booking-path NFRs (NFR-01..05 are already not met locally). Embedding load and pgvector index maintenance must never share a pool, WAL, or deploy with them. |
+| New service | **Accept** | Matches the repo's invariants: its own role/DB with `REVOKE ALL ... FROM PUBLIC`, its own `DeclarativeBase` and Alembic baseline, no imports of other services, one image per service. Isolation tests (`each service's database role is refused by every other service's database`) extend naturally by adding `knowledge`. |
+
+Name it `knowledge` (not `retrieval`): it owns both write side (ingestion, index) and read side (search) of one data set. Splitting ingest and retrieve into two services in Week 4 would create two services sharing one database, which violates the very rule that motivated the split.
+
+One image, several roles (api, worker, consumer), exactly like `analytics`/`analytics-consumer` and the notification image. The embedder is a **separate image** because it carries the heavy dependency (ONNX Runtime + model) that no other process should pay for.
+
+### Postgres/pgvector specifics (verified)
+
+- Current image is `postgres:15-trixie`. `pgvector/pgvector:0.8.7-pg15-trixie` exists on Docker Hub (verified against the Docker Hub v2 API, HIGH) and is built on the same major and the same Debian trixie base, so the existing `postgres_data` volume is reusable with no dump/restore and no collation change. Do **not** pick a `-bookworm` tag (glibc change on an existing volume).
+- Create the extension in `infra/postgres-init/create-service-databases.sh`: `psql --dbname knowledge_db -c 'CREATE EXTENSION IF NOT EXISTS vector'` as the superuser, directly after the existing `btree_gist` block, so the service role never needs extension privileges. Add `knowledge` to the `SERVICES` array and `KNOWLEDGE_DB_PASSWORD` to the `db-init` environment (and the same default-placeholder convention).
+- Do not put a `CREATE EXTENSION` in the Alembic migration (it fails for a non-superuser role). A migration may assert the extension exists.
+- The `db-init` container image itself can stay `postgres:15-trixie` (it only runs `psql` as a client).
+- pgvector >= 0.8.0 is required for iterative index scans (see retrieval section). 0.8.7 satisfies this (MEDIUM, cross-checked across AWS, PostgreSQL.org and pgEdge documentation).
+- Connection budget: the repo has a test (`test_compose_connection_budget`) that fails until the compose comment states the new worst case. Current worst case is 241 of 297. Adding the knowledge API (2 workers x (5+5) = 20), worker (10) and consumer (2+2 = 4) gives about 275 of 297: still under, but tight. Prefer smaller pools for the knowledge API (e.g. 3+2) and update the test/comment in the same commit.
+- Dependency hygiene: the Dockerfiles run `pip install .` against the single `pyproject.toml`, so **anything added to `dependencies` lands in every service image.** Add `fastembed`, `pypdf`, `pgvector` under new optional extras (`knowledge`, `embedder`) and have only the new Dockerfiles run `pip install ".[knowledge]"` / `".[embedder]"`. Otherwise all ten existing images grow by the ONNX runtime.
+
+---
+
+## Decision 2: How operational data reaches the knowledge service
+
+### What the existing system actually provides (ground truth from the repo)
+
+| Source | What is available today | Consequence |
+|---|---|---|
+| Kafka `smarthealth.appointment.events` | 6 event types, **ids + slot times + timestamps only** (`clinic_id`, `patient_id`, `provider_id`, `slot_start`, ...). PHI-free by design. | Great trigger, no human-readable text. |
+| Kafka `smarthealth.provider.events` | Only `provider.schedule_changed` (template updated/deactivated, provider deactivated). | **No event exists when a clinic or provider profile (name, specialty, department) is created or edited.** |
+| Kafka `visit` / `patient` | Ids and timestamps; patient events are PHI-adjacent identifiers. | Not useful for retrieval content; do not consume `patient.*` (see PHI rule). |
+| Organization / Provider internal routes | By-id lookups returning minimal refs (`{id, is_active, timezone}`, `{id, department_id, is_active}`) on purpose: "no name, no specialties". | Not enough for chunk text; need new export routes. |
+| Public list APIs | `/api/clinics`, `/api/providers` paginated (limit <= 200), admin-gated, user-token only. | Usable in a pinch, but a background worker has no user token (same reason Temporal activities use service tokens, architecture.md 5a). |
+| Per-entity `updated_at` | Not present on clinics/providers (only `created_at`, `is_active`, `deactivated_at`). | No cheap `updated_since` delta. Use render-hash-diff (below). |
+
+### Options
+
+| Option | Verdict |
+|---|---|
+| A. Kafka only (events carry content) | Reject for Week 4. Would require new outbox + Debezium connector for Organization (it has none), new Avro subjects carrying names, and a PHI review of every payload. Large blast radius across three services for a week-long layer. Reasonable Week-5+ evolution (see "Future"). |
+| B. Pull only (scheduled full sync over internal APIs) | Works, simplest, but freshness is bounded by the poll interval and ignores the `appointment.*` firehose that already exists. |
+| C. Direct DB reads | **Forbidden.** Breaks the database-per-service rule that is asserted by tests (role isolation). |
+| **D. Hybrid (recommended)** | Kafka = *signal* ("provider X's schedule changed", "appointment activity occurred"); internal API with service token = *content*; Temporal Schedule = *safety net* for what no event covers. Identical in spirit to the repo's own M2 pattern (outbox signal, pull the content) and the reconcilers. |
+
+### The hybrid, concretely
+
+**Content pull (catalog).** `SyncCatalogWorkflow` runs on a Temporal Schedule (`knowledge-catalog-sync`, overlap `SKIP`, e.g. every 5 minutes, plus one pass at worker start; same shape as `scheduling-reconciler`). Activities page through new internal export routes in Organization and Provider using a `knowledge` service token (`ServiceTokenProvider.get("organization")`, `get("provider")`, reusing `libs/service_client.py` / `libs/internal_client.py`; fail closed on 401/403/5xx, retry via Temporal). For each entity it:
+
+1. renders the chunk text deterministically (`clinic`, `provider`, `availability` templates),
+2. computes `sha256(rendered text + model_id)`,
+3. compares to the stored chunk hash and **embeds only changed/new chunks**,
+4. writes the new generation and deactivates chunks of entities that disappeared or became inactive.
+
+This is idempotent and needs no `updated_at`, no cursor and no event. It is also what makes deletions/deactivations converge (the soft-delete convention means "inactive" is an explicit flag to honour, never a vanishing row).
+
+**Signal (events).** `knowledge-consumer` (group `knowledge-index`, topics `appointment` and `provider`):
+
+- `provider.schedule_changed` -> upsert `dirty_sources(source_type='provider_availability', source_id=provider_id)` in the same transaction as the processed-event claim. (Nothing else consumes this event today, `docs/architecture.md` 10.9, so this finally gives it a use and shortens availability freshness from the sync interval to the drain interval.)
+- `appointment.booked|cancelled|rescheduled|completed|no_show|checked_in` -> upsert counters in `appointment_daily(clinic_id, provider_id, day, booked, cancelled, no_show, completed)` plus a dirty marker for `(provider, day)`. **`patient_id` is dropped at the consumer boundary and never stored** (see PHI rule).
+- Everything is a cheap DB write inside one transaction; the Kafka effect-idempotency rule from architecture 10.2 (claim in the same tx as a database effect) is reused unchanged via `libs.events.idempotency.claim_event`.
+
+**Drain (decouple events from embeddings).** `DrainDirtyWorkflow` on a Schedule (e.g. every 30-60 s, overlap `SKIP`, batch cap) re-renders dirty sources, hash-diffs, embeds only what changed in batches, and clears markers conditionally. This is the single most important scaling decision: **one booking must never mean one embedding call.** At "tens of thousands of appointment requests in a peak window" a 1:1 mapping would saturate the embedder and lag the consumer. Coalescing by `(provider, day)` bounds embedding work to the number of distinct dirty chunks, not events.
+
+**Where the event consumer starts.** Recommend `earliest` for the new group: topics retain forever (`retention.ms=-1`), the consumer is idempotent, and it backfills the demo with real history (Analytics chose `latest` for metric-cutover reasons that do not apply to a rebuildable index). Caveat from architecture 10.6: replay includes throw-away test events; events for ids the catalog has not yet synced render nothing and are absorbed, not dead-lettered.
+
+### Representing "appointments" and "availability" semantically (important design call)
+
+Embeddings of live slot rows are stale on creation (every booking changes them) and burn the embedder. Split the two meanings:
+
+| Need | Representation in the index | Freshness mechanism |
+|---|---|---|
+| "Which clinics / specialists / services exist?" | One chunk per clinic, department, provider (name, specialties, department, clinic). Atomic, never split. | Catalog sync + (future) provider profile event. |
+| "When does Dr X work?" | **Availability template chunks** per provider ("Mon/Wed 09:00-13:00, 30-minute visits, Main Clinic, timezone ...") built from `GET /internal/providers/{id}/availability` (already exists). Stable. | `provider.schedule_changed` -> dirty -> drain; Schedule as backstop. |
+| "Show available appointments this week" | **Not RAG.** Live slot availability is a tool call to `GET /api/slots` with the caller's token in Week 5. Do not embed slot rows. | n/a (document this explicitly as a design decision; mentors will probe it). |
+| "Operational activity" (appointments in the corpus) | **De-identified per-(provider, day) activity summaries** ("On 2026-12-10, Dr X at Clinic Y: 14 booked, 2 cancelled, 1 no-show"), staff/admin visibility only. | Events -> `appointment_daily` -> dirty -> drain. |
+
+This still satisfies the milestone line "chunking of operational data (clinics, providers, availability, appointments)" while keeping the vector store small, stable and PHI-free.
+
+### Existing services: exact modifications (everything else untouched)
+
+| Service | Change | Why / constraint |
+|---|---|---|
+| Organization | New `GET /internal/catalog/clinics?limit&after` and `/internal/catalog/departments?...` (names, timezone, is_active, clinic_id; keyset on `(created_at, id)` following the repo's pagination convention). `allowed_services=frozenset({"knowledge"})`, `audience="organization"`. | Content must come from the owner. Clinic and department names are not PHI. |
+| Provider | New `GET /internal/catalog/providers?limit&after` returning `id, full_name, department_id, specialties[], is_active`. Extend `GET /internal/providers/{id}/availability` `allowed_services` from `{"scheduling"}` to `{"scheduling","knowledge"}`. | Specialties are the semantic payload for "which specialist for my symptoms". Provider names are staff data, not patient PHI. |
+| Identity | `SERVICE_TOKEN_AUDIENCES["knowledge"] = frozenset({"organization","provider"})` (add `"scheduling"` only if a future route needs it); generate and mount one client secret for `knowledge-worker`. | Existing client-credentials mechanism (architecture 5a). |
+| Gateway | `("/api/knowledge", "knowledge")` row + `KNOWLEDGE_URL` setting. | No `/internal` prefix exists, so internal routes stay unreachable from outside. |
+| `libs/events/catalog.py` | Add `"knowledge-index"` to `CONSUMER_GROUPS` (DLQ topic derived). | One DLQ per consumer group (D-08). |
+| `infra/kafka/create-topics.sh` | Add `smarthealth.dlq.knowledge-index`. | Same. |
+| Prometheus / Grafana | 4 scrape jobs + 1 dashboard. Update `tests/infra/test_prometheus_config.py` target counts (currently 20 targets / 17 jobs). | See observability. |
+| No change | Scheduling, Visit, Billing, Patient, Notification, Analytics, Debezium connectors, Avro schemas. | Knowledge consumes existing events; it publishes none in Week 4, so **no outbox and no connector for `knowledge_db`.** |
+
+Optional, cheap, recommended if time allows: Provider already has an outbox; adding a `provider.profile_changed` event type (ids only, one Avro schema + `schema-init` registration) removes the need to wait for the 5-minute sync for provider edits. Organization has no outbox, so clinic edits stay on the Schedule. Do not build this before the pipeline works; the Schedule alone is correct.
+
+---
+
+## Decision 3: How ingestion jobs run
+
+**Recommendation: Temporal workflows on `knowledge-tq` (own worker container). A CLI exists only to start them.**
+
+| Option | Verdict | Reason |
+|---|---|---|
+| Celery + RabbitMQ | Reject for ingestion | Celery is already scoped by the user's own decision log to single-step jobs (notification sends, follow-up). Ingestion is parse -> chunk -> embed batches -> upsert -> activate: multi-step, partially resumable, with a visible failure story. Doing it in Celery means hand-rolling the retry/resume/state the project already got from Temporal. (Web evidence that Temporal suits this is mostly vendor blogs: directional, LOW.) |
+| **Temporal** | **Accept** | Per-activity retry policies, heartbeats for long embedding batches, deterministic workflow ids give idempotent starts, Temporal UI shows each document's stages for mentor demos, reuses `libs/temporal.py`, `libs/temporal_policies.py` and the Schedules + reconciler pattern. |
+| CLI doing the work | Reject | Not durable, not observable, not triggerable from the upload API. A CLI that *starts* workflows (`python -m services.knowledge.cli ingest seed_docs/`, `... reindex`, `... eval`) is the right seam for repeatable demos and CI. |
+
+**Workflow contract (follows the existing rule: plain ids and hashes only in Temporal history, never content or bytes):**
+
+| Workflow | Task queue | Workflow id | Started by |
+|---|---|---|---|
+| `IngestDocumentWorkflow(document_id, content_sha256)` | `knowledge-tq` | `ingest-<document_id>-<sha256[:12]>` (reject-duplicate) | `POST /api/knowledge/documents` after commit; CLI seed |
+| `SyncCatalogWorkflow` | `knowledge-tq` | Schedule `knowledge-catalog-sync` | Temporal Schedule |
+| `DrainDirtyWorkflow` | `knowledge-tq` | Schedule `knowledge-drain-dirty` | Temporal Schedule |
+
+**Pipeline stages (activities, each idempotent):**
+
+1. `load_blob(document_id)` -> bytes read inside the activity (never passed through Temporal; payload limit is ~2 MB).
+2. `parse_pdf` -> page-tagged text (`pypdf`, BSD, pure Python; avoid PyMuPDF's AGPL). Sync CPU work runs in the activity executor thread pool. Fail non-retryable on unreadable/encrypted PDFs; record `failure_reason` on the document row.
+3. `chunk` -> section-aware split (headings from font/regex, then recursive split to roughly 300-450 tokens with 10-15% overlap), keep `page_start/page_end` and `section_path`; prepend a `title > section` header to the text that is embedded (not necessarily to the text shown). Pure function, fully testable offline.
+4. `embed_missing` -> hash-diff against existing chunks, call the embedder in batches (cap batch size; heartbeat after each batch).
+5. `write_generation` -> insert chunks as `generation = N+1` with `ON CONFLICT (chunk_key) DO NOTHING` where `chunk_key = sha256(source_type, source_id, ordinal, text_sha, model_id)`.
+6. `activate` -> **one transaction** flips `sources.active_generation` to N+1 and removes the old generation's visibility. Readers join on `chunk.generation = source.active_generation`, so a document is never half-visible; a failed run leaves the previous generation serving. This is the same "database is the final arbiter" principle as the booking constraints.
+
+Document identity is `(source_key, content_sha256)`: re-uploading identical bytes is a no-op; changed bytes create a new generation. Store raw PDF bytes in `knowledge_db.document_blobs (bytea)`: small synthetic PDFs, transactional with the metadata row, no shared volume coupling the API and worker containers (a shared volume would be the second cross-container coupling this architecture otherwise avoids). Ship the synthetic PDFs in `services/knowledge/seed_docs/` (the Dockerfile convention copies only `libs/` and the service package) with a committed generator `scripts/generate_clinic_docs.py` (reportlab, dev-only) so the corpus is repeatable.
+
+---
+
+## Decision 4: Where the embedding model runs
+
+| Option | Memory / startup | Verdict |
+|---|---|---|
+| In-process in the knowledge API | Model loaded per gunicorn worker (2 workers = 2 copies) plus a third in the worker and a fourth for any CLI run. Slow, memory-multiplying API cold start; first request blocks the loop unless offloaded to threads. | Reject. |
+| In-process in worker only, API calls the worker | API depends on a Temporal worker for synchronous queries: wrong tool. | Reject. |
+| **Separate `embedder` container** | One copy. Startup cost (a few seconds to load a ~130 MB ONNX model, model files baked into the image) is paid once and hidden behind a health check. The API and worker only need an HTTP client (already `httpx` + OTel instrumentation). | **Accept.** |
+| Off-the-shelf inference server (e.g. Hugging Face TEI) | Less code, but a new third-party image/protocol to pin and justify. | Valid alternative; choose only if the thin FastAPI wrapper becomes a time sink. Not verified in this research. |
+
+Design rules for the embedder:
+
+- Interface: `EmbeddingProvider` protocol (`embed_passages(list[str])`, `embed_query(str)`, `model_id`, `dim`) with `HttpEmbedder` (production) and `InProcessEmbedder` (unit tests, CLI) so the topology is a configuration choice and tests need no container.
+- Runtime: ONNX Runtime via `fastembed` rather than PyTorch/sentence-transformers. One source puts the footprint at about 98 MB versus about 1.1 GB for the torch stack, but this is a blog comparison (LOW); the direction (ONNX is much lighter to ship) is well established, the exact RAM and throughput must be **measured on the target machine**. The stack already ran Jaeger out of memory once during the phase gate (architecture 10.7), so set a `mem_limit` on `embedder` and record peak RSS during the first ingestion.
+- Model: a 384-dimension English retrieval model (e.g. `BAAI/bge-small-en-v1.5`, 512-token limit) fits synthetic English clinic documents, small vectors keep HNSW cheap. Final pick belongs to the stack researcher/benchmark; the architecture only requires: `vector(384)` column, `embedding_model` recorded per chunk, query prefix handled inside the embedder (BGE-style models are trained with a query instruction; confirm how `fastembed` applies it before relying on it).
+- Model identity is data: `chunks.embedding_model` and a `model_id` check on every search. Never mix vectors from two models in one comparison; a model change is a new generation of every source (re-embed all), not an in-place edit. The dimension is baked into the column type, so a different-dimension model is a migration.
+- API contract: bounded request size (max texts and max characters), per-process concurrency limit (semaphore) so a bulk ingest cannot starve interactive query embedding. Give query embedding priority by running the worker's batch calls at lower concurrency or via a separate small queue.
+- Failure behavior: embedder down -> search returns 503 (fail closed, same convention as reference checks), ingestion activities retry with backoff under Temporal. No degraded "keyword-only silently" mode.
+- Trust boundary: embedder is internal-only with no published host port. It sees only chunk text and query text, never leaves the machine (the reason the user chose a local model). Document in architecture that it has no authentication on the dev network (same stated limitation as Kafka/Connect).
+- Observability: it needs `setup_tracing(...)` and a `/metrics` endpoint so embed latency is visible as a span and a histogram (it is the likeliest bottleneck).
+
+---
+
+## Decision 5: Retrieval API and RBAC scoping
+
+### Endpoints
+
+| Method + path | Roles | Notes |
+|---|---|---|
+| `POST /api/knowledge/search` | patient, provider, front_desk, admin | Body `{query (1..500 chars), top_k (1..20, default 5), source_types?, clinic_id?, min_score?}`. **POST, not GET**, so the query text never lands in URLs, gateway/uvicorn access logs or proxies. |
+| `POST /api/knowledge/documents` (multipart PDF, `clinic_id?`, `visibility`) | admin | 202 + `document_id`, starts `IngestDocumentWorkflow`. Size cap and `application/pdf` + magic-byte check. |
+| `GET /api/knowledge/documents`, `GET /api/knowledge/documents/{id}` | admin (list), staff in scope (status) | Ingestion status, stage, chunk count, failure reason. Pagination per `libs.pagination` convention. |
+| `GET /api/knowledge/stats` | provider, front_desk, admin | Chunk counts by source type, newest index time, dirty backlog (also feeds the dashboard). |
+
+Response (search): `results[{chunk_id, score, content, source:{type, id, title, page_start, page_end, section}, clinic_id, visibility}]` plus `meta{model_id, embed_ms, search_ms}`. Return the **similarity score** and the citation fields: they are the "way to check relevance" and what Week 5 needs to ground and cite answers.
+
+### Authorization model
+
+Two orthogonal predicates, both derived from the verified token, both in SQL:
+
+```
+visibility  (role-aware)     patient            -> {public}
+                             provider|front_desk -> {public, staff}
+                             admin              -> {public, staff, admin}
+
+clinic scope (tenant)        admin              -> any clinic, or all (optional clinic_id filter)
+                             everyone else      -> clinic_id = token.clinic_id  OR  clinic_id IS NULL (network-wide docs)
+                             requested clinic_id != own clinic  ->  403  (reuse the Analytics resolve_clinic rule)
+```
+
+Rules that must hold (each should be a test with a *negative* assertion):
+
+1. The predicate is part of the same SQL statement as the vector ordering (`WHERE clinic_id = ... AND visibility = ANY(...) AND embedding_model = ... AND generation = active_generation ORDER BY embedding <=> :q LIMIT :k`). Filtering the top-k in Python afterwards is a leak (a restricted chunk displaces authorized ones, and its presence is observable).
+2. `clinic_id` for non-admins comes only from the token. A request-supplied other clinic is 403, never "empty result", and a clinic with no data answers the same as one with data (no existence oracle, mirrors Analytics).
+3. A user token with no `clinic_id` (non-admin) is 403 (Analytics precedent).
+4. Service tokens never authenticate public routes (`get_current_user` accepts access tokens only). When Week 5's assistant calls retrieval it forwards the end user's access token (existing `require_internal_caller` forwarding convention) so the same filters apply; do not add a god-mode service route.
+5. Visibility is assigned at ingestion: documents carry it from the upload form; operational chunks carry it from their source type (clinics/providers/availability templates = `public`; appointment-activity summaries = `staff`; cross-clinic or utilisation summaries = `admin`).
+6. **Seed the synthetic corpus so RBAC tests have teeth:** at least one `public` network-wide doc, one clinic-A-only doc, one clinic-B-only doc, one `staff` SOP, one `admin` ops summary. An RBAC test that only ever has public data proves nothing.
+
+### Query path
+
+```
+auth + RBAC (local JWKS, denylist)  ->  embed query (embedder)  ->  SET LOCAL hnsw.iterative_scan  ->  scoped vector query  ->  citations  ->  response
+```
+
+- **Filtered HNSW pitfall.** With a plain HNSW index the `WHERE` filter is applied after one index pass, so a selective clinic/visibility filter can return fewer than `top_k` rows (MEDIUM: pgvector docs and AWS/PostgreSQL.org writeups). Mitigation, in order: `SET LOCAL hnsw.iterative_scan = relaxed_order` (and a sane `hnsw.ef_search`, watch `hnsw.max_scan_tuples` default 20000), re-sort relaxed results in an outer query with the filter inside a materialized CTE; for a corpus of a few thousand chunks the planner will often choose an exact sequential scan anyway and recall is perfect. Keep the HNSW index (`vector_cosine_ops`, 384 dims is far below the index dimension limit) because the milestone is "vector storage and search in pgvector", and prove with the eval harness that filtered recall did not regress.
+- Cosine distance (`<=>`), return `1 - distance` as score. Normalize-at-write if the model does not already return unit vectors.
+- Optional differentiator (cheap, same DB, add after the core works): hybrid search with a generated `tsvector` column + GIN and reciprocal-rank fusion, because dense models are weak on exact names (a patient typing "Dr Rahman"). Include a dense-vs-hybrid comparison in the eval report.
+- Optional: cache query embeddings in Redis keyed by `sha256(model_id + normalized_query)` (hash only, short TTL), useful under peak search traffic; skip until measured.
+
+### Relevance checking (the milestone's "way to check relevance")
+
+- A versioned golden set `services/knowledge/eval/golden_queries.yaml`: `{query, role, clinic_id, expected_source_ids | expected_doc_titles, must_not_return}`. Include vague/misspelled queries and negative cases ("what is the cafeteria menu" must score below `min_score` or return empty).
+- `python -m services.knowledge.cli eval` computes hit@1/hit@3/hit@5 and MRR per query type and per role, prints a table, exits non-zero below a threshold, and exports the same numbers as Prometheus gauges for the dashboard. Also runs as a pytest (`integration` marker).
+- `must_not_return` doubles as the RBAC regression suite.
+- Surface score distributions in metrics (see below) so "retrieval got worse" is visible without rerunning eval.
+
+---
 
 ## Recommended Project Structure
 
 ```
-smarthealth/
-├── services/
-│   ├── identity/              # Patient/provider/staff/dept/clinic + RBAC + audit
-│   │   ├── api/                # FastAPI routers
-│   │   ├── domain/              # Pydantic models, business rules
-│   │   ├── repository/          # Postgres + Mongo access
-│   │   └── tests/
-│   ├── scheduling/             # Booking/cancel/reschedule HTTP surface
-│   │   ├── api/
-│   │   ├── workflows/           # Temporal workflow definitions (BookingWorkflow, CancelRescheduleWorkflow)
-│   │   ├── activities/          # Temporal activities (reserve_slot, billing_precheck, schedule_notification, publish_outbox_event)
-│   │   ├── worker.py            # Temporal worker entrypoint
-│   │   └── tests/
-│   ├── visits/                 # Visit/service lifecycle
-│   │   ├── api/
-│   │   ├── workflows/           # VisitLifecycleWorkflow
-│   │   ├── activities/
-│   │   └── tests/
-│   ├── notifications/          # Celery tasks (reminders, follow-ups, delivery)
-│   │   ├── tasks/
-│   │   ├── consumers/           # Kafka consumers that enqueue Celery tasks
-│   │   └── tests/
-│   └── analytics/              # Read-side metrics API + Kafka consumer projections into Mongo
-│       ├── api/
-│       ├── consumers/
-│       └── tests/
-├── libs/
-│   ├── events/                  # Shared Avro/Protobuf schemas + Schema Registry client wrapper
-│   ├── idempotency/              # Shared idempotency-key middleware (Redis-backed)
-│   ├── outbox/                   # Shared outbox-table writer helper (used inside DB transactions)
-│   └── observability/            # Shared OTel setup, trace-context propagation helpers
-├── infra/
-│   ├── docker-compose.yml        # Postgres, Mongo, Redis, Kafka+SR, RabbitMQ, Temporal, Jaeger, Prometheus, Grafana
-│   ├── migrations/                # Alembic migrations (Postgres)
-│   └── dashboards/                # Grafana JSON, self-contained architecture-decision HTML dashboard
-└── docs/
-    ├── architecture-diagram.*
-    └── decisions/                 # ADRs — one per Key Decision in PROJECT.md
+services/knowledge/
+├── Dockerfile                 # pip install ".[knowledge]"; copies libs/ + this package only
+├── app.py                     # create_app(): health, routers, JWKS key_resolver, tracing, http metrics
+├── config.py                  # KnowledgeSettings(SharedSettings): KNOWLEDGE_DATABASE_URL only,
+│                              #   EMBEDDER_URL, model id, chunk sizes, consumer/worker knobs
+├── api/
+│   ├── search.py              # POST /api/knowledge/search, scope resolution (resolve_scope)
+│   ├── documents.py           # upload + status
+│   └── stats.py
+├── domain/
+│   ├── scope.py               # role -> visibility set; clinic scope rules (pure, unit-tested)
+│   ├── chunking.py            # pure functions: sections -> chunks
+│   ├── render.py              # entity -> deterministic chunk text (clinic/provider/availability/activity)
+│   └── contracts.py           # workflow inputs/results: ids and hashes only (test-enforced like Part A)
+├── ingest/
+│   ├── pdf_parse.py
+│   ├── pipeline.py            # hash-diff, generation write, activate (shared by every source type)
+│   └── embedder_client.py     # EmbeddingProvider protocol + HttpEmbedder + InProcessEmbedder
+├── sync/
+│   ├── catalog_client.py      # internal-API pulls with ServiceTokenProvider (fail closed)
+│   └── projections.py         # appointment_daily upserts, dirty markers (consumer side)
+├── workflows/                 # IngestDocumentWorkflow, SyncCatalogWorkflow, DrainDirtyWorkflow
+├── activities/
+├── worker.py                  # python -m services.knowledge.worker
+├── consumer.py                # python -m services.knowledge.consumer   (group knowledge-index)
+├── cli.py                     # ingest | reindex | eval  (starts workflows; no direct pipeline work)
+├── repository/                # models.py (own DeclarativeBase), queries.py (scoped vector SQL)
+├── migrations/                # own Alembic baseline knowledge_0001
+├── eval/golden_queries.yaml
+└── seed_docs/*.pdf            # committed synthetic corpus (generated by scripts/generate_clinic_docs.py)
+services/embedder/
+├── Dockerfile                 # pip install ".[embedder]"; model baked at build; non-root
+└── app.py                     # POST /embed, /health, /metrics; bounded batch + concurrency
+tests/knowledge/               # unit (chunking, scope, render), integration (pgvector), rbac, eval
 ```
 
-### Structure Rationale
+### Structure rationale
 
-- **services/ split by bounded context, not by tech layer:** each service owns its API + workflows + activities + repository together, so "scheduling" is a vertical slice, not scattered across a global `controllers/` + `models/` split. This matches the domain boundaries the requirements describe (patient/provider mgmt, scheduling, visit lifecycle, notifications, analytics are distinct bounded contexts with distinct data ownership).
-- **libs/events as a shared contract layer:** Kafka schemas must be shared/versioned centrally so producers and consumers don't drift — this is exactly what Schema Registry is for, and centralizing the client wrapper avoids every service reinventing Avro (de)serialization.
-- **libs/idempotency and libs/outbox as shared cross-cutting concerns:** idempotency-key handling and outbox-table writes are needed by every write-path service (scheduling, visits, billing), so they belong in a shared library rather than duplicated per service.
-- **worker.py per service, not one global worker:** Temporal workers are typically deployed per task-queue/domain so scheduling workflow failures don't compete for worker capacity with visit-lifecycle workflows.
+- Mirrors `services/analytics/` and `services/notification/`, so reviewers recognise it and the isolation tests (no cross-service imports, own `DeclarativeBase`, own migrations) extend by adding a directory name.
+- `domain/` is pure and infrastructure-free so chunking, rendering and scope rules are unit-testable without Docker; `ingest/pipeline.py` is the single shared "render -> hash-diff -> embed -> generation -> activate" stage so documents, catalog sync and event drain cannot drift apart.
+- `cli.py` only starts workflows, so there is one code path to test.
+
+### Core tables in `knowledge_db` (sketch)
+
+| Table | Key columns | Purpose |
+|---|---|---|
+| `sources` | `(source_type, source_id)` PK, `clinic_id null`, `visibility`, `title`, `active_generation`, `content_sha256` | One row per indexable thing (document, clinic, provider, provider_availability, activity day). The atomic-activation pivot. |
+| `chunks` | `id`, `chunk_key unique`, `source_type`, `source_id`, `generation`, `ordinal`, `content`, `text_sha256`, `embedding vector(384)`, `embedding_model`, `clinic_id null`, `visibility`, `page_start/end`, `section`, `metadata jsonb` | HNSW (`vector_cosine_ops`) on `embedding`; btree on `(clinic_id, visibility, source_type)`. Clinic/visibility are denormalized onto chunks so the vector query needs no join before filtering. |
+| `documents`, `document_blobs` | status, stage, failure_reason, page_count; bytea | Upload metadata and raw bytes. |
+| `dirty_sources` | `(source_type, source_id)` PK, `marked_at` | Coalescing queue for the drain. |
+| `entity_snapshot` | `(entity_type, entity_id)`, `name`, `payload jsonb`, `fetched_at` | Local reference copy so event-driven chunks can be rendered without synchronous cross-service calls (the "event-fed copy" Part A deferred, D-08). |
+| `appointment_daily` | `(clinic_id, provider_id, day)` + counters | De-identified activity projection. **No patient or appointment ids.** |
+| `processed_events` | `(event_id, consumer)` | Via `libs.events.idempotency.create_processed_events_table`. |
+
+---
 
 ## Architectural Patterns
 
-### Pattern 1: Temporal Saga (Orchestration) for Multi-Step Scheduling
+### Pattern 1: Signal, then pull (thin events, content via owner API)
+**What:** Kafka event says an aggregate changed; the consumer records "dirty" and a worker later pulls current content from the owner through a service-token internal route.
+**When:** Events are intentionally PHI-free/id-only (true here) and the consumer needs human-readable content.
+**Trade-offs:** + no PHI/names on the bus, + reads current truth not a stale event copy, + reuses the M2 poller idea. - eventual consistency and an extra hop; needs new export routes on owners.
 
-**What:** BookingWorkflow is a single Temporal workflow function that calls activities in sequence (validate patient/eligibility → reserve provider slot → billing pre-check → schedule notification) and accumulates a compensation for each successful step. If any activity fails after retries are exhausted, the workflow runs accumulated compensations in reverse order (release slot, reverse billing pre-check, cancel scheduled notification) and marks the appointment as failed/rejected rather than confirmed.
-**When to use:** Any multi-step business process where partial completion must never be visible as "done" — this is explicitly the core reliability requirement of Part A ("partial failures must not corrupt scheduling state").
-**Trade-offs:** Temporal gives you durable execution, automatic retry/backoff, and full history/replay for debugging almost for free, but every activity call must itself be idempotent (Temporal guarantees the workflow logic runs exactly once from the workflow's perspective, but an activity can still be retried and re-executed against external systems). Requires running a Temporal server + workers, which is added infra to operate but is mandated by the assignment.
+### Pattern 2: Hash-diff + generation swap (idempotent re-index)
+**What:** Deterministic render -> `text_sha256` -> embed only changed -> write a new generation -> atomically flip `active_generation`.
+**When:** Every ingestion path (upload, sync, drain).
+**Trade-offs:** + retries and replays are safe, + no half-visible documents, + re-embedding cost proportional to change. - old generations need a janitor (a small reconcile step in the drain workflow).
 
+### Pattern 3: Coalescing dirty queue between events and embeddings
+**What:** Consumer writes a dirty marker (PK-deduplicated) and counters; a Schedule-driven drain batches the embedding work.
+**When:** Event rate far exceeds useful re-index rate (booking storms).
+**Trade-offs:** + bounded embedder load, + consumer never blocks on the model, + failure of the embedder never lags Kafka. - freshness floor equal to the drain interval (state it: seconds to a minute).
+
+### Pattern 4: Authorization in the query, not after it
+**What:** Role and clinic predicates are bound parameters in the vector SQL.
 **Example:**
 ```python
-@workflow.defn
-class BookingWorkflow:
-    @workflow.run
-    async def run(self, request: BookingRequest) -> BookingResult:
-        compensations: list[Callable[[], Awaitable[None]]] = []
-        try:
-            await workflow.execute_activity(validate_patient, request, ...)
-
-            slot = await workflow.execute_activity(reserve_slot, request, ...)
-            compensations.append(lambda: workflow.execute_activity(release_slot, slot, ...))
-
-            billing = await workflow.execute_activity(billing_precheck, request, ...)
-            compensations.append(lambda: workflow.execute_activity(reverse_billing_precheck, billing, ...))
-
-            await workflow.execute_activity(schedule_notification, request, ...)
-            await workflow.execute_activity(publish_outbox_event, "appointment.confirmed", request, ...)
-            return BookingResult(status="CONFIRMED", slot=slot)
-        except ActivityError:
-            for compensate in reversed(compensations):
-                await compensate()
-            await workflow.execute_activity(publish_outbox_event, "appointment.rejected", request, ...)
-            return BookingResult(status="REJECTED")
+# services/knowledge/repository/queries.py (sketch)
+SEARCH_SQL = text("""
+  WITH hits AS MATERIALIZED (
+    SELECT c.id, c.content, c.source_type, c.source_id, c.page_start, c.page_end,
+           c.clinic_id, c.visibility, 1 - (c.embedding <=> :qvec) AS score
+    FROM chunks c
+    JOIN sources s ON s.source_type = c.source_type AND s.source_id = c.source_id
+                  AND s.active_generation = c.generation
+    WHERE c.embedding_model = :model_id
+      AND c.visibility = ANY(:visibilities)
+      AND (:all_clinics OR c.clinic_id = :clinic_id OR c.clinic_id IS NULL)
+    ORDER BY c.embedding <=> :qvec
+    LIMIT :candidates
+  )
+  SELECT * FROM hits ORDER BY score DESC LIMIT :top_k
+""")
+# before executing: await db.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
 ```
+**Trade-offs:** + no leak by construction, + testable with negative cases. - needs the iterative-scan setting for recall; a join to `sources` is on the hot path (denormalize `active` onto chunks if it measures slow).
 
-### Pattern 2: Transactional Outbox for Postgres → Kafka
+### Pattern 5: Provider interface for the embedder
+**What:** `EmbeddingProvider` protocol with HTTP and in-process implementations.
+**When:** Always; keeps tests container-free and keeps the model swappable.
+**Trade-offs:** small indirection; prevents the model from leaking into API code.
 
-**What:** Instead of the Scheduling API or a Temporal activity writing to Postgres AND publishing to Kafka as two separate operations (the classic dual-write bug), the activity writes the business row (e.g., appointment status change) and an event row into an `outbox` table in the *same* Postgres transaction. A CDC connector (Debezium) tails the Postgres WAL, reads new outbox rows, and publishes them to the correct Kafka topic — decoupled from application-level publish calls entirely.
-**When to use:** Every place where a Postgres state change must reliably become a Kafka event (appointment confirmed/cancelled, visit completed, billing status changed). This is the correct default for this project given Postgres is already the system of record.
-**Trade-offs:** Removes the dual-write failure mode completely and requires no distributed transaction/2PC. Costs: operational complexity of running Debezium + Kafka Connect, need to enable logical replication on Postgres, and delivery is at-least-once (so Kafka consumers must be idempotent, e.g., dedupe on event ID). For a 3-week assignment, a simpler variant (application-level "write outbox row in same DB transaction, then a lightweight polling publisher process reads and publishes, marking rows sent") is an acceptable, easier-to-explain substitute if Debezium setup time is a concern — document this as an explicit, defensible tradeoff for the mentor review either way.
-
-**Example:**
-```python
-async def reserve_slot_activity(request: BookingRequest) -> Slot:
-    async with postgres.transaction() as tx:
-        slot = await tx.execute(reserve_slot_sql, request.provider_id, request.time)
-        await tx.execute(
-            insert_outbox_sql,
-            aggregate_type="appointment",
-            aggregate_id=request.appointment_id,
-            event_type="appointment.slot_reserved",
-            payload=slot.to_avro(),
-        )
-    return slot
-```
-
-### Pattern 3: Idempotency Key + Redis-Backed Dedup on Booking Endpoints
-
-**What:** Every state-changing endpoint that can be retried by a client or by Temporal (book, cancel, reschedule, check-in, complete-visit) accepts an `Idempotency-Key` header. The API stores `(key → in-flight | result)` in Redis with a TTL (e.g., 24h). A second request with the same key while the first is in flight either blocks briefly or returns a 409/425; after completion it returns the cached result verbatim instead of re-executing.
-**When to use:** All patient/front-desk-facing write endpoints, and internally at the Temporal-activity level for any activity calling an external or non-Temporal-managed system (this is separate from, and in addition to, Temporal's own workflow-level exactly-once guarantees).
-**Trade-offs:** Cheap to add (Redis SET NX + TTL) and directly satisfies the "no duplicate processing" requirement. Not literally exactly-once — it provides at-most-once *effects* per key; if the server crashes after executing but before caching the response, a retry could still double-execute unless the underlying operation itself is idempotent (e.g., unique constraint on `(patient_id, slot_id)` in Postgres as the last line of defense).
+---
 
 ## Data Flow
 
-### Booking Flow (happy path)
+### Key Data Flows
+
+1. **PDF upload:** admin `POST /api/knowledge/documents` -> row + blob committed -> start `ingest-<doc>-<sha12>` (reject-duplicate) -> worker: parse -> chunk -> embed missing (embedder) -> write generation -> activate -> document `ready`. Status via `GET`.
+2. **Seed/demo:** `cli ingest seed_docs/` calls the same upload path for each committed PDF; `cli reindex` starts the catalog sync once; `cli eval` runs the golden set.
+3. **Catalog (clinics, providers, departments):** Schedule -> `SyncCatalogWorkflow` -> Organization/Provider internal export routes (service token) -> render -> hash-diff -> embed changed -> generation swap; deactivated entities drop out.
+4. **Schedule change:** Provider writes `provider.schedule_changed` (existing outbox/Debezium) -> `knowledge-consumer` claims event + marks `(provider_availability, provider_id)` dirty -> next drain pulls `/internal/providers/{id}/availability` -> re-render -> embed -> activate.
+5. **Appointment activity:** `appointment.*` -> consumer claims event, increments `appointment_daily`, marks `(activity, provider, day)` dirty (drops `patient_id`) -> drain renders summary using `entity_snapshot` names -> embed -> activate (visibility `staff`).
+6. **Search:** gateway -> knowledge API (verify JWT locally, denylist) -> scope from token -> embedder -> scoped HNSW query -> results with scores and citations. Trace spans: gateway > knowledge > embedder + SQL (one trace, W3C `traceparent` through the existing httpx instrumentation).
 
 ```
-Patient/Front-desk → POST /appointments (Idempotency-Key: X)
-    ↓
-Scheduling API: check Redis for key X → miss → start BookingWorkflow(request)
-    ↓
-Temporal BookingWorkflow:
-    validate_patient (Postgres read)
-      ↓
-    reserve_slot (Postgres tx: UPDATE slot WHERE available; + outbox row "slot_reserved")
-      ↓ (Debezium tails WAL) → Kafka topic appointment.events
-      ↓
-    billing_precheck (Postgres read/write billing_precheck table)
-      ↓
-    schedule_notification (Temporal activity enqueues Celery task: send_confirmation_reminder)
-      ↓
-    mark appointment CONFIRMED (Postgres tx + outbox row "appointment.confirmed")
-      ↓ → Kafka → [Analytics consumer updates Mongo projection] [Audit consumer writes Mongo audit log]
-    ↓
-Scheduling API returns 201 + result; Redis caches (key X → result)
+Search:  Client -> Gateway -> knowledge API -> embedder      (query vector)
+                                   └──────-> knowledge_db    (WHERE role+clinic, ORDER BY <=>)
+Ingest:  Admin  -> knowledge API -> documents+blob -> start workflow -> knowledge-worker
+                                   parse/chunk -> embedder(batches) -> chunks(gen N+1) -> activate
+Freshness: Kafka(provider/appointment) -> knowledge-consumer -> dirty_sources/appointment_daily
+           Schedule -> DrainDirty / SyncCatalog -> owners' /internal routes -> embedder -> chunks
 ```
 
-### Cancel / Reschedule Flow
+---
 
-```
-Patient/Front-desk → POST /appointments/{id}/cancel (Idempotency-Key)
-    ↓
-Scheduling API signals or starts CancelRescheduleWorkflow
-    ↓
-Temporal workflow:
-    release_slot (Postgres tx + outbox "slot_released")
-      ↓
-    move_waitlist (Postgres: promote next waitlisted patient; triggers a nested/child booking attempt or notification)
-      ↓
-    reverse_billing (Postgres billing_precheck update + outbox "billing.reversed")
-      ↓
-    notify_patient (Celery task via activity)
-      ↓
-    outbox "appointment.cancelled" → Kafka → Analytics/Audit consumers
-```
+## Observability
 
-### Visit Lifecycle Flow
+**Prometheus jobs (new, all scraped inside the Compose network, metrics ports never published to the host, no entity ids in labels, per the existing test):** `smarthealth-knowledge` (API, multiprocess mode like the other APIs via the image default command), `smarthealth-knowledge-worker` (9100 app + 9464 Temporal SDK, as for the other workers), `smarthealth-knowledge-consumer` (base metrics already provide `events_consumed_total`, `event_processing_seconds`, `event_end_to_end_lag_seconds`, `dlq_events_total`, `kafka_consumer_lag`), `smarthealth-embedder`.
 
-```
-Front-desk → POST /visits/{appointment_id}/check-in (Idempotency-Key)
-    ↓
-VisitLifecycleWorkflow: check_in (Mongo write: visit record; Postgres: appointment status → IN_PROGRESS)
-    ↓ outbox "visit.checked_in" → Kafka
-[... in-progress updates, idempotent by visit_id + status transition guard ...]
-    ↓
-complete_visit (Mongo: finalize visit record; Postgres: appointment status → COMPLETED)
-    ↓ outbox "visit.completed" → Kafka
-    ↓
-    → Celery task: schedule_followup_reminder
-    → Analytics consumer: increment completed_visits, compute wait_time (check-in ts vs booked ts)
-    → Billing consumer/activity: trigger billing workflow if applicable
-```
+**Domain metrics to add (RAG-specific; the repo's dashboards cover none of this):**
 
-### Notifications Flow
+| Metric | Type / labels | Why |
+|---|---|---|
+| `knowledge_search_seconds` | histogram `{stage=embed\|vector\|total}` | Where the latency is; NFR-style threshold lines like the booking dashboard. |
+| `knowledge_search_results` / `knowledge_search_top_score` | histograms | Retrieval-quality drift without rerunning eval. |
+| `knowledge_search_empty_total` | counter `{reason=no_match\|below_min_score}` | Gaps in the corpus. |
+| `knowledge_search_denied_total` | counter `{reason=role\|clinic}` | RBAC denials visible. |
+| `knowledge_ingest_documents_total` | counter `{outcome}` | Success/failure. |
+| `knowledge_ingest_stage_seconds` | histogram `{stage=parse\|chunk\|embed\|write\|activate}` | Bottleneck per stage. |
+| `knowledge_chunks` | gauge `{source_type}` | Index size. |
+| `knowledge_dirty_sources` | gauge | Backlog; alert-worthy if it never drains. |
+| `knowledge_index_freshness_seconds` | gauge | Age of the oldest dirty marker (the honest freshness number). |
+| `knowledge_embedder_request_seconds`, `knowledge_embedder_batch_size` | histograms | Embedder is the likely bottleneck. |
+| `knowledge_eval_hit_at_k`, `knowledge_eval_mrr` | gauges `{k}` | Last eval run results on the dashboard. |
 
-```
-Kafka event (appointment.confirmed | appointment.cancelled | visit.completed | provider.schedule_changed)
-    ↓
-notifications-service Kafka consumer (consumer group, offset-committed only after successful enqueue)
-    ↓
-enqueue Celery task (send_notification) with dedup key = event_id
-    ↓
-Celery worker (RabbitMQ-backed): sends email/SMS/push, writes delivery log to MongoDB
-    ↓
-retries on transient failure (Celery retry/backoff); dead-letter queue on exhaustion
-```
+**Traces:** spans for `embed_query`, `vector_search`, and per ingest stage; consumer spans follow the existing `traceparent` header convention (consumer base already makes them children of the producer span). Do not install the OTel confluent-kafka instrumentation (the repo deliberately avoids it, architecture 10.7).
 
-### Analytics Flow
+**Logs (PHI rule, enforce by test like Part A):** never log or put in a span attribute the query text, chunk content or document text; log `query_len`, `query_sha256[:8]`, `top_k`, role, result count, scores, ids. Patient queries about symptoms are PHI-adjacent even though the corpus is synthetic. Add the seeded-sentinel test the repo already uses ("none of six seeded PHI values appeared in any log") with a sentinel query string.
 
-```
-Kafka topics (appointment.*, visit.*, billing.*) 
-    ↓
-analytics-service consumer group (separate from notifications' consumer group — independent offsets)
-    ↓
-projections written to MongoDB (denormalized read models: appointments_over_time, cancellation_rate, avg_wait_time, completed_visits, total_patients)
-    ↓
-Analytics API serves read-only queries directly from MongoDB projections (never recomputes from Postgres live — keeps analytics reads off the hot transactional path)
-```
+**Grafana:** one provisioned dashboard `smarthealth-knowledge` (allowUiUpdates false, uid/metric names checked by the existing static dashboard test): search latency by stage, top-score distribution, empty-result rate, ingest outcomes and stage time, dirty backlog + freshness, embedder latency, consumer lag/DLQ, eval hit@k. Reuses the Prometheus and Jaeger datasources; no new datasource needed (do not give Grafana a DB role on `knowledge_db`).
 
-## Temporal vs Kafka vs Celery — Responsibility Split (key evaluation question)
+---
 
-This is the single most scrutinized design decision in this project. Get the mental model right:
+## Docker Compose Changes (`infra/docker-compose.yml`)
 
-| Question | Answer |
-|----------|--------|
-| "Is this a multi-step business process with an order, retries, and a need to compensate on partial failure?" | **Temporal.** Booking (validate→reserve→billing precheck→notify→confirm), cancel/reschedule (release→waitlist→refund→notify), visit lifecycle (check-in→in-progress→complete) are all Temporal workflows. |
-| "Did something already happen elsewhere that other services need to know about, replay, or audit?" | **Kafka.** appointment.booked/cancelled/rescheduled, visit.completed, billing.status_changed, provider.schedule_changed are facts published once and consumed by N independent services (analytics, audit, notifications) at their own pace. Kafka does not know or care whether the consumer "succeeded" — that's the consumer's job. |
-| "Is this a single, short-lived, fire-and-forget unit of work with no multi-step dependency?" | **Celery + RabbitMQ.** Sending one email, sending one SMS reminder, running one follow-up job. Celery has no concept of "workflow state" — every task is independent. |
-| "Should a Temporal activity ever BE a Celery task, or vice versa?" | Yes for the "trigger" direction: a Temporal activity or a Kafka consumer can *enqueue* a Celery task as the actual unit of work (e.g., `schedule_notification` activity → enqueues `send_reminder` Celery task). Don't have Celery orchestrate multi-step business logic, and don't have Temporal directly do low-level fire-and-forget I/O that doesn't need durability guarantees (that's wasted overhead). |
-| "Can Kafka replace Temporal?" | No — Kafka is stateless; it has no concept of "this workflow is 2 of 5 steps in and needs to retry step 3 in 30 seconds with backoff, then compensate step 1 and 2 if step 3 permanently fails." That is precisely the gap Temporal fills. Treating them as interchangeable is the most common architecture mistake in this space. |
-| "Can Celery replace Temporal?" | No, not safely for this project's core requirement. Celery gives you retries per-task but no durable cross-task state machine, no built-in saga/compensation, no exactly-once-per-workflow semantics, no timers-that-survive-restarts. Attempting to hand-roll a state machine across multiple Celery tasks reinvents (poorly) what Temporal already solves — this is the most likely source of "corrupted scheduling state on partial failure" if chosen instead of Temporal. |
+| Change | Detail |
+|---|---|
+| `postgres` image | `postgres:15-trixie` -> `pgvector/pgvector:0.8.7-pg15-trixie` (verified tag). Existing `max_connections`, `wal_level=logical`, `max_slot_wal_keep_size` command unchanged. |
+| `db-init` | Add `KNOWLEDGE_DB_PASSWORD`; `knowledge` in `SERVICES`; `CREATE EXTENSION IF NOT EXISTS vector` in `knowledge_db` as superuser. |
+| `embedder` (new) | Own image, no `depends_on` on app infra, healthcheck on `/health` that only passes after the model is loaded (long `start_period`), `mem_limit`, no published port. |
+| `knowledge` (new) | Same shape as `analytics`: runs Alembic then gunicorn; `depends_on` `db-init`, `schema-init`/Kafka only as the `x-app-depends-on` anchor dictates, `embedder` healthy. Pool `3+2`. |
+| `knowledge-worker` (new) | Same image, command `python -m services.knowledge.worker`; depends on `temporal`, `knowledge` healthy (migrations), `embedder` healthy; heartbeat-file healthcheck; client-secret Compose secret for the service token; no host port. |
+| `knowledge-consumer` (new) | Same image, `python -m services.knowledge.consumer`; `KNOWLEDGE_CONSUMER_START=earliest`; depends on `knowledge` (migrated), Kafka, Schema Registry; heartbeat healthcheck; pool `2+2`. |
+| `kafka-init` | Run the updated `create-topics.sh` (new DLQ topic). |
+| `prometheus.yml`, Grafana | 4 jobs, 1 dashboard; update the target-count test and the compose connection-budget comment/test. |
+| Gateway env | `KNOWLEDGE_URL`. |
+| Debezium / connectors | **No change** (knowledge does not publish events in Week 4). |
+| Startup order | postgres -> db-init -> knowledge (migrations) -> {knowledge-worker, knowledge-consumer}; embedder independent but gates worker and API health. Mirrors the existing two-hop pattern (e.g. analytics API before analytics-consumer). |
 
-**Practical wiring for this project:**
-- **Temporal workflows** own: BookingWorkflow, CancelRescheduleWorkflow, VisitLifecycleWorkflow.
-- **Temporal activities** call: Postgres writes (within transactions, writing outbox rows), Redis lock acquisition, and *enqueue* Celery tasks for notification delivery (activity itself returns once the task is enqueued — it does not block on email delivery).
-- **Kafka** carries: cross-service facts derived from outbox rows (via Debezium or a lightweight outbox poller), consumed independently by analytics-service and notifications-service and any future audit/reporting consumers.
-- **Celery + RabbitMQ** executes: the actual notification/reminder/follow-up send jobs, either triggered by a Temporal activity (synchronous scheduling context) or by a Kafka consumer (asynchronous reactive context, e.g., "provider.schedule_changed" triggers a batch of affected-patient notifications).
+Host resources: 4 more containers on a stack that already OOM-killed Jaeger once. Budget Docker Desktop memory before starting the embedder work, and measure rather than assume.
 
-## Consistency, Idempotency, and Failure-Handling Patterns
-
-### Idempotency (three layers, defense in depth)
-1. **API layer:** `Idempotency-Key` header + Redis-backed dedup cache on all booking/cancel/check-in/complete endpoints (Pattern 3 above).
-2. **Temporal layer:** Workflow IDs derived deterministically from business keys (e.g., `booking-{appointment_id}`) so starting "the same" workflow twice is a no-op/attaches to the existing execution; activities use deterministic idempotency keys (e.g., `activity:{workflow_id}:{activity_name}:{attempt}` or better, a business key like `slot_id`) so retried activities don't double-reserve.
-3. **Database layer (last line of defense):** unique constraints (e.g., unique index on `(provider_id, slot_start_time)` where status != CANCELLED) so even a bug in the above layers cannot physically create a double-booked slot.
-
-### Transactional Outbox (Postgres → Kafka)
-Every Postgres write that must produce a Kafka event writes to an `outbox` table in the same transaction (Pattern 2). Use either Debezium CDC (production-grade, more setup) or a simple polling publisher (`SELECT * FROM outbox WHERE published_at IS NULL ORDER BY id LIMIT N FOR UPDATE SKIP LOCKED`, publish, mark published) as a pragmatic 3-week-timeline substitute — document the tradeoff explicitly in the architecture decision dashboard.
-
-### Saga / Compensation
-Implemented entirely inside Temporal workflows (Pattern 1). Do not implement saga/compensation logic via Kafka choreography for this project — orchestration is simpler to reason about, test, and demo to a mentor than choreography's distributed event-listening logic, and Temporal is mandated specifically to provide this.
-
-### Exactly-Once — What You Actually Get
-True exactly-once delivery across independent systems is not achievable; the honest target is **effectively-once processing** via idempotent consumers + at-least-once delivery everywhere:
-- Kafka: at-least-once delivery by default (consumer commits offset after successful processing, not before); consumers dedupe on event ID.
-- Celery: at-least-once execution (acks_late); tasks must be idempotent (celery-singleton pattern or DB-level unique constraint/dedup table).
-- Temporal: workflow *logic* executes exactly-once from the workflow's perspective (history-based replay), but individual *activities* can still retry and must be idempotent themselves.
-- Outbox/CDC: at-least-once publish; downstream consumers dedupe.
-
-### Redis for Coordination (not durability)
-Redis holds: (a) idempotency-key cache with TTL, (b) short-lived distributed locks / atomic check-and-set for slot-reservation races (belt-and-suspenders alongside the Postgres unique constraint — Redis lock reduces contention/wasted work, Postgres constraint guarantees correctness even if the lock fails), (c) hot-read cache of provider availability to reduce Postgres load during peak booking windows, (d) rate limiting on booking endpoints. Redis is never the source of truth for booking state — a Redis outage should degrade performance, not correctness (Postgres constraints still hold).
-
-## PostgreSQL vs MongoDB — Data Ownership Split
-
-| Data | Owner | Why |
-|------|-------|-----|
-| Patients, providers, staff, users, roles | PostgreSQL | Relational integrity (foreign keys to appointments/departments), strong consistency for identity/authz |
-| Departments, clinics | PostgreSQL | Relational, low-churn reference data |
-| Appointments (booking state, status, provider/slot FK) | PostgreSQL | This is the entity requiring the strongest consistency guarantee in the whole system — the core reliability requirement hinges on it; needs transactions + unique constraints |
-| Provider schedules / slots | PostgreSQL | Conflict prevention requires transactional row-locking (`SELECT ... FOR UPDATE`) — this is a relational concurrency problem, not a document problem |
-| Billing pre-check / status | PostgreSQL | Financial-adjacent state; wants ACID + auditability + joins to appointments |
-| Outbox table | PostgreSQL | Must live in the same transactional boundary as the state changes it announces |
-| Audit trail (profile & operational changes) | MongoDB | High write volume, append-mostly, schema naturally varies by what changed (patient field vs provider field vs appointment field) — a flexible document shape avoids constant migrations |
-| Visit / service records | MongoDB | Semi-structured, evolves per visit type/service, not relationally joined in ways that need SQL joins; queried mostly by visit_id/patient_id, not by complex cross-entity joins |
-| Notification delivery logs | MongoDB | High volume, write-heavy, short/medium retention, simple key-based lookups |
-| Analytics projections (read models) | MongoDB | Denormalized, rebuilt from Kafka events, optimized for read patterns (time-series-ish aggregates), not for transactional writes |
-
-**Rule of thumb applied:** if a mentor would ask "what happens if this write fails halfway," and the answer must be "the whole thing rolls back and nothing is half-true" — it's Postgres. If the answer is "it's fine, we just have a slightly incomplete document we can patch later" — it's Mongo. Never let MongoDB own anything Temporal's saga logic depends on for a compensation decision.
-
-## Scaling Considerations
-
-| Concern | At mentor-review scale (local Docker Compose, low load) | At tens of thousands of requests (assignment's stated target) | Beyond (production-grade, out of scope for Part A but worth naming) |
-|---------|------|------|------|
-| Slot reservation contention | Single Postgres instance, row-level locks sufficient | Add Redis-based pre-check/lock to shed contention before hitting Postgres; index `(provider_id, slot_start_time)` | Partition by provider/clinic; read replicas for availability reads |
-| Kafka throughput | Single-broker Kafka (Docker Compose default) fine for demo | Increase partitions per topic keyed by `appointment_id`/`provider_id` for ordering + parallelism | Multi-broker cluster, tiered storage |
-| Temporal worker capacity | Single worker process per task queue | Scale worker replicas horizontally (stateless workers, state lives in Temporal server) | Multiple Temporal namespaces per tenant/clinic |
-| Celery throughput | Single worker, single queue | Multiple queues by priority (reminders vs urgent notifications), scale worker count | Autoscaled worker pools, priority queues per notification channel |
-| Observability overhead | OTel console/basic exporters | Full Jaeger + Prometheus + Grafana stack, sampling at 100% (low volume) | Trace sampling strategy, metric cardinality control |
-
-### Scaling Priorities
-1. **First bottleneck:** Postgres row contention on slot reservation during peak booking windows — mitigate with Redis pre-check locks + tight transaction scope (reserve, don't do unrelated work inside the same DB transaction).
-2. **Second bottleneck:** Kafka consumer lag on analytics/notification consumers if a single partition is over-subscribed — mitigate with partition count aligned to expected parallelism and consumer-group scaling.
+---
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Using Kafka as a Task Queue / Using Celery as a Workflow Engine
+### Anti-Pattern 1: Reading another service's database to build the index
+**What people do:** Point the indexer at `provider_db`/`scheduling_db` read replicas because "it is only reads".
+**Why it's wrong:** Violates the asserted isolation (roles are refused across DBs), couples schemas, bypasses clinic scoping and soft-delete semantics, and silently makes the knowledge layer a PHI-adjacent consumer.
+**Do this instead:** Internal export routes on the owners, service token, `allowed_services={"knowledge"}`.
 
-**What people do:** Publish "please do X" command messages to Kafka and treat consumer processing as the workflow engine, or chain multiple Celery tasks together with manual state stored in Redis to fake a saga.
-**Why it's wrong:** Kafka has no per-message retry/backoff/timeout semantics tailored to a single logical operation, and hand-rolled Celery chains have no durable history, no built-in compensation, and are extremely hard to debug when they partially fail — exactly the "corrupted scheduling state" failure mode this project must avoid.
-**Instead:** Multi-step orchestration → Temporal. Facts that already happened → Kafka. Single discrete jobs → Celery.
+### Anti-Pattern 2: Embedding on the event path or 1:1 with events
+**What people do:** Embed inside the Kafka handler (or inside the booking transaction/outbox path).
+**Why it's wrong:** Peak booking traffic becomes embedder traffic, consumer lag grows, and an embedder outage stalls the partition; it also contradicts the repo's rule that the accept path must not gain work.
+**Do this instead:** Consumer writes dirty markers; a Schedule-driven drain batches embeddings.
 
-### Anti-Pattern 2: Dual Writes (App Writes to Postgres AND Publishes to Kafka as Two Separate Calls)
+### Anti-Pattern 3: Filtering by role/clinic after retrieval
+**What people do:** Fetch top-k then drop what the caller cannot see.
+**Why it's wrong:** Restricted chunks crowd out authorized ones (starvation), timing and counts leak existence, and it breaks as soon as k changes.
+**Do this instead:** Predicate in SQL from the token; iterative index scan for recall; RBAC negative tests.
 
-**What people do:** `db.commit(); kafka.publish(event)` as two sequential, non-atomic operations.
-**Why it's wrong:** If the process crashes between the two calls, or the Kafka publish fails after the DB commit succeeds, the event is silently lost — but the state changed. Downstream consumers (analytics, notifications) never find out. This is a direct path to "inconsistent operational data" that the requirements explicitly call out as a current pain point.
-**Instead:** Transactional outbox pattern (Pattern 2) — write the event in the same DB transaction as the state change, publish asynchronously via CDC or a poller.
+### Anti-Pattern 4: Storing patient identity in the vector store
+**What people do:** Embed "Patient <id> booked Dr X" appointment records.
+**Why it's wrong:** Even an opaque `patient_id` plus slot times is linkable PHI; vectors and chunk text are hard to delete and are about to be fed to an LLM in Week 5. Patient deactivation would require purging embeddings.
+**Do this instead:** De-identified per-(provider, day) aggregates only; drop `patient_id` at the consumer; patient-specific questions ("my appointments") are live calls with the user's token in Week 5.
 
-### Anti-Pattern 3: Letting MongoDB Own Booking/Slot State
+### Anti-Pattern 5: Embedding slot rows as "availability"
+**What people do:** One chunk per slot.
+**Why it's wrong:** Stale on arrival, thousands of re-embeds, and a semantic match on a time string is worse than a SQL query.
+**Do this instead:** Embed availability *templates*; answer "what is open this week" with a live slot query as an assistant tool.
 
-**What people do:** Store appointment or slot-availability documents in MongoDB "because it's flexible" and try to prevent double-booking with application-level checks.
-**Why it's wrong:** MongoDB's default consistency model and lack of easy multi-document transactional row-locking make it a poor fit for the exact invariant this project is graded on (“partial failures must not corrupt scheduling state”); you'd be reimplementing what Postgres gives you for free (unique constraints + `SELECT FOR UPDATE`).
-**Instead:** Postgres owns appointment/slot state; MongoDB owns everything that doesn't need that invariant (audit logs, visit records, notification logs).
+### Anti-Pattern 6: Mixing vector spaces / hidden model drift
+**What people do:** Upgrade or swap the embedding model and keep old chunks.
+**Why it's wrong:** Distances between different models' vectors are meaningless; results degrade silently.
+**Do this instead:** `embedding_model` on every chunk, filtered at query time; a model change is a full re-embed generation.
 
-### Anti-Pattern 4: Treating Idempotency Keys as Sufficient On Their Own
+### Anti-Pattern 7: Dumping ML dependencies into the shared `pyproject.toml` dependencies
+**What people do:** `pip install fastembed` into the project.
+**Why it's wrong:** Every service image (all built from `pip install .`) grows by ONNX/model tooling; slower builds and larger attack surface everywhere.
+**Do this instead:** Optional extras `knowledge` and `embedder`, installed only by their Dockerfiles.
 
-**What people do:** Add an idempotency-key cache in Redis and consider "duplicate prevention" solved.
-**Why it's wrong:** Redis cache can expire, be evicted, or simply miss a race window between two near-simultaneous requests before the first has written its "in-flight" marker; relying on Redis alone leaves a real (if narrow) double-booking window.
-**Instead:** Defense in depth — idempotency key cache (fast path) + Postgres unique constraint (correctness backstop) + Temporal deterministic workflow ID (workflow-level dedup).
+### Anti-Pattern 8: Passing PDF bytes or chunk text through Temporal or Kafka
+**What people do:** Put file contents in workflow input/results.
+**Why it's wrong:** Payload limits, history bloat, content (potentially sensitive) in a replayed history, and it breaks the repo's "ids and hashes only" workflow contract test.
+**Do this instead:** ids + content hash in, read bytes from `knowledge_db` inside the activity.
+
+### Anti-Pattern 9: Logging queries
+**What people do:** `log.info("search", query=q)` for debugging, or GET with `?q=` in the URL.
+**Why it's wrong:** Free-text symptom queries land in access logs, traces and the gateway; the repo asserts no PHI in logs.
+**Do this instead:** POST body, log length/hash only, sentinel test.
+
+---
+
+## Scaling Considerations
+
+| Concern | Demo (hundreds of chunks) | Network (100k chunks) | Large (1M+) |
+|---|---|---|---|
+| Vector search | HNSW present, planner may use exact scan; recall perfect | HNSW with `iterative_scan`, tune `ef_search`; partial indexes unnecessary | Consider partitioning by `clinic_id`, larger `maintenance_work_mem` for index builds, dedicated read replica; pgvector halfvec/quantization |
+| Embedding throughput | Single embedder, CPU; ingest is a one-off | Horizontal embedder replicas behind the service name, bigger batches, GPU only if needed | Dedicated inference server (TEI/vLLM-style), queue per priority |
+| Freshness | Drain every 30-60 s | Shorter drain, per-source coalescing already bounds work | Event-carried content for hot entities; batch windows by clinic |
+| Postgres | Shared server, own DB, small pool | Separate Postgres instance for `knowledge_db` (the DB-per-service seam already allows it: only the URL changes) | Same |
+| Peak booking window | Dirty-marker upserts only; zero embedder load from events | Same | Same; consumer parallelism up to the 3 partitions |
+
+First bottleneck: **embedder CPU** (ingest and the query-embed hop share it). Second: **filtered HNSW recall/latency** once clinic cardinality grows.
+
+---
 
 ## Integration Points
 
-### External Services (mocked/simulated for Part A per Out of Scope)
+### External services
+None. No data leaves the machine (local model); the layer adds no outbound third-party dependency in Week 4. (Week 5's LLM provider is the first external call and is out of scope.)
 
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| Billing / payment gateway (simulated) | Temporal activity calls an internal "billing pre-check" service/stub | Real payment processors explicitly out of scope; model status transitions only |
-| Notification channels (email/SMS/push, likely simulated or using a real provider like a transactional email API) | Celery task performs the actual send | Wrap the provider call in a Celery task with retry/backoff; log delivery result to MongoDB |
-
-### Internal Boundaries
+### Internal boundaries
 
 | Boundary | Communication | Notes |
-|----------|---------------|-------|
-| Scheduling API ↔ Temporal | Temporal client SDK (start workflow / signal / query) | API layer never talks to Postgres directly for appointment status — always through the workflow, so Temporal's history is the single source of truth for in-flight booking state |
-| Temporal activity ↔ Postgres | Direct DB connection within activity, transactional | Activity writes business row + outbox row in one transaction |
-| Temporal activity ↔ Celery | Activity enqueues a Celery task and returns (does not block on task completion) for notification-type side effects | Keeps notification latency off the critical workflow path |
-| Postgres outbox ↔ Kafka | Debezium CDC (or polling publisher) | Decoupled — Postgres has no direct dependency on Kafka being up to commit its own transactions |
-| Kafka ↔ analytics-service / notifications-service | Independent consumer groups per service | Each service's consumer lag/failure is isolated from the others |
-| All services ↔ Redis | Direct client connection, used only for cache/lock/rate-limit, never durable state | Redis outage degrades performance/latency, must not corrupt correctness |
-| All services ↔ Observability stack | OTel SDK auto/manual instrumentation, trace context propagated via Kafka message headers and Temporal workflow/activity metadata | Enables tracing a single booking request end-to-end through API → Temporal → Postgres → Kafka → Celery |
+|---|---|---|
+| Gateway -> knowledge | HTTP proxy, existing route table | `/internal` remains unroutable; per-IP limits apply (consider a tighter budget for `/search`: it costs an embed call). |
+| knowledge API/worker -> Organization, Provider | Sync HTTP, service token (`aud` per target), new `/internal/catalog/*` routes | Fail closed 401/403/5xx -> retry; 404 for out-of-scope is not applicable (service export is network-wide by design, scoped to the `knowledge` client only). |
+| knowledge -> embedder | Internal HTTP, no auth on dev network | Bounded batch/concurrency; 503 on outage. |
+| Kafka -> knowledge-consumer | Avro + Schema Registry via `libs.events.consumer`, group `knowledge-index`, DLQ per group | Idempotent by `claim_event` in the effect transaction. Existing "no non-idempotent consumers on these topics" rule holds. |
+| knowledge-worker -> Temporal | `knowledge-tq`, ids/hashes only | Same worker bootstrap, heartbeat, metrics conventions. |
+| knowledge -> Identity | JWKS (cached), service-token mint | Existing `JwksClient` and `ServiceTokenProvider`. |
+| Week 5 assistant -> knowledge (future) | `POST /api/knowledge/search` with the user's forwarded access token | No special route; same RBAC. |
 
-## Suggested Build Order (aligned to the 3-week plan)
+---
 
-**Week 1 — Foundation + Core Services** (matches Execution Guidelines Week 1 scope):
-1. Docker Compose skeleton: Postgres, MongoDB, Redis first (cheapest to stand up, unblocks everything else). Add Kafka+Schema Registry, RabbitMQ, Temporal server, and the observability stack (Jaeger, Prometheus, Grafana) to the same compose file even if not wired into code yet — de-risk infra setup early rather than in Week 3.
-2. Identity & Directory service: patients, providers, staff, roles, departments, clinics, RBAC, audit-trail writes to MongoDB. This has no Temporal/Kafka dependency and validates the Postgres/MongoDB split early.
-3. Appointment schema design in Postgres (including the outbox table and the unique constraint on provider/slot) — designed now even though Temporal wiring comes in Week 2.
+## Suggested Build Order (with dependencies)
 
-**Week 2 — Scheduling + Service Workflow** (matches Week 2 scope):
-4. Temporal integration: BookingWorkflow with saga/compensation (Pattern 1), backed by activities hitting Postgres.
-5. Slot reservation logic with Redis lock as a fast-path guard in front of the Postgres transactional reservation.
-6. VisitLifecycleWorkflow (check-in → in-progress → complete) with idempotent transitions.
-7. CancelRescheduleWorkflow (release slot → waitlist → billing reversal → notify).
+```
+[1] Infra + skeleton ──┬─> [3] Embedder ───────────────┐
+                       │                                ├─> [5] Ingestion pipeline ─┬─> [6] Retrieval API + RBAC ─> [7] Eval harness
+[2] Synthetic PDFs +   ┘                                │                           │
+    pure parse/chunk ───────────────────────────────────┘                           └─> [8] Catalog sync ─> [9] Event freshness
+                                                                                                          \
+                                                                       [10] Observability dashboard + [11] Docs/decision record (continuous, finish last)
+```
 
-**Week 3 — Event-Driven System + Observability** (matches Week 3 scope):
-8. Outbox → Kafka wiring (Debezium or polling publisher) for appointment/visit/billing events; register Avro schemas in Schema Registry.
-9. Celery + RabbitMQ notification workers, triggered both from Temporal activities (booking confirmations) and Kafka consumers (reactive notifications like provider schedule changes).
-10. Analytics consumer service projecting Kafka events into MongoDB read models; Analytics API serving the five required metrics.
-11. OpenTelemetry instrumentation across all services, Jaeger trace verification end-to-end, Prometheus scraping, Grafana dashboards for the critical flows (booking, visit, billing, notifications, workers).
-12. Architecture & Decision dashboard (self-contained HTML) — populate incrementally per phase rather than all at once at the end, since it's an explicit graded deliverable.
+| # | Step | Depends on | Delivers / done when | Modified existing |
+|---|---|---|---|---|
+| 1 | **Infra + service skeleton.** pgvector image swap, `db-init` (`knowledge_db`, extension), `services/knowledge` app factory, config, Alembic `knowledge_0001`, health, JWKS auth, gateway route, Prometheus job, pyproject extras, isolation tests extended. | none | `docker compose up` still healthy on the **existing volume**; `/api/knowledge/stats` answers 200/401/403 correctly; `vector` extension present; connection-budget test updated. | postgres image, `db-init`, gateway route table, compose, prometheus, test budget |
+| 2 | **Synthetic corpus + pure parse/chunk.** `scripts/generate_clinic_docs.py`, committed PDFs (service catalogue, policies incl. a staff-only SOP, provider bios, FAQs, clinic-A-only and clinic-B-only docs), `pdf_parse`, `chunking`, golden queries drafted alongside. | none (parallel with 1) | Unit-tested chunker over the real PDFs with page/section metadata; golden set v0 exists. | none |
+| 3 | **Embedder.** Container + `EmbeddingProvider` (HTTP + in-process), model baked, health gating, metrics/tracing; measure RSS and chunks/s. | 1 (compose conventions) | `/embed` returns 384-d vectors for a batch; peak memory and throughput recorded in the docs. | compose, prometheus |
+| 4 | **Service-token plumbing.** Identity client entry + secret, new `/internal/catalog/*` routes in Organization and Provider, `allowed_services` extension. | 1 | Token for client `knowledge` can read the exports; other clients are 403; no-token is 401; route tests like existing internal-route tests. | Identity, Organization, Provider |
+| 5 | **Ingestion pipeline.** Worker, `IngestDocumentWorkflow`, activities, generation/activate logic, upload + status API, CLI `ingest`. | 1, 2, 3 | Seed PDFs become chunks with vectors; re-ingest of identical bytes is a no-op; killing the worker mid-run resumes; a failed run keeps the previous generation visible. | none |
+| 6 | **Retrieval API + RBAC.** `resolve_scope`, scoped SQL, iterative scan, citations, `min_score`, no-query-logging test. | 1, 3, 5 | Semantic queries return cited chunks with scores; RBAC negative tests pass for all four roles and two clinics; filtered recall verified. | none |
+| 7 | **Eval harness.** `cli eval`, hit@k/MRR, negative cases, gauges. | 6 (and golden set from 2) | Report printed and exported; threshold gate in tests; dense-vs-hybrid optional comparison. | none |
+| 8 | **Catalog sync.** `SyncCatalogWorkflow` + Schedule, render functions, `entity_snapshot`, deactivation handling. | 4, 5 | Clinics/providers/availability searchable ("cardiologist at Clinic A"); deactivated provider disappears; no embeddings when nothing changed. | none |
+| 9 | **Event-driven freshness.** `knowledge-consumer`, DLQ topic + catalog group entry, `appointment_daily`, dirty markers, `DrainDirtyWorkflow` Schedule. | 8 (names from snapshot), 5 | Schedule change appears in search within one drain interval; replay of the same event changes nothing; 1000 appointment events cause O(distinct dirty chunks) embeds, not 1000. | `libs/events/catalog.py`, `create-topics.sh` |
+| 10 | **Observability.** Domain metrics (instrumented as you go in 5-9), Grafana dashboard, Jaeger trace gateway > knowledge > embedder, static dashboard test. | 6, 9 | One provisioned dashboard, one connected search trace verified through Jaeger's API. | grafana, prometheus |
+| 11 | **Docs + decision record.** `docs/architecture.md` new section (flows, decisions, limitations), README stack/setup, dashboard decision entries. | all | Graded "defensible reasoning" deliverable: record hybrid sync, Temporal-over-Celery, separate embedder, de-identification, availability-as-templates, SQL-level RBAC with their costs. | docs |
 
-**Rationale for this order:** Postgres/Mongo/Redis and the Identity service have zero dependency on the event backbone or Temporal, so they can be built and demoed in Week 1 with no risk. Temporal is the highest-complexity, highest-risk-of-getting-wrong component and is mandated to solve the project's core reliability requirement, so it gets the full second week rather than being squeezed in alongside Kafka. Kafka/Celery/observability come last because they are additive (they react to state changes that already flow correctly through Temporal+Postgres) rather than foundational — building them before the saga/consistency logic is solid would mean re-plumbing events once the workflow design inevitably shifts during Week 2.
+Parallelism: 1 and 2 start together; 3 and 4 run in parallel once 1 lands; 8 can start as soon as 5 and 4 are done while 6/7 proceed.
+
+Roadmap phase grouping suggestion: **Phase A** = steps 1-4 (foundation: infra, skeleton, embedder, token plumbing); **Phase B** = 5 (document ingestion pipeline); **Phase C** = 6-7 (retrieval + RBAC + relevance eval); **Phase D** = 8-9 (operational data: sync + events); **Phase E** = 10-11 (observability + documentation), with metrics instrumentation threaded through B-D rather than deferred.
+
+---
+
+## Gaps and Items Needing Phase-Level Research
+
+| Gap | Confidence now | Resolve by |
+|---|---|---|
+| Embedding model choice, peak RSS, chunks/sec on the target machine, and how `fastembed` applies BGE query prefixes | LOW (blog data only) | A short benchmark spike at step 3; record numbers in the docs. |
+| Filtered HNSW behavior at this corpus size (does the planner use the index; recall with `relaxed_order`; need for `materialized` re-sort) | MEDIUM | Spike in step 6 with the eval harness; choose settings from measurements. |
+| PDF parsing quality on multi-column/table-heavy synthetic PDFs (`pypdf` text order, headings) | MEDIUM | Generate PDFs with simple structure first; add table cases only if the eval shows loss. |
+| Temporal activity executor sizing for sync CPU work and heartbeat timeouts | MEDIUM | Follow the existing visit-worker setup; verify with a large PDF. |
+| Whether Provider/Organization exports need a `knowledge`-specific rate bound under a large catalog | LOW (small data here) | Page size cap + `X-Total-Count` convention; revisit only if the catalog grows. |
+| Event-carried profile events (`provider.profile_changed`) vs Schedule-only for provider edits | design choice | Defer past Phase D unless freshness of provider profile edits is demonstrated as a requirement. |
+| Hybrid (tsvector + RRF) value over dense-only for name queries | MEDIUM | Decide after the first eval report. |
 
 ## Sources
 
-- [Saga Pattern in Microservices: A Mastery Guide | Temporal](https://temporal.io/blog/mastering-saga-patterns-for-distributed-transactions-in-microservices)
-- [Saga Pattern | Temporal Documentation](https://docs.temporal.io/design-patterns/saga-pattern)
-- [Implementing the Saga Pattern with Temporal: Compensation Without the Complexity](https://hosseinnejati.medium.com/implementing-the-saga-pattern-with-temporal-compensation-without-the-complexity-2000edbf07c5)
-- [Transactions in Microservices: Part 3 - SAGA Pattern with Orchestration and Temporal.io](https://dev.to/federico_bevione/transactions-in-microservices-part-3-saga-pattern-with-orchestration-and-temporalio-3e17)
-- [Kafka vs Celery | Svix Resources](https://www.svix.com/resources/faq/kafka-vs-celery/)
-- [Temporal vs Kafka: Workflow Orchestration Guide - Xgrid](https://www.xgrid.co/resources/temporal-vs-kafka-workflow-orchestration/)
-- [The Rise of the Durable Execution Engine (Temporal, Restate) in an Event-driven Architecture (Apache Kafka) - Kai Waehner](https://www.kai-waehner.de/blog/2025/06/05/the-rise-of-the-durable-execution-engine-temporal-restate-in-an-event-driven-architecture-apache-kafka/)
-- [What Kafka Temporal actually does and when to use it](https://hoop.dev/blog/what-kafka-temporal-actually-does-and-when-to-use-it)
-- [Reliable Microservices Data Exchange With the Outbox Pattern - Debezium](https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/)
-- [Debezium Outbox Pattern: Reliable Event Streaming for Microservices | RisingWave](https://risingwave.com/blog/debezium-outbox-pattern-microservices/)
-- [Transactional Outbox Pattern: Guaranteeing Consistency Between PostgreSQL and Kafka with Debezium - Florian Courouge](https://floriancourouge.com/en/blog/transactional-outbox-pattern-postgres-kafka-debezium)
-- [Designing robust and predictable APIs with idempotency - Stripe](https://stripe.com/blog/idempotency)
-- [Implementing Idempotency Keys in REST APIs - Zuplo](https://zuplo.com/learning-center/implementing-idempotency-keys-in-rest-apis-a-complete-guide)
-- [How to Handle Idempotency in Microservices](https://oneuptime.com/blog/post/2026-01-24-idempotency-in-microservices/view)
-- [Polyglot Persistence in Microservices: Managing Data Diversity in Distributed (arXiv)](https://arxiv.org/pdf/2509.08014)
-- [Polyglot Persistence in Microservices: Let the Domain Choose the Database](https://dev.to/dancodingbr/polyglot-persistence-in-microservices-let-the-domain-choose-the-database-3o7f)
-- [Building a Scalable Slot Booking System with Redis Distributed Locks](https://dev.to/abhivyaktii/building-a-scalable-slot-booking-system-with-redis-distributed-locks-4cf8)
-- [How to Implement Distributed Locks with Redis (Redlock)](https://oneuptime.com/blog/post/2026-01-21-redis-distributed-locks/view)
-- [How to Model Booking/Reservation Systems in Redis](https://oneuptime.com/blog/post/2026-03-31-redis-how-to-model-bookingreservation-systems-in-redis/view)
-- [Schema Evolution: 8 Kafka Best Practices | Conduktor](https://www.conduktor.io/glossary/schema-evolution-best-practices)
-- [Kafka Schema Registry with Avro for Seamless Schema Evolution](https://medium.com/@muhammadfurqan17/kafka-schema-registry-with-avro-for-seamless-schema-evolution-921cca5cffa4)
-- [FastAPI + Celery Work Queues: Idempotent Tasks and Retries That Don't Duplicate](https://medium.com/@hjparmar1944/fastapi-celery-work-queues-idempotent-tasks-and-retries-that-dont-duplicate-d05e820c904b)
-- [Celery Task Resilience: Advanced Strategies for Reliable Workflows](https://blog.gitguardian.com/celery-tasks-retries-errors/)
-- [GitHub - steinitzu/celery-singleton](https://github.com/steinitzu/celery-singleton)
+- Repo ground truth (HIGH): `docs/architecture.md` (sections 2, 4e, 5a, 10.2, 10.6-10.9), `infra/docker-compose.yml`, `infra/postgres-init/create-service-databases.sh`, `infra/kafka/create-topics.sh`, `libs/events/catalog.py`, `libs/events/consumer.py`, `libs/events/idempotency.py`, `libs/events/schemas/*.avsc`, `libs/auth/internal.py`, `libs/auth/service_tokens.py`, `services/identity/api/internal.py`, `services/provider/api/internal.py`, `services/organization/api/internal.py`, `services/analytics/{app,config,consumer}.py` and `api/analytics.py` (scope rule), `services/gateway/routing.py`, `services/analytics/Dockerfile`, `pyproject.toml`, `docs/smarthealth_part_b.md`.
+- Docker Hub v2 API, `pgvector/pgvector` tags: `0.8.7-pg15-trixie` present (HIGH, primary registry).
+- PyPI JSON API versions at research time: fastembed 0.9.1, pgvector (python) 0.5.1, pypdf 7.3.0, sentence-transformers 6.3.0, onnxruntime 1.32.0, pymupdf 2.2 (AGPL/commercial dual license), reportlab 5.1.3, langchain-text-splitters 1.2.0 (HIGH for versions; pin only what the stack researcher selects).
+- pgvector 0.8.0 iterative index scans and filtered-search behavior: [AWS Database Blog: pgvector 0.8.0 on Aurora PostgreSQL](https://aws.amazon.com/blogs/database/supercharging-vector-search-performance-and-relevance-with-pgvector-0-8-0-on-amazon-aurora-postgresql), [PostgreSQL.org pgvector 0.8.0 release](https://www.postgresql.org/about/news/pgvector-0.8.0-released-2952/), [pgEdge pgvector iterative index scans](https://docs.pgedge.com/pgvector/v0-8-5/iterative-index-scans/), [Crunchy Data hybrid search patterns](https://crunchydata.com/blog/hybrid-vector-search) (MEDIUM: several agreeing sources via web search, not read in full).
+- Embedding runtime footprint: [FastEmbed vs Hugging Face comparison](https://markaicode.com/vs/fastembed-vs-hugging-face/) (LOW: unattributed blog; direction only).
+- Temporal vs Celery for ingestion: [Rapidflare on Temporal ingestion](https://temporal.io/blog/how-rapidflare-built-a-million-document-ingestion-pipeline-for-agents-on-temporal), [StackAI Celery to Temporal](https://www.stackai.com/blog/how-stackai-moved-from-celery-to-temporal) (LOW: vendor-adjacent; the decision rests mainly on the repo's own recorded rule, not on these).
 
 ---
-*Architecture research for: Distributed, event-driven healthcare-operations backend (SmartHealth Part A)*
-*Researched: 2026-09-09*
+*Architecture research for: GenAI data-preparation + retrieval layer on SmartHealth (v2.0 Part B Week 4)*
+*Researched: 2026-12-06*

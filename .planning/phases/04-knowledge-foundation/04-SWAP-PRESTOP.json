@@ -1,0 +1,239 @@
+{
+  "captured_at": "2026-12-07T17:38:45+00:00",
+  "connectors": {
+    "patient-outbox": {
+      "connector": "RUNNING",
+      "tasks": [
+        "FAILED"
+      ]
+    },
+    "provider-outbox": {
+      "connector": "RUNNING",
+      "tasks": [
+        "FAILED"
+      ]
+    },
+    "scheduling-outbox": {
+      "connector": "RUNNING",
+      "tasks": [
+        "FAILED"
+      ]
+    },
+    "visit-outbox": {
+      "connector": "RUNNING",
+      "tasks": [
+        "FAILED"
+      ]
+    }
+  },
+  "databases": {
+    "analytics_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.appointments": 2739,
+        "public.patients": 4809,
+        "public.processed_events": 9646,
+        "public.visits_completed": 767
+      }
+    },
+    "billing_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.billing_records": 28666,
+        "public.billing_status_history": 73213
+      }
+    },
+    "identity_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.users": 32925
+      }
+    },
+    "organization_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.clinics": 10583,
+        "public.departments": 7661
+      }
+    },
+    "patient_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.outbox": 9605,
+        "public.patients": 11562
+      }
+    },
+    "postgres": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {}
+    },
+    "provider_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.availability_templates": 41473,
+        "public.outbox": 849,
+        "public.provider_specialties": 8143,
+        "public.providers": 7932,
+        "public.schedule_change_events": 886,
+        "public.specialties": 135
+      }
+    },
+    "scheduling_db": {
+      "extensions": {
+        "btree_gist": "1.7",
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.appointment_status_history": 75878,
+        "public.appointments": 30762,
+        "public.idempotency_keys": 30762,
+        "public.outbox": 42078,
+        "public.provider_slots": 80767,
+        "public.waitlist_entries": 16
+      }
+    },
+    "smarthealth": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {}
+    },
+    "temporal": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.activity_info_maps": 0,
+        "public.buffered_events": 0,
+        "public.build_id_to_task_queue": 0,
+        "public.chasm_node_maps": 0,
+        "public.child_execution_info_maps": 2,
+        "public.cluster_membership": 8,
+        "public.cluster_metadata": 0,
+        "public.cluster_metadata_info": 1,
+        "public.current_executions": 1209,
+        "public.executions": 1229,
+        "public.history_immediate_tasks": 0,
+        "public.history_node": 14587,
+        "public.history_scheduled_tasks": 0,
+        "public.history_tree": 1499,
+        "public.namespace_metadata": 1,
+        "public.namespaces": 2,
+        "public.nexus_endpoints": 0,
+        "public.nexus_endpoints_partition_status": 0,
+        "public.queue": 0,
+        "public.queue_messages": 0,
+        "public.queue_metadata": 2,
+        "public.queues": 0,
+        "public.replication_tasks": 0,
+        "public.replication_tasks_dlq": 0,
+        "public.request_cancel_info_maps": 0,
+        "public.schema_update_history": 20,
+        "public.schema_version": 1,
+        "public.shards": 4,
+        "public.signal_info_maps": 0,
+        "public.signals_requested_sets": 2,
+        "public.task_queue_user_data": 0,
+        "public.task_queues": 100,
+        "public.task_queues_v2": 0,
+        "public.tasks": 2,
+        "public.tasks_v2": 0,
+        "public.timer_info_maps": 11,
+        "public.timer_tasks": 1274,
+        "public.transfer_tasks": 1,
+        "public.visibility_tasks": 6
+      }
+    },
+    "temporal_visibility": {
+      "extensions": {
+        "btree_gin": "1.3",
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.executions_visibility": 1228,
+        "public.schema_update_history": 11,
+        "public.schema_version": 1
+      }
+    },
+    "visit_db": {
+      "extensions": {
+        "plpgsql": "1.0"
+      },
+      "tables": {
+        "public.alembic_version": 1,
+        "public.outbox": 82,
+        "public.visit_state_history": 255,
+        "public.visits": 85
+      }
+    }
+  },
+  "replication_slots": [
+    {
+      "active": "f",
+      "slot_name": "dbz_patient",
+      "wal_status": "lost"
+    },
+    {
+      "active": "f",
+      "slot_name": "dbz_provider",
+      "wal_status": "lost"
+    },
+    {
+      "active": "f",
+      "slot_name": "dbz_scheduling",
+      "wal_status": "lost"
+    },
+    {
+      "active": "f",
+      "slot_name": "dbz_visit",
+      "wal_status": "lost"
+    }
+  ],
+  "roles": [
+    "analytics_svc",
+    "billing_svc",
+    "debezium",
+    "grafana_ro",
+    "identity_svc",
+    "organization_svc",
+    "patient_svc",
+    "pg_checkpoint",
+    "pg_database_owner",
+    "pg_execute_server_program",
+    "pg_monitor",
+    "pg_read_all_data",
+    "pg_read_all_settings",
+    "pg_read_all_stats",
+    "pg_read_server_files",
+    "pg_signal_backend",
+    "pg_stat_scan_tables",
+    "pg_write_all_data",
+    "pg_write_server_files",
+    "provider_svc",
+    "scheduling_svc",
+    "smarthealth",
+    "visit_svc"
+  ],
+  "server_version": "15.19 (Debian 15.19-1.pgdg13+2)"
+}

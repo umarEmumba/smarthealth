@@ -21,10 +21,15 @@
 #     creates the publication as the table owner.
 #   - role `grafana_ro` (LOGIN): read-only Grafana access to analytics_db.
 #
+# Phase 4 (plan 04-02, KNW-01) adds the `knowledge` service (role knowledge_svc,
+# database knowledge_db) and creates the `vector` extension in it as the
+# superuser (D-04), so the knowledge service's own migration never needs
+# extension privileges.
+#
 # NEVER add `set -x` here: this script handles passwords.
 set -euo pipefail
 
-SERVICES=(identity organization provider patient scheduling visit billing analytics)
+SERVICES=(identity organization provider patient scheduling visit billing analytics knowledge)
 
 for svc in "${SERVICES[@]}"; do
   upper=$(printf '%s' "$svc" | tr '[:lower:]' '[:upper:]')
@@ -61,6 +66,12 @@ done
 # extension privileges.
 psql -v ON_ERROR_STOP=1 --dbname scheduling_db -c 'CREATE EXTENSION IF NOT EXISTS btree_gist'
 echo "btree_gist ready in scheduling_db"
+
+# Phase 4 (D-04): knowledge_db stores embeddings in pgvector columns. CREATE
+# EXTENSION vector needs superuser, so it is created here (the bootstrap runs as the
+# superuser) and never by the knowledge service's own migration.
+psql -v ON_ERROR_STOP=1 --dbname knowledge_db -c 'CREATE EXTENSION IF NOT EXISTS vector'
+echo "vector ready in knowledge_db"
 
 # --- Plan 03-05: CDC and read-only roles ------------------------------------
 # Debezium's password is the `password=` line of a Compose secret file; Grafana's

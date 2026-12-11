@@ -24,13 +24,15 @@ from sqlalchemy.engine import make_url
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from libs.config import SharedSettings
+from libs.config import PlatformSettings, SharedSettings
 from services.analytics.config import AnalyticsSettings
 from services.analytics.repository.models import AnalyticsBase
 from services.billing.config import BillingSettings
 from services.billing.repository.models import BillingBase
 from services.identity.config import IdentitySettings
 from services.identity.repository.models import IdentityBase
+from services.knowledge.config import KnowledgeSettings
+from services.knowledge.repository.models import KnowledgeBase
 from services.organization.config import OrganizationSettings
 from services.organization.repository.models import OrganizationBase
 from services.patient.config import PatientSettings
@@ -68,6 +70,9 @@ OWNED_TABLES: dict[str, set[str]] = {
     "visit": {"visits", "visit_state_history"},
     # Plan 03-10: the analytics projections (derived from Kafka events, D-10).
     "analytics": {"patients", "appointments", "visits_completed"},
+    # Phase 4: knowledge_db holds only alembic_version until the ingestion tables
+    # arrive in Phase 5 (D-11).
+    "knowledge": set(),
 }
 
 BASES = {
@@ -79,6 +84,7 @@ BASES = {
     "billing": BillingBase,
     "visit": VisitBase,
     "analytics": AnalyticsBase,
+    "knowledge": KnowledgeBase,
 }
 
 SETTINGS = {
@@ -90,13 +96,16 @@ SETTINGS = {
     "billing": BillingSettings,
     "visit": VisitSettings,
     "analytics": AnalyticsSettings,
+    "knowledge": KnowledgeSettings,
 }
 
 # Every deployable service package, including the gateway (which owns no data
 # but must still not import another service: it only ever speaks HTTP) and the
 # notification service (plan 03-14: it owns no Postgres tables, its state is the shared
 # Mongo delivery log, so it is not in OWNED_TABLES but must still import no service).
-ALL_SERVICE_PACKAGES = (*OWNED_TABLES, "gateway", "notification")
+# The embedder (plan 04-05) owns no Postgres table either but must import no other service;
+# libs/embedding.py lives in libs, so the D-08 in-process fallback stays legal.
+ALL_SERVICE_PACKAGES = (*OWNED_TABLES, "gateway", "notification", "embedder")
 
 PHI_COLUMNS = {"date_of_birth", "phone", "address"}
 
@@ -193,7 +202,7 @@ def test_database_url_is_service_prefixed() -> None:
     # Every settings class anywhere (gateway included) may only read a database
     # URL through its OWN service-prefixed alias.
     importlib.import_module("services.gateway.config")
-    for settings_cls in _all_settings_subclasses(SharedSettings):
+    for settings_cls in _all_settings_subclasses(PlatformSettings):
         owner = settings_cls.__module__.split(".")[1] if settings_cls.__module__.startswith("services.") else None
         for name, field in settings_cls.model_fields.items():
             alias = field.validation_alias if isinstance(field.validation_alias, str) else ""

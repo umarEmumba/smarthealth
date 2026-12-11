@@ -133,8 +133,13 @@ class Provider(ProviderBase):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     deactivated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    # Ordered by name: `specialties.name` is UNIQUE, so this is a total order and a
+    # provider's specialties come back the same way on every load (including
+    # `selectinload`), whatever order a request listed them in.
     specialties: Mapped[list[Specialty]] = relationship(
-        secondary=provider_specialties, back_populates="providers"
+        secondary=provider_specialties,
+        back_populates="providers",
+        order_by=Specialty.name,
     )
 
 

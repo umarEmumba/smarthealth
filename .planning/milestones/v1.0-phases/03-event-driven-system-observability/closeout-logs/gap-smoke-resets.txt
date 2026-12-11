@@ -1,0 +1,9 @@
+resets job=smarthealth-analytics value=0
+resets job=smarthealth-billing value=0
+resets job=smarthealth-gateway value=0
+resets job=smarthealth-identity value=0
+resets job=smarthealth-organization value=0
+resets job=smarthealth-patient value=0
+resets job=smarthealth-provider value=0
+resets job=smarthealth-scheduling value=0
+resets job=smarthealth-visit value=0

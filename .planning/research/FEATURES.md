@@ -1,206 +1,223 @@
 # Feature Research
 
-**Domain:** Healthcare operations & appointment-scheduling platform (Part A — operational backend, no GenAI)
-**Researched:** 2026-09-09
-**Confidence:** MEDIUM
+**Domain:** Healthcare-operations ingestion + semantic retrieval (RAG data-preparation layer, Week 4 of Part B)
+**Milestone:** v2.0 Part B GenAI Layer, Week 4 scope only (PDF parsing, chunking, embeddings, pgvector, semantic retrieval + relevance check). Week 5 (assistant, streaming, AI monitoring) is out of scope.
+**Researched:** 2026-12-06
+**Confidence:** MEDIUM overall. Retrieval and chunking patterns are well established (HIGH). Healthcare-specific PHI guidance comes mostly from blogs and preprints, not regulators (MEDIUM). Parser and embedding-model rankings are vendor or single-team benchmarks, so they only give a shortlist and the choice must be confirmed on the synthetic corpus (LOW to MEDIUM).
 
-Scope note: This document covers Part A only — patient/provider/staff management, scheduling, visit lifecycle, billing pre-check, notifications, and operational analytics. Part B (GenAI: parsing/ingestion, embeddings, RAG, AI assistant, evals) is explicitly out of scope and excluded from every table below.
+## What this layer is, in one paragraph
+
+Two corpora go into one searchable vector index. (1) Unstructured documents: synthetic clinic PDFs (service catalogue with tables, policies with numbered headings, provider bios, FAQs, billing/cancellation policy). (2) Structured operational facts, read from SmartHealth's existing services and turned into short self-describing text: clinics, departments, providers with specialties, and availability templates. Everything gets a local open embedding model, is stored in pgvector with metadata, and is searched by a retrieval function that applies hard metadata filters, then ranks. Success for the mentor review means two things: a demo query returns the right chunk with a visible source, and a small golden-query set shows measured recall@k and MRR. The whole design must also show defensible PHI reasoning, because SmartHealth's Patient service holds real PHI fields (full_name, date_of_birth, phone, address) and appointments are keyed by patient_id.
+
+## Existing-system facts that shape the feature list
+
+These were read from the repo, not assumed.
+
+- **Database per service.** Organization (Clinic: id, name, timezone, is_active; Department: clinic_id, name), Provider (Provider: full_name, department_id, specialties; AvailabilityTemplate: day_of_week, start/end, slot_duration_minutes, effective_from/to, is_active), Scheduling (ProviderSlot, Appointment) and Patient each own a database. A retrieval/knowledge service that reads all of them must either call the internal APIs (`services/*/api/internal.py`, `libs/internal_client.py`, `libs/service_client.py`) or consume Kafka events. It must not cross-read databases. pgvector "in the existing Postgres" therefore means a new database (or schema) owned by the new retrieval service, with its own migrations. This follows the project convention.
+- **Event coverage is thin on the supply side.** Only ten event types exist (`libs/events/catalog.py`): six appointment events, `visit.completed`, `patient.registered`, `patient.deactivated`, and `provider.schedule_changed`. There are no clinic, department or provider-profile change events. Events carry ids and timestamps only (PHI-free, Avro). So "refresh when operational data changes" can be event-driven for availability only. Clinics, departments and provider profiles need a content-hash re-sync.
+- **Clinic and Department have no `updated_at`.** Only `created_at`, `is_active` and `deactivated_at`. A cheap "changed since" query is not possible, so the re-sync has to read the current state and compare content hashes.
+- **Proven patterns to reuse.** Temporal Schedule running an idempotent reconciler (overlap SKIP, batch cap), the Kafka consumer with a processed-event claim in the same transaction as the effect (`libs/events/consumer.py`, `idempotency.py`), the internal-client pattern with fail-closed behaviour, `pydantic-settings`, structlog + OTel. Ingestion should reuse these rather than introduce new mechanisms.
+- **Do-not-embed boundary already exists.** PHI is confined to the Patient service by an earlier decision. The retrieval layer must not be the place that breaks this.
 
 ## Feature Landscape
 
-### Table Stakes (Users Expect These)
-
-Features users assume exist in any credible healthcare scheduling/ops platform. Missing these makes the platform feel broken or unsafe to operate.
+### Table Stakes (the mentor and the Week 4 deliverable expect these)
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| Patient registration & profile management | Baseline entity every downstream workflow (scheduling, visits, billing) depends on | LOW | CRUD + validation; PostgreSQL system-of-record per PROJECT.md |
-| Provider registration & specialty/schedule management | Providers are the supply side of scheduling; specialty drives eligibility matching | LOW-MEDIUM | Includes availability windows, working hours, specialties |
-| Role-based access (patient, provider, front-desk, admin) | Non-negotiable in any multi-actor healthcare system; wrong-role access is a core failure mode, not a nice-to-have | MEDIUM | RBAC maps role → permitted actions (e.g., front-desk creates encounters/verifies eligibility but has no clinical-note access); this is industry standard, not a differentiator |
-| Audit trail for profile & operational changes | Expected for any system touching operational/patient data even without full HIPAA certification (per PROJECT.md, "security fundamentals... in scope") | MEDIUM | Who/what/when on every mutating action; feeds the observability story too |
-| Department & clinic management | Multi-clinic is explicit in scope; scheduling/analytics need a clinic/department dimension to be queryable | LOW-MEDIUM | Hierarchical: clinic → department → provider |
-| Real-time slot booking with conflict prevention | The single most-cited "must have" across scheduling platforms — real-time conflict detection blocks booking into an already-occupied slot | HIGH | This is the core reliability challenge in PROJECT.md; requires slot reservation + locking (Redis) and orchestration (Temporal) to avoid double-booking under concurrency |
-| Reschedule & cancel with slot release | Table stakes alongside booking — a scheduler that can create but not safely mutate/cancel appointments is incomplete | MEDIUM-HIGH | Must trigger slot release, waitlist movement, and notification — same reliability bar as booking |
-| Waitlist management | Waitlist tooling automatically matches the next appropriate patient to a newly-opened slot rather than requiring manual staff work through a list | MEDIUM | Explicit in requirements; ties into cancellation/reschedule event flow |
-| Appointment reminders / notifications (booking, cancellation, follow-up) | Multi-channel reminders sent at strategic intervals are consistently cited as the top no-show-reduction lever | MEDIUM | Background/async (Celery+RabbitMQ per stack); do not block the booking transaction on notification delivery |
-| Check-in → in-progress → complete visit lifecycle | Table stakes for any system claiming to manage "visits," not just bookings — front-desk and providers need real status visibility | MEDIUM | State machine with idempotent transitions; explicit in requirements |
-| Billing pre-check (eligibility/copay awareness) | Practice-management systems universally check eligibility and copay/deductible info at or near booking time | MEDIUM | Modeled workflow only — no live payment gateway (explicit anti-feature, see below) |
-| Basic operational analytics (patients, appointments over time, completed visits, cancellation rate, avg wait time) | These five metrics are the industry-standard KPI set for clinic operations (no-show rate, wait time, volume trends) — practically universal on any clinic ops dashboard | MEDIUM | Explicit list in requirements; wait time benchmark context: <10 days new-patient non-urgent, 3–5 days existing patient (useful only as a modeling reference, not a target to hit) |
-| Idempotent retries / duplicate prevention on workflows | Any system processing background jobs and distributed events must guard against duplicate processing — treated as baseline, not advanced, in modern distributed systems | HIGH | Core to the "no corrupted scheduling state" value prop in PROJECT.md |
-| Observability (logs, metrics, tracing) for critical flows | Table stakes for any "production-grade" claim, and explicitly graded per PROJECT.md | MEDIUM-HIGH | Prometheus/Grafana + Jaeger + OpenTelemetry mandated by stack |
+| Born-digital PDF text extraction with page numbers | "Data Parsing (PDF)" is a named Week 4 scope item. Without it nothing is searchable. | LOW | Synthetic PDFs are text-based (no OCR). Keep page number and source filename on every extracted block. A layout-aware extractor that emits Markdown (PyMuPDF4LLM is the usual free baseline for clean born-digital PDFs) is enough. Docling is the heavier alternative with a richer structure model. Pick one after a short bake-off on the actual synthetic PDFs. |
+| Heading and section structure preserved (heading path per block) | Policies and FAQs are answered by section. A chunk that has lost "Cancellation Policy > Late cancellations" is ambiguous. | MEDIUM | Carry a `section_path` such as `Billing Policy > Refunds > No-show fee` into chunk metadata and prepend it to the embedded text. Structure-preserving chunking improves precision and MRR in the studies found, with no significant effect on recall. |
+| Table extraction that keeps row meaning (service catalogue) | The service catalogue is a table. Naive text flattening yields "Cardiology Consultation 30 min 120 Mon-Fri" with the column meaning lost. Wrong price or duration answers follow. | MEDIUM | Convert each table row to a self-contained sentence ("Service: ECG. Department: Cardiology. Duration: 20 minutes. Price: ...") and keep the header context. Do not chunk across rows. Generate the PDFs yourself so you know the ground truth. |
+| Document-aware chunking (structure first, size second) | Fixed-size chunking is repeatedly found too inflexible across domains. Splitting mid-policy or mid-answer is the most common cause of bad retrieval. | MEDIUM | One chunk per FAQ Q/A pair. One chunk per policy subsection, split on paragraph boundaries only if it exceeds the model's token window (bge-small class models cap at 512 tokens). One chunk per provider bio. One chunk per catalogue row or small group of rows. Small overlap (10-15%) only for the long-prose fallback split. |
+| Operational-record chunking: one fact-card per entity, rendered as natural-language text | Embedding models match prose, not JSON keys or raw rows. An entity-level "card" is the standard way to make structured data retrievable. | MEDIUM | Examples: clinic card (name, timezone, departments, active status), department card, provider card (name, department, clinic, specialties), availability card per provider per template ("Dr X sees patients at Clinic Y, Mondays and Wednesdays 09:00-13:00, 30-minute slots, effective from ..."). Keep the card text deterministic so hashing works. Cards must carry the entity ids as metadata (not only in text). |
+| Local open embedding model behind a thin interface | Decided at milestone start: no data leaves the machine. | LOW | A small English model such as `bge-small-en-v1.5` (33M parameters, 384 dimensions, 512 tokens, MIT) is the reasonable CPU default. `nomic-embed-text-v1.5` (8192-token window) is the fallback if chunks run long. Store `model_name`, `model_version` and `dimension` on every row. Apply the model's query/document prefix convention correctly. Normalize vectors. |
+| Batch embedding with idempotent upsert | Re-running ingestion must not duplicate chunks or cost time re-embedding unchanged text. | MEDIUM | Natural key = `(source_type, source_id, chunk_index)`. Store `content_hash` (hash of the exact embedded text plus model version). Skip embed when hash is unchanged. Upsert vector and metadata in one transaction. |
+| pgvector storage with an ANN index and a cosine operator | "Vector database integration" is a named scope item. | LOW | `vector(384)` column, HNSW index with `vector_cosine_ops`. Create the index in an Alembic migration (extension create, table, index). At this corpus size (hundreds to low thousands of chunks) an exact scan is already fast and gives 100% recall. The HNSW index is there to show understanding, and should be benchmarked against exact search, not assumed to win. |
+| Metadata filtering applied in the SQL query (clinic, provider, doc type, effective date, active) | Multi-clinic is a core requirement. An answer about Clinic A's cancellation policy must not come from Clinic B's. | MEDIUM | Filters are SQL predicates in the same query as the vector search, not post-filtering in Python. Columns: `clinic_id`, `department_id`, `provider_id`, `doc_type` (service_catalogue, policy, provider_bio, faq, clinic_card, provider_card, availability_card), `effective_from`, `effective_to`, `is_active`, `source_id`, `language`. B-tree or partial indexes on the common filters. See the pitfall about HNSW and selective filters below. |
+| Effective-date and supersession handling for documents | Policies change. Retrieving last year's refund rule next to this year's is a correctness bug in a billing context. | MEDIUM | Each document version has `effective_from`/`effective_to`. Default retrieval filter is "effective on `as_of` date" (default today). Re-ingesting a new version marks the old version's chunks superseded rather than deleting them silently. |
+| Source citation payload on every result | The Week 5 assistant needs provenance, and the mentor needs to see why a chunk matched. | LOW | Return `chunk_text`, `score`, `doc_type`, `source_filename`, `page`, `section_path`, `source_id`. Cheap to build now, painful to retrofit. |
+| Retrieval API (single endpoint) with RBAC, plus a CLI or script for the demo | "Relevant retrieval pipeline working" must be demonstrable. | LOW | `POST /retrieval/search {query, filters, top_k}`. Authenticated through the existing RS256/JWKS verification. Clinic scoping derived from the caller's role and clinic claim, so a caller cannot ask for another clinic's data. Patient-role callers see only public doc types. |
+| Golden-query evaluation set with recall@k and MRR | The milestone says "a way to check relevance". Without it, "relevant" is an opinion. | MEDIUM | 30-60 hand-written queries over the synthetic corpus, each labelled with the expected chunk or source (and expected clinic filter where relevant). Compute recall@1/3/5 and MRR. Add a few "no relevant answer" queries to check that nothing confidently wrong is returned. With this few queries, report per-category numbers and treat differences of a few points as noise. Run as a pytest or CLI target so a number can be quoted in the README. Build the set early so every later choice is measured. |
+| Allow-list-based PHI boundary on the ingestion path | The platform holds real PHI in Patient and keys appointments by patient. Part B must not become a PHI leak. | MEDIUM | See the PHI section below. The ingest job reads only the Organization, Provider and document sources. It never calls the Patient service. A test asserts that no Patient field name or value appears in any stored chunk. |
+| Re-index capability (full rebuild) and ingestion run record | Needed when the model or chunking changes, and to show recoverability. | LOW | Idempotent `rebuild` command, plus an `ingest_runs` table (started, finished, counts of new/changed/unchanged/failed). Mirrors the analytics `rebuild.py` pattern. |
 
-### Differentiators (Competitive Advantage — within Part A's operational scope)
-
-These aren't required for a workable platform, but this project is explicitly graded on architecture/reliability depth, so the differentiation for Part A is in **how robustly** table-stakes features are engineered — not in additional patient-facing bells and whistles.
+### Differentiators (where this build can stand out for a mentor reviewing system thinking)
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| Temporal-orchestrated booking saga (validate → reserve → prevent conflicts → schedule notifications → billing pre-check → confirm) | Durable, resumable, compensable multi-step workflow — most competing systems handle this with fragile synchronous code or ad-hoc queues, not a durable workflow engine | HIGH | This is the single biggest architectural differentiator called out in PROJECT.md; showcases mentor-graded "reliability & failure handling" |
-| Event-driven backbone (Kafka + Schema Registry) decoupling booking/visit/analytics from user-facing flow | Enables replay, cross-service consistency, and analytics-without-blocking-the-critical-path — most small/mid scheduling tools are monolithic and don't have this | HIGH | Differentiator specifically because Part A intentionally over-engineers for the learning/scale narrative (tens of thousands of requests, multi-clinic) |
-| Intelligent overbooking guided by no-show-probability signal | Practices using probability-informed double-booking see materially higher slot utilization (~18%) without raising patient wait times | MEDIUM-HIGH | Legitimate differentiator vs naive overbooking; requires historical no-show data — feasible with Part A's own analytics data, no GenAI needed (simple heuristic/statistical scoring, not ML/LLM) |
-| Architecture & Decision dashboard (self-contained HTML) | Not a market feature at all — it's a differentiator for *this specific graded assignment*: a living, portable record of design reasoning for mentor review | LOW-MEDIUM | Explicit requirement in PROJECT.md; unusual for a "product" but core deliverable here |
-| Real-time status visibility into visit/service progress | Front-desk and ops staff seeing check-in → in-progress → complete update live (not on refresh) raises perceived operational maturity | MEDIUM | Achievable via the event backbone already in scope; don't build a separate real-time transport if the event bus + polling suffices |
-| Capacity-aware scheduling (reserved same-day/urgent slot blocks) | Reserving a portion of daily capacity for urgent/same-day appointments is called out repeatedly as a best practice that most basic schedulers skip | LOW-MEDIUM | Cheap to model as a slot-type/tag on provider schedule config; strong "we thought about real operations" signal for mentor review |
+| Hybrid retrieval: pgvector + Postgres full-text (tsvector/GIN) fused with Reciprocal Rank Fusion | Pure vector search is weak on exact tokens that matter here: provider names, service codes, "CPT" or procedure names, clinic names, policy numbers. Keyword search covers those. RRF merges the two ranked lists without normalizing incompatible scores. | MEDIUM | All in one Postgres, no extra service. A generated `tsvector` column plus GIN index, HNSW for vectors, RRF with k=60 over about 50 candidates each, return top_k. Keep the default constant unless the golden set shows a measured gain. Showing vector-only vs hybrid on the golden set is the strongest single piece of "evaluation" evidence available. |
+| Ablation report: vector-only vs keyword-only vs hybrid, and chunking variants | Turns "I chose X" into "I measured X". Aligns with the graded criterion of defensible reasoning. | LOW (once the eval harness exists) | One table in the docs. Include at least: structure-aware vs fixed-size chunking, with and without heading-path prefix, 2 embedding models if time allows. |
+| Event-driven availability refresh using the existing `provider.schedule_changed` event | Reuses the v1.0 outbox + Kafka + idempotent-consumer backbone. A schedule edit re-indexes just that provider's availability cards, within seconds. | MEDIUM | Consumer in the new service with a processed-event claim in the same transaction as the upsert. The event holds only the provider id, so the handler re-fetches the current templates from the Provider internal API, rebuilds the card, compares the hash, and embeds only if changed. Treat the event as a trigger, never as the data. |
+| Scheduled content-hash reconciler for clinics, departments, providers | Closes the gap where no change events exist. It also repairs missed events, which makes the index self-healing. | MEDIUM | Temporal Schedule running one idempotent workflow (overlap SKIP, batch cap), same pattern as the v1.0 reconcilers. Also soft-deletes cards whose source is deactivated (`is_active=false`) so the assistant never recommends a closed clinic or an inactive provider. |
+| Contextual chunk prefix ("breadcrumb") embedded with every chunk | Cheap, well-known retrieval win: prefixing each chunk with document title, section path, clinic and doc type lets small chunks stand alone. | LOW | Store the breadcrumb separately from the body so the displayed text stays clean while the embedded text includes it. |
+| Query-time metadata filter inference as an explicit, testable step | "Cancellation fee at Northside" should filter to Northside without the caller sending a filter. | MEDIUM | Keep it simple and deterministic in Week 4: match known clinic, department and provider names against the query with a dictionary built from the cards. Leave LLM-based extraction for Week 5. Measure whether it helps. |
+| Retrieval-level audit and metrics | Observability maturity is a graded criterion and the project already has the stack. | LOW | Prometheus histograms for embed latency, search latency, candidates returned, empty-result rate. OTel spans around embed, SQL search and fusion. Audit log entry (to the existing Mongo audit) of caller, filters and result source ids, never the raw query text if it could contain PHI. |
+| Pre-embedding PHI/PII scrubber as a defensive second layer | The allow-list stops PHI at the source, and a scrubber catches accidents (a synthetic bio that names a patient, a pasted phone number). | MEDIUM | Regex for phone, email, DOB, SSN-like and MRN-like patterns on document text, plus a check that no known patient name or id from a seeded denylist appears. Fail the chunk, do not silently redact, so the failure is visible. A rule-based check is enough for synthetic data. Presidio-class NER is an option only if time allows. |
+| Retrieval "explain" mode | Return vector rank, keyword rank, fused score and the filters that were applied. Strong demo material. | LOW | Same query, extra fields. Helps debug the golden set and gives the mentor a visible reasoning trail. |
+| Embedding-model versioning and dual-index migration plan | Shows awareness that swapping the model invalidates every vector. | LOW to MEDIUM | `model_version` column and a rebuild path are table stakes. A documented blue/green plan (build new vectors in a second column or table, flip, drop) is the differentiator. Documenting it is enough for Week 4. |
 
-### Anti-Features (Explicitly Out of Scope for Part A)
+### Anti-Features (commonly requested, often problematic)
 
-Features that seem good, are common in mature commercial products, or are tempting scope-creep — but must NOT be built in this milestone.
+| Feature | Why Requested | Why Problematic | Alternative |
+|---------|---------------|-----------------|-------------|
+| Embedding patient records, patient names, DOB, phone, address, or free-text notes | "The assistant should know about the patient." | Embeddings are not safely anonymous. Inversion attacks can recover source text from vectors, and practitioner guidance treats embeddings of PHI as PHI. It also breaks the existing decision that PHI is confined to the Patient service, and a patient vector index would need per-patient access control that a similarity search does not give you for free. | Never ingest from the Patient service. Retrieval answers operational questions. Patient-specific context in Week 5 comes from authorized, live, per-request API calls, not from the index. |
+| Embedding individual appointment rows (patient_id, provider, time, status) | Milestone text lists "appointments" under operational-data chunking. | Each row is patient-linked, so it is indirect PHI. It is also the most volatile data in the system, so vectors would be stale within minutes. Semantic search is the wrong tool for "is 3pm free". | Embed only appointment vocabulary and policy (what statuses mean, check-in window, no-show grace, cancellation rules, taken from documents). Treat de-identified aggregates from the analytics service (for example typical wait by department) as an optional later card type, not a Week 4 requirement. State this explicitly as a scoped decision in the docs. |
+| Embedding concrete open/booked slots (`ProviderSlot` rows) | "Search for the next free slot semantically." | Slot state changes on every booking. The v1.0 correctness work (conflict prevention, holds, reconcilers) lives in Scheduling and a vector copy can only be stale or wrong. Under peak booking this creates thousands of re-embeds. | Embed the stable availability template ("works Mon/Wed 09:00-13:00"). Live slot lookup stays an API call, to be used as a tool by the Week 5 assistant. |
+| Letting retrieval results flow into booking or any state change | "Make it actionable." | Retrieval is advisory and may be stale or wrong. Booking correctness is the project's core value. | Retrieval returns facts and citations only. Booking goes through the existing Temporal-backed API. |
+| Pure vector search only | Simplest to build, and "semantic" is the headline. | Misses exact names and codes, and is the most common reason a demo query fails on the one provider name the mentor types. | Hybrid with RRF (differentiator above). |
+| Post-filtering retrieval in Python after fetching top-k | Easy to code. | Wrong results can crowd out the right ones, so a selective clinic filter can return nothing. Worse, it is a tenant-isolation risk because other clinics' chunks have already left the database. | Filter inside the SQL. Use partial or composite indexes for common filters. Enable pgvector 0.8+ iterative scans (`hnsw.iterative_scan`) if HNSW is used with selective filters, and verify with EXPLAIN that the planner actually uses the index. At this corpus size an exact scan with filters is preferable. |
+| LLM-based chunking, LLM-generated summaries, hypothetical-question indexing, rerankers and query rewriting in Week 4 | They look sophisticated and feature in blog posts. | They need a generation model, which is Week 5 territory and conflicts with the "local, no data leaves" constraint unless a local LLM is added. They add latency, cost and nondeterminism to an index that must be reproducible. | Deterministic structure-aware chunking. Note LLM reranking and query rewriting as a documented Week 5 or later option. A small local cross-encoder reranker is the only candidate worth a spike, and only if the golden set shows a precision gap. |
+| OCR, scanned-PDF and image/chart parsing | "Real clinics have scanned forms." | The documents are synthetic and born-digital by decision. OCR adds heavy dependencies and a large error surface with no demo payoff. | Document the limit, and fail loudly with "no extractable text" for an image-only PDF instead of silently indexing nothing. |
+| Real-time embedding on every database write, in the request path | "Always fresh." | Couples user-facing write latency and availability to the embedding model, against the project's reliability goals. | Asynchronous: outbox event or reconciler, then embed. Accept seconds to minutes of staleness and document it. |
+| Separate dedicated vector database (Qdrant, Pinecone, Weaviate) | Dedicated vector stores are fashionable. | Decided: pgvector in Postgres. A second datastore adds ops surface with no benefit at this scale. Metadata filters and joins are far simpler in SQL. | Stay in Postgres. Record the scale at which a dedicated store would be reconsidered. |
+| Embedding every field including ids, UUIDs and timestamps as text | "More context." | UUIDs and timestamps add noise to the vector and shift similarity toward irrelevant tokens. | Keep ids and dates as metadata columns, not embedded text. Put only human-meaningful text in the embedded string. |
+| A multi-tenant "global" index with no clinic scoping on patient-facing queries | Simpler. | Cross-clinic leakage of policies, staff and availability. | `clinic_id` is mandatory on search, derived from the caller. A global scope is allowed only for explicitly global documents (`clinic_id IS NULL`, for example a network-wide FAQ). |
 
-| Feature | Why Requested / Tempting | Why Problematic for Part A | Alternative |
-|---------|---------------------------|------------------------------|-------------|
-| GenAI patient assistant, RAG retrieval, embeddings/vector search, AI evals | Modern healthcare platforms increasingly market conversational AI; feels like the "interesting" part | Explicitly deferred to Part B per PROJECT.md; building it now dilutes focus from the graded architecture/reliability deliverable and introduces unrelated infra (vector DB, LLM ops) | Design Part A's event/data model so Part B can layer on top later (e.g., don't foreclose future embedding pipelines), but implement none of it now |
-| Live payment gateway integration (Stripe/etc.) | "Billing" sounds incomplete without real payment processing | Explicit anti-feature in PROJECT.md; adds PCI-scope, external vendor dependency, and compliance surface irrelevant to the reliability/architecture learning goals | Model billing pre-check and status transitions (pending/verified/failed) as internal state only; stub/mock the payment step |
-| Full HIPAA compliance certification program | Healthcare data naturally raises "we must be fully compliant" instinct | PROJECT.md explicitly scopes this as a learning build: security fundamentals (authn/authz, audit trail) yes, full compliance certification no | Implement RBAC + audit trail + no PHI in logs (per shared HIPAA_ENGINEERING_RULES/PHI_HANDLING_RULES baseline) without pursuing formal certification artifacts |
-| Deep EHR/clinical documentation (SOAP notes, diagnosis coding, e-prescribing, lab orders) | Real EHR/PM systems bundle clinical documentation with scheduling — feels natural to add "just a bit" of clinical charting | Explodes scope far beyond "operations & scheduling backbone"; introduces clinical-data complexity (ICD/CPT coding, e-prescribing regulations) with zero mention in requirements | Keep the data model scoped to visit *lifecycle status* (checked-in/in-progress/complete) and service metadata only — not clinical content |
-| Telemedicine video/streaming infrastructure | Requirements mention "telemedicine providers" as a customer segment, tempting to build video calling | No functional requirement calls for live video; it's a different engineering problem (media servers, WebRTC) unrelated to the scheduling/reliability focus | Model telemedicine visits as just another visit *type* (in-person vs virtual) in the data model — no actual video transport |
-| Patient-facing mobile app / native UI polish | "Patients should be able to book..." reads like a demand for a full consumer app | Requirements describe *capabilities*, not a mobile product; Part A is graded on backend architecture, not UX/frontend craft | Expose clean APIs; a minimal reference UI or API-driven demo (e.g., via the eval dashboard or simple test client) is enough to prove the flows work |
-| Real-time two-way third-party calendar sync (Google/Outlook) | Common expectation in general-purpose scheduling tools; "calendar synchronization" is even named in requirements as an internal trigger | Requirements' "calendar synchronization" refers to internal provider-availability sync across SmartHealth's own services, not external calendar federation — building OAuth calendar integrations is unrelated third-party-API scope | Treat "calendar sync" as internal: provider schedule state propagating consistently across SmartHealth's own read models/caches |
-| ML/LLM-based predictive no-show scoring | Tempting once you have historical booking data, and adjacent to the "intelligent overbooking" differentiator above | Any ML/LLM modeling belongs to Part B's GenAI layer per explicit out-of-scope boundary; even "simple ML" risks scope creep into AI territory this milestone forbids | If pursued at all, keep it a simple rule-based/statistical heuristic (e.g., historical no-show rate by patient/slot-type) computed in the analytics pipeline — not a model-serving component |
+## What must never be embedded (PHI and sensitive-data rule set)
+
+A concrete rule set is a stronger deliverable than a general statement. Confidence MEDIUM, because legal status of embeddings under HIPAA is argued mostly by practitioners and not settled in regulator guidance, so the project should take the conservative position and say so.
+
+| Never embed | Examples in SmartHealth | Control |
+|-------------|-------------------------|---------|
+| Any Patient-service field | `full_name`, `date_of_birth`, `phone`, `address`, `user_id`, clinic membership of a patient | The ingest job has no client for the Patient service. Source allow-list in code. Test asserts absence. |
+| Anything keyed by `patient_id` | Appointments, visits, billing pre-check results, notification logs, waitlist entries, `coverage_ref` | Allow-list excludes the Scheduling, Visit, Billing and Notification tables for per-record content. |
+| Free-text clinical or personal content | Visit notes, reasons for visit, messages | Not present in Week 4 sources. Keep it out of any future source by default. |
+| Credentials, tokens and internal identifiers with security meaning | JWTs, refresh tokens, API keys, emails and password hashes from Identity | Identity service excluded entirely. |
+| Provider personal contact details beyond what the clinic publishes | Home phone, personal email | Synthetic bios contain only role, specialty, languages, education and clinic. |
+
+Also: do not log raw search queries at INFO (a user can type a name or a symptom into a free-text box). Log query length, filter set and result ids. Do not put patient text into the golden query set. The embedding model itself must be local and run offline (pre-downloaded in the image) so the "no data leaves the machine" claim is true at runtime.
 
 ## Feature Dependencies
 
 ```
-Patient/Provider/Staff Management (RBAC + entities)
-    └──requires──> none (foundational)
+Synthetic PDF generation (ground truth + golden answers)
+    └──requires──> nothing (start here; also feeds the golden set)
 
-Department & Clinic Management
-    └──requires──> none (foundational, parallel to above)
+PDF parsing (text + headings + tables + pages)
+    └──requires──> Synthetic PDFs
+        └──enables──> Document chunking (structure-aware)
+                          └──requires──> Embedding interface (model, dim, prefixes)
+                                             └──requires──> pgvector schema + migration (new retrieval DB)
 
-Appointment Scheduling (book/reschedule/cancel)
-    └──requires──> Patient/Provider Management (need patient + provider records)
-    └──requires──> Department & Clinic Management (slots belong to a provider within a clinic/department)
-    └──requires──> Slot Reservation & Conflict Prevention (Redis locks + Temporal orchestration)
+Operational source readers (Organization + Provider internal APIs)
+    └──requires──> existing internal clients (libs/internal_client.py, service_client.py)
+        └──enables──> Fact-card rendering (clinic, department, provider, availability)
+                          └──requires──> Embedding interface + pgvector schema
 
-Waitlist Management
-    └──requires──> Appointment Scheduling (waitlist exists to fill slots freed by cancel/reschedule)
+Metadata filtering + effective-date logic
+    └──requires──> chunk metadata schema (decided before first ingest)
+        └──enhances──> Hybrid retrieval
 
-Billing Pre-Check
-    └──requires──> Appointment Scheduling (pre-check is a step inside the booking saga)
+Hybrid retrieval (tsvector + vector + RRF)
+    └──requires──> pgvector schema + generated tsvector/GIN index
+        └──requires──> Metadata filtering
 
-Notifications (reminders/cancellations/follow-ups)
-    └──requires──> Appointment Scheduling (notification triggers are booking/cancel/reschedule events)
-    └──requires──> Event-Driven Backbone (Kafka) OR Background Workers (Celery/RabbitMQ) for async delivery
+Golden-query set + eval harness
+    └──requires──> Synthetic PDFs (known answers) and fact-cards (known entities)
+        └──enhances──> every tuning decision (chunking, hybrid, model choice)
 
-Visit & Service Lifecycle (check-in → in-progress → complete)
-    └──requires──> Appointment Scheduling (a visit originates from a confirmed appointment)
+Refresh: schedule_changed consumer
+    └──requires──> Fact-card rendering + content-hash upsert + existing Kafka consumer/idempotency libs
+Refresh: scheduled reconciler (clinics, departments, providers)
+    └──requires──> Fact-card rendering + content-hash upsert + Temporal worker pattern
 
-Operational Analytics (patients, appointments over time, completed visits, cancellation rate, avg wait time)
-    └──requires──> Appointment Scheduling (source of booking/cancellation events)
-    └──requires──> Visit & Service Lifecycle (source of completion/wait-time events)
-    └──requires──> Event-Driven Backbone (analytics consumes events, doesn't poll transactional DB directly)
+PHI allow-list + scrubber ──guards──> every ingestion path (build before the first embed)
 
-Observability (Prometheus/Grafana/Jaeger/OTel)
-    └──enhances──> all workflows above (cross-cutting, not a dependency gate)
+Retrieval API ──requires──> Hybrid retrieval + auth/RBAC (existing libs/auth) ──enables──> Week 5 assistant
 
-Capacity-aware scheduling (reserved urgent/same-day slots) ──enhances──> Appointment Scheduling
-Intelligent overbooking (no-show-probability heuristic) ──enhances──> Appointment Scheduling
-    └──requires──> Operational Analytics (needs historical no-show data to compute the heuristic)
-
-GenAI features (Part B) ──conflicts──> Part A milestone scope (explicitly deferred, do not build)
-Live payment gateway ──conflicts──> Part A milestone scope (explicitly deferred, do not build)
+Per-record appointment/slot embedding ──conflicts──> PHI boundary and slot-state correctness
+Post-filtering in Python ──conflicts──> clinic isolation requirement
 ```
 
 ### Dependency Notes
 
-- **Appointment Scheduling requires Patient/Provider Management and Department & Clinic Management:** you cannot reserve a slot for an entity (provider, clinic) that doesn't exist yet — these must land in an earlier phase.
-- **Appointment Scheduling requires Slot Reservation & Conflict Prevention as a first-class sub-capability:** this is not a "feature" bolted on later, it's the reliability core of the booking saga (validate → reserve → prevent conflicts → notify → billing pre-check → confirm) called out in both PROJECT.md and requirements. Building booking without this is building the wrong thing.
-- **Waitlist Management requires Appointment Scheduling:** waitlist movement is triggered by cancel/reschedule events from the scheduling engine; it cannot be built or tested standalone.
-- **Notifications requires either the event backbone or background workers:** reminders/cancellations/follow-ups must be async and non-blocking relative to the booking transaction — this is both a feature dependency and an architectural constraint from PROJECT.md ("partial failures must not corrupt scheduling state").
-- **Operational Analytics requires both Scheduling and Visit Lifecycle as event sources:** cancellation rate needs scheduling events, average wait time needs visit check-in/complete timestamps — analytics cannot be meaningfully built until both upstream flows emit events.
-- **Intelligent overbooking (differentiator) requires Operational Analytics:** the no-show-probability signal is derived from historical analytics data; do not attempt this before the analytics pipeline exists, and do not conflate it with GenAI/ML — this must remain a simple statistical/heuristic feature, per the anti-feature note above.
-- **GenAI and live payment gateway conflict with Part A scope entirely:** any pull toward implementing these mid-milestone should be treated as scope creep and rejected — they are explicitly deferred/out-of-scope in PROJECT.md.
+- **Metadata schema must be fixed before the first ingest.** Adding `effective_from`, `doc_type` or `clinic_id` later means re-embedding or backfilling every row, so decide the columns first.
+- **Golden set depends on the synthetic corpus, not the other way round.** Write the PDFs and the golden queries together so each query has a known correct chunk. This is the main reason synthetic data is a good decision.
+- **The new service owns its database.** pgvector is created via a migration in the retrieval service's own database. The v1.0 compose Postgres image must offer the `vector` extension (the stock `postgres:15` image does not include it, so a pgvector-enabled image or build is needed). This is an infrastructure dependency to flag for planning.
+- **Refresh for supply-side data depends on missing events.** Event-driven refresh is only possible for availability (`provider.schedule_changed`). Adding new events for clinic, department and provider-profile change would mean new Avro schemas, outbox writes and subjects in three services. That is a cross-service change with costly reversal (the event contracts are one-way). The cheaper design, and the recommended one for Week 4, is the content-hash reconciler. Revisit new events only if the reconciler interval is judged too slow.
+- **Retrieval API depends on JWT and clinic claims already in place.** No new auth work, but the claim shape must be checked for clinic scope per role (patient, provider, front-desk, admin).
+- **Reconciler and consumer both require idempotent upsert on `content_hash`.** Build the upsert once and share it.
 
 ## MVP Definition
 
-### Launch With (v1 — Part A must-have)
+### Launch With (Week 4 deliverable)
 
-- [ ] Patient/provider/staff registration with RBAC (patient, provider, front-desk, admin) — foundational, everything depends on it
-- [ ] Department & clinic management — needed to scope providers/slots/analytics
-- [ ] Appointment booking with slot reservation, conflict prevention, and orchestrated multi-step confirmation (Temporal) — this is the core value proposition in PROJECT.md
-- [ ] Reschedule/cancel with slot release and waitlist movement — booking without safe mutation is incomplete
-- [ ] Visit lifecycle (check-in → in-progress → complete) with idempotent, duplicate-safe transitions — explicit requirement, also the second reliability showcase
-- [ ] Billing pre-check workflow (modeled, no live gateway) — explicit requirement, keep scope to state transitions only
-- [ ] Notifications for booking/cancellation/reminders/follow-ups via background workers — explicit requirement, essential for perceived completeness
-- [ ] Event-driven backbone (Kafka+Schema Registry) for booking/cancellation/reschedule/visit/analytics events — mandated stack, also unlocks analytics and future extensibility
-- [ ] Core analytics (5 metrics: total patients, appointments over time, completed visits, cancellation rate, avg wait time) — explicit requirement
-- [ ] Audit trail for profile & operational changes — expected baseline, also feeds observability/compliance story
-- [ ] Observability stack wired into all critical flows (Prometheus/Grafana, Jaeger, OTel) — explicitly graded evaluation criterion
-- [ ] Architecture & Decision dashboard (self-contained HTML) — explicit deliverable, living document updated per phase
+- [ ] Synthetic clinic PDFs (5 document types, 2-3 clinics, at least one policy that changes between versions) and a matching golden-query set drafted alongside them. Everything else is measured against this.
+- [ ] PDF parser with headings, page numbers and table-row-to-sentence conversion.
+- [ ] Structure-aware chunker for documents, and fact-card builders for clinic, department, provider and availability.
+- [ ] Local embedding model behind an interface, with batch embedding and a content-hash idempotent upsert.
+- [ ] pgvector schema (own DB, Alembic migration), HNSW index, full metadata columns, citation fields.
+- [ ] Source allow-list and PHI test (no Patient-service data ingested). Basic regex scrubber on document text.
+- [ ] Retrieval function and endpoint with SQL-level metadata filtering and effective-date handling, authenticated.
+- [ ] Eval harness reporting recall@k and MRR on the golden set, with a vector-only baseline recorded.
+- [ ] Re-index command and an ingest-run record.
 
-### Add After Core Is Working (v1.x, still within Part A)
+### Add After Validation (still Week 4 if time allows, in this order)
 
-- [ ] Capacity-aware scheduling (reserved urgent/same-day slot blocks) — cheap enhancement once basic slot model exists
-- [ ] Intelligent overbooking heuristic based on historical no-show data — needs analytics pipeline in place first, keep it simple/statistical
+- [ ] Hybrid retrieval (tsvector + RRF) and the vector-only vs hybrid ablation. Add as soon as the baseline exists. It is the highest-value differentiator per unit of effort.
+- [ ] `provider.schedule_changed` consumer for event-driven availability refresh.
+- [ ] Scheduled reconciler for clinics, departments and providers, including soft-delete of deactivated sources.
+- [ ] Prometheus metrics and OTel spans around embed and search, and an explain mode.
 
-### Future Consideration (Part B+ — explicitly deferred)
+### Future Consideration (Week 5 or later)
 
-- [ ] GenAI data ingestion/parsing, embeddings + vector search, RAG retrieval, patient AI assistant, AI evals — Part B, entire milestone deferred
-- [ ] Live payment gateway integration — explicitly out of scope per PROJECT.md, revisit only if a future milestone requires real transactions
-- [ ] Third-party calendar federation (Google/Outlook OAuth sync) — not requested in requirements; only internal availability sync is in scope
-- [ ] Clinical documentation / e-prescribing / lab orders — out of scope, this is an operations platform, not an EHR clinical module
+- [ ] LLM-based query understanding, reranking, rewriting, and answer generation (Week 5).
+- [ ] New clinic, department and provider-profile change events (cross-service contract change).
+- [ ] Blue/green embedding-model migration tooling (document the plan now, build later).
+- [ ] De-identified aggregate cards from the analytics service.
+- [ ] OCR and scanned documents, multilingual models.
 
 ## Feature Prioritization Matrix
 
 | Feature | User Value | Implementation Cost | Priority |
-|---------|------------|----------------------|----------|
-| RBAC + patient/provider/staff management | HIGH | MEDIUM | P1 |
-| Department & clinic management | MEDIUM | LOW | P1 |
-| Appointment booking (Temporal saga, conflict prevention) | HIGH | HIGH | P1 |
-| Reschedule/cancel + waitlist | HIGH | MEDIUM-HIGH | P1 |
-| Visit lifecycle (check-in/in-progress/complete) | HIGH | MEDIUM | P1 |
-| Billing pre-check (modeled) | MEDIUM | MEDIUM | P1 |
-| Notifications (reminders/cancellations/follow-ups) | HIGH | MEDIUM | P1 |
-| Event-driven backbone (Kafka) | HIGH (architectural) | HIGH | P1 |
-| Operational analytics (5 metrics) | MEDIUM-HIGH | MEDIUM | P1 |
-| Audit trail | MEDIUM (HIGH for grading) | MEDIUM | P1 |
-| Observability (Prometheus/Grafana/Jaeger/OTel) | HIGH (graded criterion) | MEDIUM-HIGH | P1 |
-| Architecture & Decision dashboard | HIGH (graded deliverable) | LOW | P1 |
-| Capacity-aware scheduling (urgent/same-day reserve) | MEDIUM | LOW | P2 |
-| Intelligent overbooking (no-show heuristic) | MEDIUM | MEDIUM | P2 |
-| GenAI assistant / RAG / embeddings | HIGH (future) | HIGH | P3 (Part B) |
-| Live payment gateway | LOW (for this milestone) | MEDIUM | P3 (deferred) |
-| Calendar federation (external) | LOW | MEDIUM | P3 (not requested) |
-| Clinical documentation module | LOW (out of scope) | HIGH | P3 (reject) |
+|---------|------------|---------------------|----------|
+| Synthetic PDFs + golden-query set | HIGH | LOW | P1 |
+| PDF parsing (headings, pages, table rows) | HIGH | MEDIUM | P1 |
+| Structure-aware document chunking | HIGH | MEDIUM | P1 |
+| Operational fact-card chunking | HIGH | MEDIUM | P1 |
+| Local embedding + idempotent upsert | HIGH | MEDIUM | P1 |
+| pgvector schema + HNSW + metadata columns | HIGH | LOW | P1 |
+| SQL-level metadata filtering + effective date | HIGH | MEDIUM | P1 |
+| PHI allow-list + no-PHI test | HIGH | LOW | P1 |
+| Retrieval endpoint with auth and citations | HIGH | LOW | P1 |
+| Eval harness (recall@k, MRR) | HIGH | MEDIUM | P1 |
+| Hybrid retrieval (tsvector + RRF) | HIGH | MEDIUM | P2 |
+| Ablation report | MEDIUM | LOW | P2 |
+| schedule_changed event refresh | MEDIUM | MEDIUM | P2 |
+| Scheduled content-hash reconciler | MEDIUM | MEDIUM | P2 |
+| Metrics, tracing, explain mode | MEDIUM | LOW | P2 |
+| Query-time filter inference (dictionary) | MEDIUM | MEDIUM | P3 |
+| Pre-embed scrubber beyond regex (NER) | LOW | MEDIUM | P3 |
+| Blue/green model migration tooling | LOW | MEDIUM | P3 |
 
-**Priority key:**
-- P1: Must have for Part A milestone
-- P2: Should have, add once P1 flows are solid (still within Part A)
-- P3: Deferred to a future milestone or explicitly rejected
+**Priority key:** P1 must have for the Week 4 deliverable. P2 should have, add as soon as the baseline is measured. P3 nice to have.
 
-## Competitor Feature Analysis
+## Competitor / Reference-Pattern Analysis
 
-Note: "competitors" here means mature commercial healthcare scheduling/PM platforms used as a feature-completeness reference, not direct products to clone.
+Not a product-comparison domain. Reference patterns observed in the literature:
 
-| Feature | Typical Commercial EHR/PM Platform (e.g., NexHealth, Practice EHR class) | Consumer Scheduling Tools (e.g., Zocdoc, Acuity class) | Our Approach (Part A) |
-|---------|----------------------------------------------------------------------|--------------------------------------------------------|------------------------|
-| Slot booking & conflict prevention | Real-time conflict detection, calendar sync tied to clinical schedule | Real-time booking with buffer times, resource checks | Same functional bar, but implemented via durable Temporal saga + Redis locks for correctness under concurrency — architecturally deeper than typical PM tools |
-| Waitlist | Manual or semi-automated waitlist matching | Automated waitlist with instant slot-fill on cancellation | Automated waitlist movement triggered by cancellation/reschedule events on the event backbone |
-| Notifications/reminders | Multi-channel (SMS/email/voice) reminders bundled | Multi-channel reminders, patient self-service cancel | Async, event/queue-driven reminders and follow-ups (Celery+RabbitMQ); channel choice (email/SMS) is an implementation detail, not the differentiator |
-| Billing | Full eligibility verification + claims + payment processing | Often none (booking-only tools) or basic payment collection | Billing *pre-check* and status modeling only — explicitly no live payment processing |
-| Analytics | Deep clinical + financial dashboards (revenue cycle, coding) | Minimal (mostly booking volume) | Focused 5-metric operational dashboard (patients, appointments over time, completed visits, cancellation rate, avg wait time) — scoped intentionally narrower than full PM analytics |
-| RBAC/audit | Standard, HIPAA-driven, mature | Often weaker (consumer-grade auth) | Full RBAC (patient/provider/front-desk/admin) + audit trail, security fundamentals without full compliance certification |
-| AI/GenAI features | Increasingly present (ambient scribing, AI scheduling assistants) in 2026-era products | Some AI-based smart scheduling optimization | Explicitly none in Part A — deferred to Part B by design, not a gap to fill now |
+| Concern | Common reference pattern | Our Approach |
+|---------|--------------------------|--------------|
+| PDF parsing | Layout-aware parser to Markdown, with Docling or LlamaParse for complex layouts and OCR | Born-digital synthetic PDFs, so a lightweight Markdown extractor with table-row rewriting. Choose on a short bake-off against our PDFs. |
+| Chunking | Structure-based beats fixed-size across domains. Preserving structure helps precision and MRR | One unit of meaning per chunk (FAQ pair, policy subsection, catalogue row, entity card), with breadcrumb prefix |
+| Structured data | Convert rows to natural-language "cards" or serialized text per entity | Deterministic fact-cards with ids in metadata, not in embedded text |
+| Search | Hybrid BM25/full-text + vector with RRF (constant about 60), all in Postgres via GIN and HNSW | Same, measured against vector-only on the golden set |
+| Filtering | Filter in the database. pgvector 0.8 iterative scans address "filtered HNSW returns too few rows". At small scale exact search can be preferable | SQL predicates, verify with EXPLAIN, exact scan as the baseline |
+| Evaluation | Golden queries with labelled relevant chunks. recall@k, MRR, nDCG for graded relevance | recall@1/3/5 and MRR, plus negative queries. nDCG only if graded labels are added |
+| PHI | De-identify or exclude before embedding. Treat vector stores as sensitive. Enforce authorization in the database layer | Exclusion by source allow-list (strongest control), scrubber as a second layer, clinic scoping in SQL |
 
 ## Sources
 
-- [11 Best Patient Appointment Scheduling Software Solutions | PracticeSuite](https://practicesuite.com/resources/patient-appointment-scheduling-software/)
-- [Medical Practice Scheduling Software | Practice EHR](https://www.practiceehr.com/features/scheduling)
-- [EHR Scheduling: Appointment Scheduling For Your Patients | NexHealth Resources](https://www.nexhealth.com/resources/ehr-appointment-scheduling)
-- [EHR Scheduling Software Features and Benefits - SimplePractice](https://www.simplepractice.com/blog/ehr-scheduling-software/)
-- [Patient scheduling: 10 best practices for peak efficiency — Phreesia](https://www.phreesia.com/blog-patient-scheduling-10-best-practices-for-peak-efficiency/)
-- [Patient Waitlist Management: Fill Cancellations Fast — Zocdoc](https://www.zocdoc.com/resources/blog/article/how-to-improve-patient-waitlist-management-and-fill-cancellations-faster/)
-- [5 Patient scheduling best practices to cut no-shows | Pabau](https://pabau.com/blog/patient-scheduling-and-appointment-management/)
-- [Double Booking Scheduling: Strategy Guide for Businesses – Wavetec](https://www.wavetec.com/blog/double-booking-scheduling/)
-- [Double booking scheduling: Why strategic booking practices matter | Waitwhile](https://waitwhile.com/blog/double-booking-scheduling/)
-- [Overlapping or Double-Booked Appointments: A Hidden Threat to Clinical Efficiency — Staffingly](https://staffingly.com/overlapping-or-double-booked-appointments-a-hidden-threat-to-clinical-efficiency/)
-- [Clinic KPI Benchmarks for 2026: Key Metrics to Track — OmniMD](https://omnimd.com/blog/clinic-kpi-benchmarks/)
-- [Real-Time Analytics and AI for Managing No-Show Appointments in Primary Health Care (UAE study) — NCBI](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11729783/)
-- [Large-Scale No-Show Patterns and Distributions for Clinic Operational Research — NCBI](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4934549/)
-- [Role Based Access Controls — DocVilla](https://www.docvilla.com/roles-and-permission-model/)
-- [Role-Based Access Control (RBAC) in Healthcare: Benefits, Examples, and Best Practices — AccountableHQ](https://www.accountablehq.com/post/role-based-access-control-rbac-in-healthcare-benefits-examples-and-best-practices)
-- [How Role-Based Controls Protect Patient Data — Censinet](https://censinet.com/perspectives/how-role-based-controls-protect-patient-data)
-- Project source docs: `/Users/emumba/smart Health/.planning/PROJECT.md`, `/Users/emumba/smart Health/Smart Health Requirements.md`
+- Repo (HIGH, direct reads): `.planning/PROJECT.md`, `SmartHealth — Execution Guidelines.md` (Part B Week 4 scope), `services/*/repository/models.py`, `libs/events/catalog.py`, `services/provider/events.py`, `.planning/codebase/ARCHITECTURE.md` (note: this file is dated 2026-09-30 and describes the pre-microservice monolith, so it is superseded by PROJECT.md key decisions for service boundaries).
+- pgvector 0.8.0 release (iterative index scans, `hnsw.iterative_scan`, `hnsw.max_scan_tuples`, planner-cost caveat, prefer exact search when feasible): https://www.postgresql.org/about/news/pgvector-0.8.0-released-2952/ and https://docs.pgedge.com/pgvector/v0-8-0/iterative-index-scans/ (MEDIUM-HIGH, official release notes surfaced by search; verify settings against the pgvector README when implementing).
+- Hybrid search in Postgres (tsvector + GIN, HNSW, RRF constant 60, about 50 candidates per branch): https://docs.digitalocean.com/products/vector-databases/postgresql/how-to/use-hybrid-search/ , https://supabase.com/docs/guides/ai/hybrid-search , https://neon.com/guides/hybrid-search-postgres-bm25-vector-rrf (MEDIUM, vendor docs, consistent with each other).
+- PDF parser landscape (PyMuPDF4LLM as a clean born-digital baseline, Docling as the structure-rich option; vendor-run benchmarks only, no single study compares all on a retrieval metric): https://arxiv.org/pdf/2604.12047 , https://www.llamaindex.ai/agents/best-document-parsers-for-rag-in-2026 , https://dev.to/nameetp/pdfmux-vs-llamaparse-vs-docling-vs-unstructured-which-pdf-extractor-for-rag-in-2026-3agj (LOW-MEDIUM, test on own corpus).
+- Small open embedding models (bge-small-en-v1.5: 33.4M params, 384 dims, 512 tokens, MIT; nomic-embed-text-v1.5: 8192-token window; MTEB numbers may be inflated by benchmark tuning): https://supermemory.ai/blog/best-open-source-embedding-models-benchmarked-and-ranked/ , https://research.aimultiple.com/open-source-embedding-models (LOW-MEDIUM, third-party roundups).
+- PHI and embeddings (inversion risk, practitioner position that embeddings of PHI stay PHI, de-identification before embedding, DB-layer authorization; legal status is argued in blogs, not regulator guidance): https://arxiv.org/html/2511.11347 , https://arxiv.org/pdf/2603.21654 , https://pub.towardsai.net/the-builders-notes-building-a-hipaa-compliant-rag-system-for-clinical-notes-b69d92448607 , https://dev.to/actiandev/how-to-build-a-hipaa-compliant-ai-ecosystem-without-the-cloud-2dih (MEDIUM; confirm legal position with the project's compliance reviewer, the project scope says certification is out of scope).
+- Retrieval evaluation and chunking (recall@k, MRR, nDCG definitions; structure-preserving chunking helps precision and MRR but not significantly recall; fixed-size chunking too inflexible): https://arxiv.org/pdf/2604.09868 , https://arxiv.org/pdf/2603.24556 , https://arxiv.org/pdf/2504.20119 (MEDIUM; none cover structured records or very small golden sets, so those recommendations are engineering judgement, LOW-MEDIUM).
+
+Provider note: research used the built-in WebSearch (standard mode). The cache/classify-confidence seam was not invoked for this run, so confidence tags above are assigned manually from source type and cross-checking.
 
 ---
-*Feature research for: Healthcare operations & appointment-scheduling platform (Part A)*
-*Researched: 2026-09-09*
+*Feature research for: healthcare-operations ingestion + semantic retrieval (SmartHealth v2.0, Week 4)*
+*Researched: 2026-12-06*

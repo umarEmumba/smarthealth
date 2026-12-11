@@ -1,0 +1,240 @@
+................................F.......................F.......E......  [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_one_booking_is_one_connected_trace_across_http_temporal_kafka_and_celery _
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+>           yield
+
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:101: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:394: in handle_async_request
+    resp = await self._pool.handle_async_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_async/connection_pool.py:256: in handle_async_request
+    raise exc from None
+.venv/lib/python3.12/site-packages/httpcore/_async/connection_pool.py:236: in handle_async_request
+    response = await connection.handle_async_request(
+.venv/lib/python3.12/site-packages/httpcore/_async/connection.py:101: in handle_async_request
+    raise exc
+.venv/lib/python3.12/site-packages/httpcore/_async/connection.py:78: in handle_async_request
+    stream = await self._connect(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_async/connection.py:124: in _connect
+    stream = await self._network_backend.connect_tcp(**kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpcore/_backends/auto.py:31: in connect_tcp
+    return await self._backend.connect_tcp(
+.venv/lib/python3.12/site-packages/httpcore/_backends/anyio.py:113: in connect_tcp
+    with map_exceptions(exc_map):
+         ^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+map = {<class 'TimeoutError'>: <class 'httpcore.ConnectTimeout'>, <class 'OSError'>: <class 'httpcore.ConnectError'>, <class 'anyio.BrokenResourceError'>: <class 'httpcore.ConnectError'>}
+
+    @contextlib.contextmanager
+    def map_exceptions(map: ExceptionMapping) -> typing.Iterator[None]:
+        try:
+            yield
+        except Exception as exc:  # noqa: PIE786
+            for from_exc, to_exc in map.items():
+                if isinstance(exc, from_exc):
+>                   raise to_exc(exc) from exc
+E                   httpcore.ConnectError: All connection attempts failed
+
+.venv/lib/python3.12/site-packages/httpcore/_exceptions.py:14: ConnectError
+
+The above exception was the direct cause of the following exception:
+
+    @pytest_asyncio.fixture
+    async def jaeger() -> AsyncIterator[httpx.AsyncClient]:
+        async with httpx.AsyncClient(base_url=JAEGER_URL, timeout=20.0) as http:
+            try:
+>               await http.get("/api/services")
+
+tests/e2e/test_phase3_trace.py:91: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/httpx/_client.py:1768: in get
+    return await self.request(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+.venv/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:393: in handle_async_request
+    with map_httpcore_exceptions():
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    @contextlib.contextmanager
+    def map_httpcore_exceptions() -> typing.Iterator[None]:
+        global HTTPCORE_EXC_MAP
+        if len(HTTPCORE_EXC_MAP) == 0:
+            HTTPCORE_EXC_MAP = _load_httpcore_exceptions()
+        try:
+            yield
+        except Exception as exc:
+            mapped_exc = None
+    
+            for from_exc, to_exc in HTTPCORE_EXC_MAP.items():
+                if not isinstance(exc, from_exc):
+                    continue
+                # We want to map to the most specific exception we can find.
+                # Eg if `exc` is an `httpcore.ReadTimeout`, we want to map to
+                # `httpx.ReadTimeout`, not just `httpx.TimeoutException`.
+                if mapped_exc is None or issubclass(to_exc, mapped_exc):
+                    mapped_exc = to_exc
+    
+            if mapped_exc is None:  # pragma: no cover
+                raise
+    
+            message = str(exc)
+>           raise mapped_exc(message) from exc
+E           httpx.ConnectError: All connection attempts failed
+
+.venv/lib/python3.12/site-packages/httpx/_transports/default.py:118: ConnectError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest_asyncio.fixture
+    async def jaeger() -> AsyncIterator[httpx.AsyncClient]:
+        async with httpx.AsyncClient(base_url=JAEGER_URL, timeout=20.0) as http:
+            try:
+                await http.get("/api/services")
+            except httpx.TransportError as exc:
+                message = f"Jaeger not reachable at {JAEGER_URL} ({type(exc).__name__})"
+                if os.environ.get("SMARTHEALTH_E2E_REQUIRE_STACK") == "1":
+>                   pytest.fail(message)
+E                   Failed: Jaeger not reachable at http://localhost:16686 (ConnectError)
+
+tests/e2e/test_phase3_trace.py:95: Failed
+=================================== FAILURES ===================================
+_________________________ test_nfr_histograms_present __________________________
+
+gateway = <httpx.AsyncClient object at 0x11522be90>
+
+    async def test_nfr_histograms_present(gateway: httpx.AsyncClient) -> None:
+        """After a booking, a cancel and a visit completion, every NFR histogram has grown: the
+        booking accept handler, the saga, the outbox insert, the end-to-end lag of each of the
+        three consumer groups and notification delivery. The accept handler's histogram also
+        has the finer buckets (an edge on 0.2 s and 0.3 s) so the NFR-03/04 quantiles are exact
+        around their thresholds."""
+        before = {name: await asyncio.to_thread(_total, expr) for name, expr in NFR_HISTOGRAM_SERIES.items()}
+        await _book_cancel_and_complete(gateway)
+    
+        def grown() -> dict[str, float] | None:
+            now = {name: _total(expr) for name, expr in NFR_HISTOGRAM_SERIES.items()}
+            return now if all(now[name] > before[name] for name in now) else None
+    
+>       now = await asyncio.to_thread(wait_until, grown, timeout=FLOW_DEADLINE_SECONDS + 30)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/e2e/test_phase3_metrics.py:434: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/asyncio/threads.py:25: in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../.local/share/uv/python/cpython-3.12.15-macos-aarch64-none/lib/python3.12/concurrent/futures/thread.py:59: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+check = <function test_nfr_histograms_present.<locals>.grown at 0x115299300>
+timeout = 120, interval = 3.0
+
+    def wait_until(check: Any, *, timeout: float, interval: float = 3.0) -> Any:
+        deadline = time.monotonic() + timeout
+        last: Any = None
+        while time.monotonic() < deadline:
+            last = check()
+            if last:
+                return last
+            time.sleep(interval)
+>       pytest.fail(f"condition not met within {timeout}s (last value: {last!r})")
+E       Failed: condition not met within 120s (last value: None)
+
+tests/e2e/test_phase3_metrics.py:106: Failed
+______ test_snapshot_delivers_row_committed_before_connector_first_start _______
+
+    def test_snapshot_delivers_row_committed_before_connector_first_start() -> None:
+        """`snapshot.mode=initial`: a row committed BEFORE a connector first registers is
+        delivered by its initial snapshot. Uses a disposable connector with its own slot,
+        prefix and topic, restricted to the one probe row, and removes the connector, its
+        slot and its topics afterwards (an orphaned slot would retain WAL, Pitfall 4)."""
+        name, slot = "scheduling-outbox-snapshot-probe", "dbz_snapshot_probe"
+        prefix = "smarthealth-snapshot-probe"
+        topic = "smarthealth.snapshotprobe.events"
+        (row,) = stack.make_probe_rows(count=1)
+        stack.insert_probe_rows(_scheduling_db_url(), [row])  # committed first
+    
+        config = dict(stack.connector_config("scheduling-outbox"))
+        config.update(
+            {
+                "slot.name": slot,
+                "topic.prefix": prefix,
+                "snapshot.mode": "initial",
+                "snapshot.select.statement.overrides": "public.outbox",
+                "snapshot.select.statement.overrides.public.outbox": (
+                    "SELECT * FROM public.outbox "
+                    f"WHERE aggregatetype = 'cdcprobe' AND aggregateid = '{row.aggregate_id}'"
+                ),
+                # Whatever the snapshot reads goes to the disposable topic, never a real one.
+                "transforms.outbox.route.topic.replacement": topic,
+            }
+        )
+        try:
+            stack.put_connector(name, config)
+>           stack.wait_connectors_running([name])
+
+tests/e2e/test_phase3_outbox_cdc.py:267: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+names = ['scheduling-outbox-snapshot-probe'], timeout = 120
+
+    def wait_connectors_running(names: Sequence[str] | None = None, timeout: float = 120) -> None:
+        """Block until every named connector (default: every connector file present) has
+        its connector and all tasks RUNNING; fail the test with the states otherwise."""
+        wanted = list(names) if names is not None else connector_names()
+        deadline = time.monotonic() + timeout
+        states: dict[str, tuple[str, list[str]]] = {}
+        while time.monotonic() < deadline:
+            states = {name: connector_states(name) for name in wanted}
+            if all(
+                state == "RUNNING" and tasks and all(t == "RUNNING" for t in tasks)
+                for state, tasks in states.values()
+            ):
+                return
+            time.sleep(2)
+>       pytest.fail(f"connectors not RUNNING within {timeout}s: {states}")
+E       Failed: connectors not RUNNING within 120s: {'scheduling-outbox-snapshot-probe': ('RUNNING', ['FAILED'])}
+
+tests/e2e/phase3_stack.py:156: Failed
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5
+  /Users/emumba/smart Health/.venv/lib/python3.12/site-packages/authlib/integrations/httpx_client/assertion_client.py:5: AuthlibDeprecationWarning: The httpx module is deprecated; please use httpx2 instead.
+    from ._compat import httpx2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/e2e/test_phase3_metrics.py::test_nfr_histograms_present - Failed...
+FAILED tests/e2e/test_phase3_outbox_cdc.py::test_snapshot_delivers_row_committed_before_connector_first_start
+ERROR tests/e2e/test_phase3_trace.py::test_one_booking_is_one_connected_trace_across_http_temporal_kafka_and_celery
+2 failed, 68 passed, 5 deselected, 1 warning, 1 error in 1105.48s (0:18:25)
+Transient error StatusCode.UNAVAILABLE encountered while exporting traces to localhost:4317, retrying in 1.03s. Error details: failed to connect to all addresses; last error: UNKNOWN: ipv6:%5B::1%5D:4317: Failed to connect to remote host: Connection refused
+Failed to export traces to localhost:4317, error code: StatusCode.UNAVAILABLE, error details: failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:4317: Failed to connect to remote host: Connection refused
