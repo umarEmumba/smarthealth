@@ -64,7 +64,8 @@ _LINE_CLUSTER_PT = 3.0
 
 BlockKind = Literal["heading", "paragraph", "table", "list_item"]
 
-_RENDER_MODE_3 = re.compile(rb"(?<![\w.])3 Tr\b")
+# PDF allows any whitespace run (space, tab, CR, LF, FF, NUL) between an operand and its operator.
+_RENDER_MODE_3 = re.compile(rb"(?<![\w.])3[ \t\r\n\f\x00]+Tr(?!\w)")
 _DIGITS = re.compile(r"\d+")
 _PAGE_NUMBER = re.compile(r"^\s*(page\s*#(\s*of\s*#)?|#)\s*$", re.IGNORECASE)
 _CLAUSE_MARKER = re.compile(r"^(?:\d+(?:\.\d+)+|\d+\.|[A-Za-z]\)|\([A-Za-z0-9]{1,3}\))\s+\S")

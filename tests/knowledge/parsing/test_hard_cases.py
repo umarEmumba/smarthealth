@@ -176,6 +176,49 @@ def test_render_mode_three_fails_the_document() -> None:
     assert not (set(invisible.text.split()) & set(str(caught.value).split()))
 
 
+class _Stream:
+    def __init__(self, data: bytes) -> None:
+        self._data = data
+
+    def get_data(self) -> bytes:
+        return self._data
+
+
+class _Page:
+    def __init__(self, *streams: bytes) -> None:
+        self.page_obj = type("PageObj", (), {"contents": [_Stream(data) for data in streams]})()
+
+
+@pytest.mark.parametrize(
+    "stream",
+    [
+        b"BT 3 Tr (x) Tj ET",
+        b"BT 3\nTr (x) Tj ET",
+        b"BT 3  Tr (x) Tj ET",
+        b"BT 3\r\nTr (x) Tj ET",
+        b"BT 3\tTr (x) Tj ET",
+        b"BT /F1 12 Tf 3\x0cTr(x)Tj ET",
+    ],
+)
+def test_render_mode_three_is_found_across_any_pdf_whitespace(stream: bytes) -> None:
+    """05 review WR-04: the operator may follow its operand after any whitespace run."""
+    assert pdf_parser._has_render_mode_3(_Page(stream)) is True  # noqa: SLF001
+
+
+@pytest.mark.parametrize(
+    "stream",
+    [
+        b"BT 0 Tr (x) Tj ET",
+        b"BT 13 Tr (x) Tj ET",
+        b"BT 0.3 Tr (x) Tj ET",
+        b"BT 3 Trx (x) Tj ET",
+        b"BT 3 Tf (x) Tj ET",
+    ],
+)
+def test_other_render_modes_and_operators_are_not_mode_three(stream: bytes) -> None:
+    assert pdf_parser._has_render_mode_3(_Page(stream)) is False  # noqa: SLF001
+
+
 def test_image_only_page_requires_ocr_after_furniture_removal() -> None:
     data = fixture_bytes("fixture-image-only")
     with pdfplumber.open(io.BytesIO(data)) as pdf:
