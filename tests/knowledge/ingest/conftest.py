@@ -11,6 +11,7 @@ fetches per export.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import random
@@ -25,13 +26,18 @@ import httpx
 import pytest
 import pytest_asyncio
 from sqlalchemy import text
-from temporalio.testing import ActivityEnvironment
+from temporalio.client import Client
+from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
+from temporalio.worker import Worker
 
-from scripts.corpus_content import CATALOG_SEED, CLINIC_NAMES
+from libs.temporal_policies import KNOWLEDGE_TASK_QUEUE
+from scripts.corpus_content import CATALOG_SEED, CLINIC_NAMES, DocumentSpec, Heading, Para
+from scripts.generate_corpus import render_pdf
 from services.knowledge.activities.ingest import IngestActivities, build_parse_pool
 from services.knowledge.chunking import load_token_counter
 from services.knowledge.embedder_client import EmbedderClient
 from services.knowledge.catalog_client import CatalogPagingError
+from services.knowledge.workflows.ingest import WORKFLOWS
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -248,3 +254,53 @@ async def snapshot(session_factory: Any, table: str) -> list[tuple[Any, ...]]:
     async with session_factory() as session:
         rows = await session.execute(text(f"SELECT {columns} FROM {table} ORDER BY id"))  # noqa: S608
         return [tuple(row) for row in rows]
+
+
+def pin_patient_shaped_pdf(root: Path, document_id: str = "clinic-a-faq") -> None:
+    """Render a document holding a record number and a phone number, write it over `document_id`
+    and update that manifest entry's pin (sha256, size, pages) so the hash check still passes."""
+    spec = DocumentSpec(
+        document_id=document_id,
+        title="Clinic FAQ",
+        doc_type="faq",
+        audience="public",
+        clinic_slug="clinic-a",
+        header_text="Northbridge Family Clinic | Clinic FAQ",
+        footer_label="Synthetic demo content",
+        elements=(
+            Heading(1, "Clinic FAQ"),
+            Heading(2, "Records"),
+            Para("The record is filed under MRN 83920417 for the front desk."),
+            Para("Call the clinic on +1 555 014 7293 to ask about a record."),
+        ),
+    )
+    data, pages = render_pdf(spec, 20261208)
+    (root / f"{document_id}.pdf").write_bytes(data)
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    for entry in manifest["documents"]:
+        if entry["document_id"] == document_id:
+            entry.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), pages=pages)
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+
+
+@dataclass
+class IngestEnv:
+    """A running worker on `knowledge-tq` over the activities environment."""
+
+    a: ActivitiesEnv
+    client: Client
+    temporal: WorkflowEnvironment
+
+
+@pytest_asyncio.fixture
+async def ingest_env(temporal_env: WorkflowEnvironment, activities_env: ActivitiesEnv) -> AsyncIterator[IngestEnv]:
+    async with Worker(
+        temporal_env.client,
+        task_queue=KNOWLEDGE_TASK_QUEUE,
+        workflows=WORKFLOWS,
+        activities=activities_env.activities.all(),
+        activity_executor=activities_env.pool,
+        max_concurrent_activities=2,
+    ):
+        yield IngestEnv(activities_env, temporal_env.client, temporal_env)

@@ -8,7 +8,8 @@ Anything that reads configuration (`libs.temporal`) stays out of workflows.
 
 One task queue per service (D-05): Scheduling's workflows and activities run on
 `SCHEDULING_TASK_QUEUE`, Visit's on `VISIT_TASK_QUEUE`, Notification's reminder
-and follow-up timers on `NOTIFICATION_TASK_QUEUE` (plan 03-06). The names live in
+and follow-up timers on `NOTIFICATION_TASK_QUEUE` (plan 03-06) and Knowledge's ingestion on
+`KNOWLEDGE_TASK_QUEUE` (plan 05-07). The names live in
 workflow histories and in every starter, so renaming one is a migration.
 
 Every activity is bounded (research Pitfall 6): the SDK's default retry policy
@@ -30,6 +31,7 @@ from temporalio.common import RetryPolicy
 SCHEDULING_TASK_QUEUE = "scheduling-tq"
 VISIT_TASK_QUEUE = "visit-tq"
 NOTIFICATION_TASK_QUEUE = "notification-tq"
+KNOWLEDGE_TASK_QUEUE = "knowledge-tq"  # Phase 5 ingestion (05-07); its presets live beside its error table
 
 # ApplicationError types that are business outcomes, never retried.
 NON_RETRYABLE = ["SlotUnavailable", "BillingRejected", "ReferenceInvalid", "ConfirmLostHold"]

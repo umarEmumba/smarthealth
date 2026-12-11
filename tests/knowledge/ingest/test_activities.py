@@ -5,8 +5,6 @@ Activity bodies run through `ActivityEnvironment.run` in the order the workflow 
 
 from __future__ import annotations
 
-import hashlib
-import json
 import uuid
 from pathlib import Path
 
@@ -14,8 +12,6 @@ import pytest
 from sqlalchemy import text
 from temporalio.exceptions import ApplicationError
 
-from scripts.corpus_content import DocumentSpec, Heading, Para
-from scripts.generate_corpus import render_pdf
 from services.knowledge.activities.ingest import parse_and_chunk
 from services.knowledge.chunking import ChunkContext, load_token_counter
 from services.knowledge.corpus import load_manifest, read_verified_bytes
@@ -27,7 +23,7 @@ from services.knowledge.workflows.contracts import (
     StageDocumentInput,
     StatusInput,
 )
-from tests.knowledge.ingest.conftest import MODEL, ActivitiesEnv, snapshot
+from tests.knowledge.ingest.conftest import MODEL, ActivitiesEnv, pin_patient_shaped_pdf, snapshot
 
 pytestmark = pytest.mark.integration
 
@@ -95,31 +91,7 @@ def _status(source_id: str, status: str) -> StatusInput:
 async def test_pinned_patient_shaped_pdf_is_refused(activities_env: ActivitiesEnv) -> None:
     """A16: a manifest-pinned PDF that carries a medical record number and a phone number is
     refused at staging with ids and the pattern kind only, and nothing is stored."""
-    root = activities_env.corpus_root
-    spec = DocumentSpec(
-        document_id="clinic-a-faq",
-        title="Clinic FAQ",
-        doc_type="faq",
-        audience="public",
-        clinic_slug="clinic-a",
-        header_text="Northbridge Family Clinic | Clinic FAQ",
-        footer_label="Synthetic demo content",
-        elements=(
-            Heading(1, "Clinic FAQ"),
-            Heading(2, "Records"),
-            Para("The record is filed under MRN 83920417 for the front desk."),
-            Para("Call the clinic on +1 555 014 7293 to ask about a record."),
-        ),
-    )
-    data, pages = render_pdf(spec, 20261208)
-    (root / "clinic-a-faq.pdf").write_bytes(data)
-    manifest_path = root / "manifest.json"
-    manifest = json.loads(manifest_path.read_text())
-    for entry in manifest["documents"]:
-        if entry["document_id"] == "clinic-a-faq":
-            entry.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), pages=pages)
-    manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
-
+    pin_patient_shaped_pdf(activities_env.corpus_root)
     env, acts, sf = activities_env.env, activities_env.activities, activities_env.session_factory
     ref = DocumentRef("clinic-a-faq", clinic_id=str(uuid.uuid4()))
     prepared = await env.run(acts.prepare_document, ref)  # the pin verifies
