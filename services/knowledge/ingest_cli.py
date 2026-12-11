@@ -179,16 +179,16 @@ async def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
             workflow_id=CORPUS_WORKFLOW_ID,
             task_queue=KNOWLEDGE_TASK_QUEUE,
         )
-    except Exception as exc:  # noqa: BLE001 - classified below
-        if isinstance(exc, WorkflowAlreadyStartedError):
-            return EXIT_IN_PROGRESS, {
-                "workflow_id": CORPUS_WORKFLOW_ID,
-                "status": "in_progress",
-                "error_type": "WorkflowAlreadyStarted",
-            }
-        if isinstance(exc, (RPCError, OSError, TimeoutError, RuntimeError)):
-            return EXIT_TEMPORAL_UNREACHABLE, {"status": "error", "error_type": type(exc).__name__}
-        raise
+    except WorkflowAlreadyStartedError:
+        return EXIT_IN_PROGRESS, {
+            "workflow_id": CORPUS_WORKFLOW_ID,
+            "status": "in_progress",
+            "error_type": "WorkflowAlreadyStarted",
+        }
+    except (RPCError, OSError, TimeoutError, RuntimeError) as exc:
+        # Reachability only: this maps a failed start to exit 4. It is not a retry verdict
+        # (the classifier for consumers lives in libs/events/classify.py); anything else propagates.
+        return EXIT_TEMPORAL_UNREACHABLE, {"status": "error", "error_type": type(exc).__name__}
 
     run_id = handle.result_run_id or ""
     try:
