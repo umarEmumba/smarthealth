@@ -106,7 +106,7 @@ Plans:
 - Research spike: test the extractor on the hard-case fixtures (pdfplumber chosen, pypdf as fallback, PyMuPDF excluded for its AGPL licence). Start chunks at 200-350 tokens minus the query/passage prefix. Strip invisible text and keep doc_id/page provenance for Week 5 prompt-injection hygiene. Size the Temporal activity executor for CPU-bound parsing.
 - Size flag: this is the largest phase (6 requirements across corpus, parsing and chunking, and durable ingestion). If planning shows it will not fit its share of the week, split it with /gsd-phase into "Corpus, parsing and chunking" (ING-01, ING-02, ING-03 and the golden set; pure code, no database) and "Durable ingestion into the vector store" (ING-04, ING-05, ING-06).
 
-**Plans**: 7/10 plans executed (A20 accepts ten: the plan-check revision moved the Provider export out of Half A into 05-10; the /gsd-phase split along Half A 05-01..05-05 / Half B 05-06..05-10 stays available)
+**Plans**: 8/10 plans executed (A20 accepts ten: the plan-check revision moved the Provider export out of Half A into 05-10; the /gsd-phase split along Half A 05-01..05-05 / Half B 05-06..05-10 stays available)
 
 Plans:
 **Wave 1**
@@ -123,7 +123,7 @@ Plans:
 - [x] 05-03-PLAN.md — Vendored MiniLM tokenizer, chunker by type within 200 tokens with provenance, record part fits predicate and one chunk per record part, stable keys unique by construction and scope-aware hashes, Half A purity test (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 05-07-PLAN.md — Temporal ingestion: activity-chain tracer with the staging patient-shape detector, document workflow, corpus parent that stages the catalog once per run with per-batch heartbeats and capped record-failure lists, catalog children storing each entity whole as parts with safety-only record failures and stored-versus-active counts, one error-type table, validating embedder client, FAIL+ALLOW_DUPLICATE starter, catalog scope setting defaulting to all (wave 4)
+- [x] 05-07-PLAN.md — Temporal ingestion: activity-chain tracer with the staging patient-shape detector, document workflow, corpus parent that stages the catalog once per run with per-batch heartbeats and capped record-failure lists, catalog children storing each entity whole as parts with safety-only record failures and stored-versus-active counts, one error-type table, validating embedder client, FAIL+ALLOW_DUPLICATE starter, catalog scope setting defaulting to all (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 05-08-PLAN.md — knowledge-worker container, ingest CLI, corpus in the image, budget 256/297 and Prometheus pins, scope all with a D-18 waiver checkpoint that is never auto-resolved, catalog seed, measured first full run that sizes the catalog-staging timeout, a separate OOM adjust-and-remeasure step, real-stack e2e with Temporal visibility and stored-versus-active counts per entity type (wave 5)
@@ -236,7 +236,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
-| 5. Corpus and Ingestion | v2.0 | 7/10 | In Progress|  |
+| 5. Corpus and Ingestion | v2.0 | 8/10 | In Progress|  |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 0/TBD | Not started | - |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |

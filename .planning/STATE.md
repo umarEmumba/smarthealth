@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-12-11T08:15:40.625Z"
+stopped_at: Completed 05-07-PLAN.md
+last_updated: "2026-12-11T10:00:14.924Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: 9f7bc22c6344720ac039befc0431d9ba96141a7c
+state_head: c7c1ff34441716350ee52fcbfa22f10124486a09
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 18
+  completed_plans: 19
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
-Plan: 8 of 10
+Plan: 9 of 10
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 05 execution started
 
@@ -79,6 +79,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 05 P06 | 40min | 3 tasks | 9 files |
 | Phase 05 P05 | n/a (checkpoint) | 3 tasks | 3 files |
 | Phase 05 P03 | 15min | 3 tasks | 11 files |
+| Phase 05 P07 | 99min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -116,6 +117,8 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-05: golden set v0 reviewed by owner Umar Hanif Khan, no query changes; ROLE_AUDIENCES is a stand-in Phase 6 RET-02 must confirm or replace
 - [Phase 05]: 05-03: numbered clause markers ('1.1 text', '1.', '1)') open policy clauses; lettered items attach to the open clause; plan regex needed a trailing dot and missed the corpus's dotted form
 - [Phase 05]: 05-03: prose (bios, intros) splits into para-NNN chunks by semchunk; ~pN parts only for an over-budget FAQ answer, clause or table row
+- [Phase 05]: 05-07: ING-02 and ING-03 closed by the ingestion run tests; ING-04, ING-05 and ING-06 stay pending for 05-08 (live exports, real stack) and 05-09 (kill test, PHI canary)
+- [Phase 05]: 05-07: RunPlan and CatalogStageInput gain defaulted catalog_clinic_ids, catalog_clinic_error and clinic_error so an unresolved corpus clinic under corpus-clinics scope fails stage_catalog with UnknownClinic or AmbiguousClinic
 
 ### Pending Todos
 
@@ -177,8 +180,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-11T08:15:33.341Z
-Stopped at: Completed 05-03-PLAN.md
+Last session: 2026-12-11T10:00:08.877Z
+Stopped at: Completed 05-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
