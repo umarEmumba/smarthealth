@@ -10,9 +10,9 @@
 # Grades: 3 = directly answers the query, 2 = supporting, 1 = partially relevant.
 # Catalog expectations name an entity type and name (never a UUID) and resolve in Phase 6.
 version: 0
-status: draft
-reviewed_by: null
-reviewed_at: null
+status: reviewed
+reviewed_by: Umar Hanif Khan
+reviewed_at: 2026-12-11
 corpus_manifest_sha256: 4aa963b95b20b1166157ecfb2d5ad174e147a509d5862fecd3d35fbea81a8864
 queries:
   # ---- paraphrase: phrased differently from the source sentences -------------------------
