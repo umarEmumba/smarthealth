@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 05
 current_phase_name: Corpus and Ingestion
 status: executing
-stopped_at: Completed 05-06-PLAN.md
-last_updated: "2026-12-10T16:52:47.178Z"
+stopped_at: Completed 05-05-PLAN.md
+last_updated: "2026-12-11T08:06:02.341Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 05 execution started
-state_head: d187ea78426423933337e98f5b909d06e6b7d8cb
+state_head: b7937187bdbad9273aaf28d032ee897f4fb88d73
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 21
-  completed_plans: 16
+  completed_plans: 17
   percent: 17
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 05 (Corpus and Ingestion) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 05 execution started
 
@@ -77,6 +77,7 @@ Progress: [██░░░░░░░░] 17%
 | Phase 05 P02 | 8min | 3 tasks | 5 files |
 | Phase 05 P10 | 12min | 2 tasks | 5 files |
 | Phase 05 P06 | 40min | 3 tasks | 9 files |
+| Phase 05 P05 | n/a (checkpoint) | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -111,6 +112,7 @@ Recent decisions affecting current work:
 - [Phase 05]: 05-02: parser ids-only ParseError family; third-party errors reduced to class name
 - [Phase 05]: 05-10: availability export contract fields fixed (id, provider_id, day_of_week, start_time, end_time, effective_from, effective_to, is_active); slot_duration_minutes and department_id never exported
 - [Phase 05]: 05-06: chunks.embedding is vector(384) NULL with HNSW cosine (owner: vector-384); ck_chunks_page_a19 requires page IS NOT NULL explicitly for document chunks
+- [Phase 05]: 05-05: golden set v0 reviewed by owner Umar Hanif Khan, no query changes; ROLE_AUDIENCES is a stand-in Phase 6 RET-02 must confirm or replace
 
 ### Pending Todos
 
@@ -172,8 +174,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-10T16:52:47.144Z
-Stopped at: Completed 05-06-PLAN.md
+Last session: 2026-12-11T08:06:02.303Z
+Stopped at: Completed 05-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
