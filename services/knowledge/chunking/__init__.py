@@ -17,7 +17,10 @@ from services.knowledge.chunking.chunker import (
     content_hash,
     is_record_ordinal,
     max_chunk_tokens,
+    record_chunks,
+    record_fits,
     record_ordinal,
+    record_text,
     section_slug,
     slug,
 )
@@ -50,7 +53,10 @@ __all__ = [
     "is_record_ordinal",
     "load_token_counter",
     "max_chunk_tokens",
+    "record_chunks",
+    "record_fits",
     "record_ordinal",
+    "record_text",
     "section_slug",
     "slug",
 ]
