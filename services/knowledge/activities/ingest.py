@@ -27,8 +27,11 @@ import asyncio
 import hashlib
 import time
 import uuid
-from collections.abc import Callable
+from collections import defaultdict
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -37,6 +40,7 @@ from sqlalchemy import func, select, update
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
+from libs.audit.writer import write_audit
 from libs.embedding import SUPPORTED_MODELS
 from libs.observability.logging import get_logger
 from services.knowledge.chunking import (
@@ -45,6 +49,8 @@ from services.knowledge.chunking import (
     ChunkContext,
     ChunkOverBudget,
     chunk_blocks,
+    record_chunks,
+    record_fits,
 )
 from services.knowledge.corpus import (
     FIXTURES_DIR,
@@ -54,6 +60,7 @@ from services.knowledge.corpus import (
     ManifestInvalid,
     UnmanifestedFile,
     UnsafeManifestPath,
+    assert_no_unmanifested,
     load_manifest,
     read_verified_bytes,
 )
@@ -64,7 +71,16 @@ from services.knowledge.embedder_client import (
 )
 from services.knowledge.parsing import HiddenTextError, OcrRequiredError, ParseError, PdfStructureError, parse_pdf
 from services.knowledge.phi_guard import find_patient_shaped
-from services.knowledge.records import RecordContractError, UnsafeFieldError
+from services.knowledge.records import (
+    AMBIGUOUS_CLINIC,
+    UNKNOWN_CLINIC,
+    RecordContractError,
+    RecordFailure,
+    RenderedRecord,
+    UnsafeFieldError,
+    render_catalog,
+    resolve_clinic_ids,
+)
 from services.knowledge.repository.generations import (
     GenerationStateError,
     IncompleteGenerationError,
@@ -77,28 +93,45 @@ from services.knowledge.repository.generations import (
     pending_embeddings,
     stage_generation,
     store_embeddings,
+    vanished_sources,
 )
 from services.knowledge.repository.generations import (
     DocumentMeta,
     activate_generation as repo_activate_generation,
 )
 from services.knowledge.repository.generations import record_document_status
+from services.knowledge.repository.generations import retire_source as repo_retire_source
 from services.knowledge.repository.models import Chunk as ChunkRow
 from services.knowledge.repository.models import Document, Generation
 from services.knowledge.catalog_client import CatalogPagingError
 from services.knowledge.workflows.contracts import (
     ACT_ACTIVATE_GENERATION,
+    ACT_AUDIT_RUN,
     ACT_EMBED_CHUNKS,
+    ACT_PLAN_RUN,
     ACT_PREPARE_DOCUMENT,
     ACT_RECORD_STATUS,
+    ACT_RETIRE_SOURCE,
+    ACT_STAGE_CATALOG,
     ACT_STAGE_DOCUMENT,
+    CATALOG_ENTITY_TYPES,
+    ENTITY_TYPE_OF_SOURCE,
     ERROR_TYPES,
+    PATIENT_SHAPED_TEXT,
+    RECORD_FAILURE_SAMPLE,
+    RECORD_SLICE,
     ActivateInput,
     ActivateResult,
+    AuditInput,
+    CatalogStageInput,
+    CatalogStageResult,
     DocumentRef,
     EmbedInput,
     EmbedResult,
+    FailedRecordRef,
+    IngestCorpusInput,
     PrepareResult,
+    RunPlan,
     StageDocumentInput,
     StageResult,
     StatusInput,
@@ -129,6 +162,10 @@ RECORDS_FAILED_TOTAL = Counter(
 _HASH_SEPARATOR = "\x1f"
 _NO_CLINIC = "\x00none"
 
+AUDIT_ACTOR_ID = "service:knowledge"
+AUDIT_ACTOR_ROLE = "service"
+IMAGE_ONLY_FIXTURE = "fixture-image-only"
+
 
 # --- the catalog source protocol -----------------------------------------------------------
 
@@ -140,6 +177,24 @@ class CatalogSource(Protocol):
     async def fetch_all(
         self, entity: str, *, on_page: Callable[[int], None] | None = None
     ) -> list[dict]: ...
+
+
+class CatalogClientSource:
+    """Adapts `CatalogClient.iter_pages` (which yields pages) to `CatalogSource`; `on_page` is
+    called with the cumulative row count after every page."""
+
+    def __init__(self, client: Any) -> None:
+        self._client = client
+
+    async def fetch_all(
+        self, entity: str, *, on_page: Callable[[int], None] | None = None
+    ) -> list[dict]:
+        rows: list[dict] = []
+        async for items in self._client.iter_pages(entity):
+            rows.extend(items)
+            if on_page is not None:
+                on_page(len(rows))
+        return rows
 
 
 def build_parse_pool(workers: int) -> ThreadPoolExecutor:
@@ -289,6 +344,31 @@ def parse_and_chunk(
     return chunk_blocks(parse_pdf(document_id, data), ctx, count_tokens)
 
 
+def chunk_records(
+    records: Sequence[RenderedRecord], model: str, count_tokens: Callable[[str], int]
+) -> tuple[list[tuple[RenderedRecord, list[Chunk]]], list[RecordFailure]]:
+    """Chunk one slice of rendered records and run the patient-shape detector over every part
+    (A16, A23). One part that trips the detector fails the WHOLE entity and drops every part of
+    it, so an entity is never half stored. A ChunkOverBudget is not a record outcome: it
+    propagates and fails catalog staging. Pure; runs on the parse pool."""
+    kept: list[tuple[RenderedRecord, list[Chunk]]] = []
+    failed: list[RecordFailure] = []
+    for record in records:
+        ctx = ChunkContext(
+            document_id=record.entity_id,
+            doc_type="record",
+            audience="public",
+            clinic_id=record.clinic_id,
+            model=model,
+        )
+        chunks = record_chunks(record, ctx, count_tokens)
+        if any(find_patient_shaped(chunk.text) is not None for chunk in chunks):
+            failed.append(RecordFailure(record.entity_type, record.entity_id, PATIENT_SHAPED_TEXT))
+            continue
+        kept.append((record, chunks))
+    return kept, failed
+
+
 class IngestActivities:
     """The ingestion activities. Dependencies are injected (see the module docstring)."""
 
@@ -326,11 +406,15 @@ class IngestActivities:
     def all(self) -> list[Callable[..., Any]]:
         """Every activity, for `Worker(activities=...)`."""
         return [
+            self.plan_run,
             self.prepare_document,
             self.stage_document,
+            self.stage_catalog,
             self.embed_chunks,
             self.activate_generation,
             self.record_status,
+            self.retire_source,
+            self.audit_run,
         ]
 
     # --- helpers -----------------------------------------------------------------------
@@ -362,6 +446,84 @@ class IngestActivities:
         elapsed = time.monotonic() - started
         STAGE_SECONDS.labels(stage=stage, outcome=outcome).observe(elapsed)
         return int(elapsed * 1000)
+
+    # --- plan_run ----------------------------------------------------------------------
+
+    @activity.defn(name=ACT_PLAN_RUN)
+    async def plan_run(self, inp: IngestCorpusInput) -> RunPlan:
+        """Validate the corpus, pick the documents, resolve clinic slugs against the catalog and
+        find the sources whose document vanished from the manifest (full runs only)."""
+        started = time.monotonic()
+        try:
+            root, manifest = self._manifest("corpus")
+            await self._in_pool(assert_no_unmanifested, root, manifest)
+            entries: list[tuple[str, ManifestDocument]] = [("corpus", doc) for doc in manifest.documents]
+            if inp.include_image_only:
+                _, fixtures = self._manifest("fixtures")
+                entries += [
+                    ("fixtures", doc) for doc in fixtures.documents if doc.document_id == IMAGE_ONLY_FIXTURE
+                ]
+            if inp.document_ids is not None:
+                known = {doc.document_id for _, doc in entries}
+                for document_id in inp.document_ids:
+                    if document_id not in known:
+                        raise UnknownDocumentError(document_id)
+                wanted = set(inp.document_ids)
+                entries = [(which, doc) for which, doc in entries if doc.document_id in wanted]
+
+            scoped = inp.include_catalog and self._catalog_scope == "corpus-clinics"
+            slugs = {doc.clinic_slug for _, doc in entries if doc.clinic_slug is not None}
+            if scoped:
+                slugs |= set(manifest.clinics)
+            resolved: dict[str, str] = {}
+            unresolved_slugs: dict[str, str] = {}
+            if slugs:
+                rows = await self._catalog.fetch_all("clinics")
+                resolution = resolve_clinic_ids(manifest.clinics, rows, slugs=sorted(slugs))
+                resolved, unresolved_slugs = resolution.resolved, resolution.unresolved
+
+            documents: list[DocumentRef] = []
+            unresolved: dict[str, str] = {}
+            for which, doc in entries:
+                if doc.clinic_slug is None:
+                    documents.append(DocumentRef(doc.document_id, which, None))
+                elif doc.clinic_slug in resolved:
+                    documents.append(DocumentRef(doc.document_id, which, resolved[doc.clinic_slug]))
+                else:
+                    unresolved[doc.document_id] = unresolved_slugs[doc.clinic_slug]
+
+            catalog_error: str | None = None
+            catalog_clinic_ids: list[str] | None = None
+            if scoped:
+                catalog_clinic_ids = sorted(resolved[slug] for slug in manifest.clinics if slug in resolved)
+                bad = [unresolved_slugs[slug] for slug in sorted(manifest.clinics) if slug in unresolved_slugs]
+                catalog_error = bad[0] if bad else None
+
+            vanished: list[str] = []
+            if inp.document_ids is None:
+                present = {doc.document_id for doc in manifest.documents}
+                if inp.include_image_only:
+                    present.add(IMAGE_ONLY_FIXTURE)
+                vanished = await vanished_sources(self._sf, "document", present)
+        except DOMAIN_EXCEPTIONS as exc:
+            self._observe("plan", started, "error")
+            raise to_application_error(exc) from None
+        duration_ms = self._observe("plan", started, "ok")
+        log.info(
+            "knowledge.ingest.plan_run",
+            documents=len(documents),
+            unresolved=len(unresolved),
+            vanished=len(vanished),
+            outcome="ok",
+            duration_ms=duration_ms,
+        )
+        return RunPlan(
+            documents=documents,
+            unresolved=unresolved,
+            vanished=vanished,
+            catalog_clinic_error=catalog_error,
+            catalog_clinic_ids=catalog_clinic_ids,
+        )
 
     # --- prepare_document --------------------------------------------------------------
 
@@ -603,16 +765,181 @@ class IngestActivities:
         )
         return written
 
+    # --- stage_catalog -----------------------------------------------------------------
+
+    @activity.defn(name=ACT_STAGE_CATALOG)
+    async def stage_catalog(self, inp: CatalogStageInput) -> CatalogStageResult:
+        """Fetch every export once, render every record once, chunk and check it, and stage one
+        building generation per entity type (A21). Heartbeats per page, render, slice and write
+        batch carry a phase name and integers only. A record that is unsafe or patient-shaped
+        fails alone, as a whole entity (A23); only a broken export contract, a paging error or a
+        part-budget breach fails the activity."""
+        started = time.monotonic()
+        try:
+            if inp.clinic_error is not None:
+                clinic_errors = {AMBIGUOUS_CLINIC: AmbiguousClinicError, UNKNOWN_CLINIC: UnknownClinicError}
+                raise clinic_errors.get(inp.clinic_error, UnknownClinicError)("catalog-scope")
+
+            exports: dict[str, list[dict]] = {}
+            for index, export in enumerate(("clinics", "departments", "providers", "availability_templates")):
+                exports[export] = await self._catalog.fetch_all(
+                    export, on_page=lambda rows, index=index: _beat("fetch", index, rows)
+                )
+
+            render_started = time.monotonic()
+            spec = SUPPORTED_MODELS[self._model]
+            rendered = await self._in_pool(
+                partial(
+                    render_catalog,
+                    exports["clinics"],
+                    exports["departments"],
+                    exports["providers"],
+                    exports["availability_templates"],
+                    as_of=date.fromisoformat(inp.as_of),
+                    fits=record_fits(spec, self._count_tokens),
+                    count_tokens=self._count_tokens,
+                    clinic_ids=inp.clinic_ids,
+                )
+            )
+            render_ms = int((time.monotonic() - render_started) * 1000)
+            _beat("render", len(rendered.records))
+
+            kept: list[tuple[RenderedRecord, list[Chunk]]] = []
+            detector_failures: list[RecordFailure] = []
+            for start in range(0, len(rendered.records), RECORD_SLICE):
+                done, failed = await self._in_pool(
+                    chunk_records, rendered.records[start : start + RECORD_SLICE], self._model, self._count_tokens
+                )
+                kept.extend(done)
+                detector_failures.extend(failed)
+                _beat("chunk", min(len(rendered.records), start + RECORD_SLICE))
+
+            results: list[StageResult] = []
+            part_counts: dict[str, int] = {}
+            for source_id in CATALOG_ENTITY_TYPES:
+                entity_type = ENTITY_TYPE_OF_SOURCE[source_id]
+                records = [(record, chunks) for record, chunks in kept if record.entity_type == entity_type]
+                failures = [f for f in rendered.failures if f.entity_type == entity_type]
+                failures += [f for f in detector_failures if f.entity_type == entity_type]
+                staged = [_staged(chunk) for _, chunks in records for chunk in chunks]
+                part_counts[source_id] = len(staged)
+                source = SourceRef("catalog", source_id)
+                diff = diff_chunks(await active_chunk_hashes(self._sf, source), staged, by_unit=True)
+                generation_id = None
+                if not diff.is_empty:
+                    generation_id = str(
+                        await stage_generation(
+                            self._sf,
+                            source,
+                            diff.new_or_changed,
+                            candidate_keys=[chunk.key for chunk in staged],
+                            on_batch=lambda written: _beat("write", written),
+                        )
+                    )
+                by_type: dict[str, int] = defaultdict(int)
+                for failure in failures:
+                    by_type[failure.error_type] += 1
+                    RECORDS_FAILED_TOTAL.labels(entity_type=entity_type, error_type=failure.error_type).inc()
+                    log.info(
+                        "knowledge.ingest.record_failed",
+                        entity_type=entity_type,
+                        entity_id=failure.entity_id,
+                        error_type=failure.error_type,
+                    )
+                # Active = every entity the render saw (printed or failed); stored = entities that
+                # kept at least one part. Their difference is exactly the failed count (A23).
+                rendered_of_type = sum(1 for r in rendered.records if r.entity_type == entity_type)
+                render_failures = sum(1 for f in rendered.failures if f.entity_type == entity_type)
+                results.append(
+                    StageResult(
+                        source_kind="catalog",
+                        source_id=source_id,
+                        generation_id=generation_id,
+                        to_embed=len(diff.new_or_changed),
+                        unchanged=diff.unchanged_count,
+                        removed=diff.removed_count,
+                        total=len(staged),
+                        entities_active=rendered_of_type + render_failures,
+                        entities_stored=len(records),
+                        failed_count=len(failures),
+                        failed_by_type=dict(by_type),
+                        failed_sample=[
+                            FailedRecordRef(entity_id=f.entity_id, error_type=f.error_type)
+                            for f in failures[:RECORD_FAILURE_SAMPLE]
+                        ],
+                    )
+                )
+        except DOMAIN_EXCEPTIONS as exc:
+            self._observe("stage_catalog", started, "error")
+            log.warning(
+                "knowledge.ingest.stage_catalog",
+                outcome="failed",
+                error_type=ERROR_TYPES[type(exc).__name__],
+                duration_ms=int((time.monotonic() - started) * 1000),
+            )
+            raise to_application_error(exc) from None
+        duration_ms = self._observe("stage_catalog", started, "ok")
+        log.info(
+            "knowledge.ingest.stage_catalog",
+            outcome="ok",
+            duration_ms=duration_ms,
+            render_duration_ms=render_ms,
+            records=len(rendered.records),
+            **{f"{result.source_id}_{key}": value for result in results for key, value in (
+                ("entities_active", result.entities_active),
+                ("entities_stored", result.entities_stored),
+                ("parts", part_counts[result.source_id]),
+                ("failed", result.failed_count),
+            )},
+        )
+        return CatalogStageResult(results=results)
+
+    # --- retire_source -----------------------------------------------------------------
+
+    @activity.defn(name=ACT_RETIRE_SOURCE)
+    async def retire_source(self, inp: StatusInput) -> bool:
+        """Retire a source that vanished from the manifest and mark it deleted."""
+        changed = await repo_retire_source(self._sf, SourceRef(inp.source_kind, inp.source_id))
+        DOCUMENTS_TOTAL.labels(status="deleted").inc()
+        log.info("knowledge.ingest.retire", source_id=inp.source_id, outcome="deleted", changed=changed)
+        return changed
+
+    # --- audit_run ---------------------------------------------------------------------
+
+    @activity.defn(name=ACT_AUDIT_RUN)
+    async def audit_run(self, inp: AuditInput) -> bool:
+        """One audit entry per run (T-05-28): ids and counts only, deduplicated by workflow and
+        run id so an activity retry leaves one document. Skipped when no Mongo client is wired.
+        The audit `changes.fields` list holds `name=count` pairs: counts, never a value."""
+        if self._mongo is None:
+            return False
+        await write_audit(
+            self._mongo,
+            actor_id=AUDIT_ACTOR_ID,
+            actor_role=AUDIT_ACTOR_ROLE,
+            action="knowledge.ingest",
+            entity_type="ingestion_run",
+            entity_id=inp.run_id,
+            clinic_id=None,
+            outcome="success" if inp.outcome == "success" else "failure",
+            changed_fields=[f"{name}={count}" for name, count in sorted(inp.counts.items())],
+            dedupe_key=f"{inp.workflow_id}:{inp.run_id}",
+        )
+        log.info("knowledge.ingest.audit", workflow_id=inp.workflow_id, outcome=inp.outcome)
+        return True
+
 
 __all__ = [
     "DOMAIN_EXCEPTIONS",
     "AmbiguousClinicError",
+    "CatalogClientSource",
     "CatalogSource",
     "IngestActivities",
     "PatientShapedTextError",
     "UnknownClinicError",
     "UnknownDocumentError",
     "build_parse_pool",
+    "chunk_records",
     "parse_and_chunk",
     "to_application_error",
 ]

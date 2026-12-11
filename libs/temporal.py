@@ -37,7 +37,7 @@ from datetime import timedelta
 from typing import Any
 
 from prometheus_client import start_http_server
-from temporalio.client import Client
+from temporalio.client import Client, WorkflowHandle
 from temporalio.common import WorkflowIDConflictPolicy, WorkflowIDReusePolicy
 from temporalio.contrib.opentelemetry import TracingInterceptor
 from temporalio.exceptions import WorkflowAlreadyStartedError
@@ -46,7 +46,7 @@ from temporalio.runtime import PrometheusConfig, Runtime, TelemetryConfig
 from libs.config import shared_settings
 from libs.observability.logging import get_logger
 
-__all__ = ["connect_client", "metrics_runtime", "start_once", "start_worker_metrics_server"]
+__all__ = ["connect_client", "metrics_runtime", "start_ingest", "start_once", "start_worker_metrics_server"]
 
 # Bound on one start RPC, so a request never hangs on an unreachable server.
 START_RPC_TIMEOUT = timedelta(seconds=5)
@@ -132,3 +132,36 @@ async def start_once(
     except WorkflowAlreadyStartedError:
         return False
     return True
+
+
+async def start_ingest(
+    client: Client,
+    workflow: Any,
+    arg: Any,
+    *,
+    workflow_id: str,
+    task_queue: str,
+) -> WorkflowHandle:
+    """Start an ingestion run under a fixed workflow id (plan 05-07, A11, C11).
+
+    Unlike `start_once`, a second start while the run is open must FAIL, not attach to it
+    (`FAIL` conflict policy): two overlapping ingestion runs would race on the same sources, so
+    the caller is told, loudly, with `WorkflowAlreadyStartedError` (which propagates). A start
+    after the previous run closed is allowed (`ALLOW_DUPLICATE` reuse), because ingestion is
+    re-run by design: running it again is how unchanged input is proven to write nothing. That
+    is the opposite of `start_once`'s `USE_EXISTING` plus `REJECT_DUPLICATE`, which would attach
+    to a running ingestion and refuse every later one.
+
+    The database is the second guard: one building generation per source (a unique index) and
+    an idempotent activation. No run timeout is passed (a run timeout would end the workflow
+    without letting it finish its status writes).
+    """
+    return await client.start_workflow(
+        workflow,
+        arg,
+        id=workflow_id,
+        task_queue=task_queue,
+        id_conflict_policy=WorkflowIDConflictPolicy.FAIL,
+        id_reuse_policy=WorkflowIDReusePolicy.ALLOW_DUPLICATE,
+        rpc_timeout=START_RPC_TIMEOUT,
+    )

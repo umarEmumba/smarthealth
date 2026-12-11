@@ -11,6 +11,7 @@ fetches per export.
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -31,7 +32,15 @@ from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 from temporalio.worker import Worker
 
 from libs.temporal_policies import KNOWLEDGE_TASK_QUEUE
-from scripts.corpus_content import CATALOG_SEED, CLINIC_NAMES, DocumentSpec, Heading, Para
+from scripts.corpus_content import (
+    CATALOG_SEED,
+    CLINIC_NAMES,
+    DEFAULT_SEED,
+    DocumentSpec,
+    Heading,
+    Para,
+    build_corpus,
+)
 from scripts.generate_corpus import render_pdf
 from services.knowledge.activities.ingest import IngestActivities, build_parse_pool
 from services.knowledge.chunking import load_token_counter
@@ -256,32 +265,97 @@ async def snapshot(session_factory: Any, table: str) -> list[tuple[Any, ...]]:
         return [tuple(row) for row in rows]
 
 
-def pin_patient_shaped_pdf(root: Path, document_id: str = "clinic-a-faq") -> None:
-    """Render a document holding a record number and a phone number, write it over `document_id`
-    and update that manifest entry's pin (sha256, size, pages) so the hash check still passes."""
-    spec = DocumentSpec(
-        document_id=document_id,
-        title="Clinic FAQ",
-        doc_type="faq",
-        audience="public",
-        clinic_slug="clinic-a",
-        header_text="Northbridge Family Clinic | Clinic FAQ",
-        footer_label="Synthetic demo content",
-        elements=(
-            Heading(1, "Clinic FAQ"),
-            Heading(2, "Records"),
-            Para("The record is filed under MRN 83920417 for the front desk."),
-            Para("Call the clinic on +1 555 014 7293 to ask about a record."),
-        ),
-    )
-    data, pages = render_pdf(spec, 20261208)
-    (root / f"{document_id}.pdf").write_bytes(data)
+def write_pinned_pdf(root: Path, spec: DocumentSpec) -> tuple[bytes, int]:
+    """Render `spec`, write it over its document's PDF and update that manifest entry's pin
+    (sha256, size, pages) so the hash check still passes."""
+    data, pages = render_pdf(spec, DEFAULT_SEED)
+    (root / f"{spec.document_id}.pdf").write_bytes(data)
     manifest_path = root / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
     for entry in manifest["documents"]:
-        if entry["document_id"] == document_id:
+        if entry["document_id"] == spec.document_id:
             entry.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), pages=pages)
     manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+    return data, pages
+
+
+def pin_patient_shaped_pdf(root: Path, document_id: str = "clinic-a-faq") -> None:
+    """A pinned document holding a record number and a phone number (A16)."""
+    write_pinned_pdf(
+        root,
+        DocumentSpec(
+            document_id=document_id,
+            title="Clinic FAQ",
+            doc_type="faq",
+            audience="public",
+            clinic_slug="clinic-a",
+            header_text="Northbridge Family Clinic | Clinic FAQ",
+            footer_label="Synthetic demo content",
+            elements=(
+                Heading(1, "Clinic FAQ"),
+                Heading(2, "Records"),
+                Para("The record is filed under MRN 83920417 for the front desk."),
+                Para("Call the clinic on +1 555 014 7293 to ask about a record."),
+            ),
+        ),
+    )
+
+
+def edit_clause(root: Path, document_id: str, old: str, new: str) -> None:
+    """Change one word of one paragraph of a corpus document, re-render it and re-pin it."""
+    spec = next(doc for doc in build_corpus().documents if doc.document_id == document_id)
+    elements = list(spec.elements)
+    for index, element in enumerate(elements):
+        if isinstance(element, Para) and old in element.text:
+            elements[index] = Para(element.text.replace(old, new, 1))
+            break
+    else:
+        raise AssertionError("clause not found")
+    write_pinned_pdf(root, dataclasses.replace(spec, elements=tuple(elements)))
+
+
+def words(seed: str, length: int = 118) -> str:
+    """Plain lowercase words, `length` characters or fewer, no digits (a safe name within the A9
+    bounds: at most 120 characters and 42 tokens)."""
+    vocabulary = ["clinic", "care", "health", "ward", "nurse", "lab", "scan", "heart", "child", "skin", "bone", "eye"]
+    rng = random.Random(seed)
+    out: list[str] = []
+    while True:
+        word = rng.choice(vocabulary)
+        if len(" ".join([*out, word])) > length:
+            return " ".join(out)
+        out.append(word)
+
+
+def add_oversized_entities(catalog: FakeCatalog, label: str = "big") -> tuple[str, str, str]:
+    """A clinic, a department and a provider with maximum-length names and 21 weekly windows:
+    the provider cannot fit one chunk, so it is stored as several parts (A23)."""
+    clinic = catalog.add_clinic(words(f"{label}-clinic"), "Europe/London", key=f"{label}-clinic")
+    department = catalog.add_department(clinic, words(f"{label}-department"))
+    windows = [(day, f"{8 + slot * 3:02d}:00", f"{10 + slot * 3:02d}:00") for day in range(7) for slot in range(3)]
+    provider = catalog.add_provider(
+        department,
+        words(f"{label}-provider"),
+        [words(f"{label}-specialty-{n}") for n in range(3)],
+        windows,
+    )
+    return clinic, department, provider
+
+
+async def decoded_activity_results(client: Client, workflow_id: str, name: str) -> list[Any]:
+    """The results of every completed activity called `name` in a workflow's history."""
+    history = await client.get_workflow_handle(workflow_id).fetch_history()
+    scheduled: dict[int, str] = {}
+    results: list[Any] = []
+    for event in history.events:
+        if event.HasField("activity_task_scheduled_event_attributes"):
+            scheduled[event.event_id] = event.activity_task_scheduled_event_attributes.activity_type.name
+        elif event.HasField("activity_task_completed_event_attributes"):
+            attrs = event.activity_task_completed_event_attributes
+            if scheduled.get(attrs.scheduled_event_id) == name:
+                decoded = await client.data_converter.decode(list(attrs.result.payloads))
+                results.append(decoded[0] if decoded else None)
+    return results
 
 
 @dataclass

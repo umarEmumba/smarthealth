@@ -137,8 +137,16 @@ async def test_a_transient_embedder_failure_is_retried(ingest_env: IngestEnv) ->
 async def test_patient_shaped_document_fails_alone(ingest_env: IngestEnv) -> None:
     pin_patient_shaped_pdf(ingest_env.a.corpus_root)
     sf = ingest_env.a.session_factory
-    result = await run_document(ingest_env.client, DocumentRef("clinic-a-faq", clinic_id=str(uuid.uuid4())))
+    workflow_id = f"canary-{uuid.uuid4().hex[:8]}"
+    result = await ingest_env.client.execute_workflow(
+        IngestDocumentWorkflow.run,
+        DocumentRef("clinic-a-faq", clinic_id=str(uuid.uuid4())),
+        id=workflow_id,
+        task_queue=KNOWLEDGE_TASK_QUEUE,
+    )
     assert result.status == "failed"
+    history_json = (await ingest_env.client.get_workflow_handle(workflow_id).fetch_history()).to_json()
+    assert "83920417" not in history_json and "555 014" not in history_json and "MRN" not in history_json
     assert result.error_type == "PatientShapedText"
     assert isinstance(result.page, int) and result.page >= 1
     async with sf() as session:
