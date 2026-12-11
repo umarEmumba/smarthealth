@@ -43,6 +43,7 @@ import semchunk
 
 from libs.embedding import SUPPORTED_MODELS, ModelSpec
 from services.knowledge.parsing import Block
+from services.knowledge.records import RenderedRecord
 
 CHUNKER_VERSION = "2026-12-08.1"
 BUDGET_CEILING = 200
@@ -256,54 +257,126 @@ class _Builder:
 
 _BODY_KINDS = ("paragraph", "list_item")
 
+# A numbered clause marker opens a clause: "1.1 text" (a dotted number) or "1." / "1)". A bare
+# number ("30 percent of the fee") is not a marker. A lettered marker ("a)", "(a)", "a.") is a list
+# item of the clause it follows, and opens a clause of its own only when no clause is open.
+_NUMBERED_MARKER = re.compile(r"^(\d+(?:\.\d+)+|\d+[.)])(?=\s)")
+_LETTERED_MARKER = re.compile(r"^(\([a-z]\)|[a-z][.)])(?=\s)")
 
-def _faq_units(blocks: Sequence[Block], builder: _Builder) -> list[_Unit]:
-    """Each question heading plus the paragraphs up to the next heading is one unit (D-14).
+ROW_SLUG_MAX = 80
 
-    A heading that is not a question (the page title, a category) with body text falls back to
-    prose, so an introduction paragraph is still chunked; a heading with no body adds nothing.
+
+def _marker_slug(marker: str) -> str:
+    return slug(marker.strip(".)(").replace(".", "-")) or "x"
+
+
+@dataclass
+class _Run:
+    """Consecutive body blocks that belong together: one heading, one clause or one prose run."""
+
+    path: tuple[str, ...]
+    page: int
+    paragraphs: list[str]
+    marker: str = ""
+    heading: Block | None = None
+
+
+def _row_units(block: Block, builder: _Builder) -> list[_Unit]:
+    """One unit per data row: a sentence restating the section and every column heading (D-14)."""
+    path = block.section_path
+    label = path[-1] if path else "Table"
+    header = block.header or ()
+    rows = block.rows or ()
+    pages = block.row_pages or ()
+    section = section_slug(path)
+    units: list[_Unit] = []
+    for index, row in enumerate(rows):
+        cells = [
+            f"{header[i] if i < len(header) else f'Column {i + 1}'} is {cell.strip() or 'not given'}"
+            for i, cell in enumerate(row)
+        ]
+        first = slug(row[0])[:ROW_SLUG_MAX].strip("-") if row else ""
+        page = pages[index] if index < len(pages) else block.page
+        units.append(_Unit(f"{section}/row-{first or 'blank'}", page, path, f"{label}: {'; '.join(cells)}."))
+    return units
+
+
+def _walk(blocks: Sequence[Block], builder: _Builder, mode: str) -> list[_Unit]:
+    """Group blocks into units of meaning for one document type.
+
+    mode "faq": each heading plus the paragraphs up to the next heading is one unit; a question
+    (a heading ending in "?") is a `q-{n}` unit, any other heading with body text is prose.
+    mode "policy": a numbered marker opens a clause that takes its continuation paragraphs and
+    lettered items; text before any clause is prose; a heading ends the open clause.
+    mode "prose": body text of one section is one run, split at sentence boundaries.
+    Table blocks always flush the open run and become one unit per row.
     """
     units: list[_Unit] = []
-    heading: Block | None = None
-    path: tuple[str, ...] = ()
-    page = 1
-    paragraphs: list[str] = []
+    run: _Run | None = None
 
     def flush() -> None:
-        nonlocal heading, paragraphs
-        if paragraphs:
-            body = "\n".join(paragraphs)
-            if heading is not None and heading.text.rstrip().endswith("?"):
-                section = section_slug(path[:-1])
+        nonlocal run
+        if run is not None and run.paragraphs:
+            body = "\n".join(run.paragraphs)
+            if mode == "faq" and run.heading is not None and run.heading.text.rstrip().endswith("?"):
+                section = section_slug(run.path[:-1])
                 number = builder.next_number("q", section)
-                units.append(_Unit(f"{section}/q-{number:03d}", page, path, body))
+                units.append(_Unit(f"{section}/q-{number:03d}", run.page, run.path, body))
+            elif run.marker:
+                base = f"{section_slug(run.path)}/clause-{_marker_slug(run.marker)}"
+                units.append(_Unit(base, run.page, run.path, body, lead=run.marker))
             else:
-                units.extend(builder.prose_units(path, page, body))
-        heading, paragraphs = None, []
+                units.extend(builder.prose_units(run.path, run.page, body))
+        run = None
 
     for block in blocks:
         if block.kind == "heading":
             flush()
-            heading, path, page = block, block.section_path, block.page
-        elif block.kind in _BODY_KINDS or block.kind == "table":
-            if not paragraphs and heading is None:
-                path, page = block.section_path, block.page
-            paragraphs.append(block.text)
+            run = _Run(block.section_path, block.page, [], heading=block)
+            continue
+        if block.kind == "table":
+            flush()
+            units.extend(_row_units(block, builder))
+            continue
+        if block.kind not in _BODY_KINDS:
+            continue
+        text = block.text
+        if run is not None and run.path != block.section_path and mode != "prose":
+            flush()
+        if mode == "policy":
+            numbered = _NUMBERED_MARKER.match(text)
+            lettered = _LETTERED_MARKER.match(text)
+            if numbered or (lettered and not (run is not None and run.marker)):
+                heading = run.heading if run is not None else None
+                flush()
+                marker = (numbered or lettered).group(1)  # type: ignore[union-attr]
+                run = _Run(block.section_path, block.page, [text], marker=marker, heading=heading)
+                continue
+        if run is None:
+            run = _Run(block.section_path, block.page, [])
+        if mode == "prose" and run.path != block.section_path:
+            flush()
+            run = _Run(block.section_path, block.page, [])
+        if not run.paragraphs:
+            run.path, run.page = block.section_path, block.page
+        run.paragraphs.append(text)
     flush()
     return units
+
+
+_MODES = {"faq": "faq", "policy": "policy", "catalogue": "prose", "bios": "prose"}
 
 
 def chunk_blocks(blocks: Sequence[Block], ctx: ChunkContext, count_tokens: Callable[[str], int]) -> list[Chunk]:
     """Chunks for one parsed document, in document order, with unique ordinals (A26b)."""
     if ctx.model not in SUPPORTED_MODELS:
         raise ValueError(f"unsupported model for document {ctx.document_id}")
-    builder = _Builder(ctx, count_tokens)
-    if ctx.doc_type == "faq":
-        units = _faq_units(blocks, builder)
-    else:
+    mode = _MODES.get(ctx.doc_type)
+    if mode is None:
         raise ValueError(f"no chunking rule for doc_type {ctx.doc_type!r} (document {ctx.document_id})")
+    builder = _Builder(ctx, count_tokens)
     chunks: list[Chunk] = []
-    for unit in units:
+    for unit in _walk(blocks, builder, mode):
         chunks.extend(builder.emit(unit))
     seen: set[str] = set()
     for chunk in chunks:
@@ -311,6 +384,56 @@ def chunk_blocks(blocks: Sequence[Block], ctx: ChunkContext, count_tokens: Calla
             # Unreachable by construction (A26b); an assertion, not a data error. Ids only.
             raise RuntimeError(f"duplicate ordinal: document={ctx.document_id} ordinal={chunk.ordinal}")
         seen.add(chunk.ordinal)
+    return chunks
+
+
+# --- operational records (ING-04, A23) ------------------------------------------------------
+
+
+def record_text(entity_type: str, part: str) -> str:
+    """The stored text of one record part: the entity type is its section prefix."""
+    return f"{entity_type}\n{part}"
+
+
+def record_fits(spec: ModelSpec, count_tokens: Callable[[str], int]) -> Callable[[str, str], bool]:
+    """The part-level predicate `render_catalog` splits with, measured exactly as it is stored."""
+    budget = max_chunk_tokens(spec)
+
+    def fits(entity_type: str, part: str) -> bool:
+        return count_tokens(spec.passage_prefix + record_text(entity_type, part)) <= budget
+
+    return fits
+
+
+def record_chunks(record: RenderedRecord, ctx: ChunkContext, count_tokens: Callable[[str], int]) -> list[Chunk]:
+    """One chunk per part of the record, ordinals `record`, `record-2`, ... and page None (A19, A23)."""
+    if ctx.model not in SUPPORTED_MODELS:
+        raise ValueError(f"unsupported model for record {record.entity_id}")
+    spec = SUPPORTED_MODELS[ctx.model]
+    budget = max_chunk_tokens(spec)
+    chunks: list[Chunk] = []
+    for k, part in enumerate(record.parts, start=1):
+        ordinal = record_ordinal(k)
+        text = record_text(record.entity_type, part)
+        tokens = count_tokens(spec.passage_prefix + text)
+        if tokens > budget:
+            raise ChunkOverBudget(record.entity_id, ordinal)
+        chunks.append(
+            Chunk(
+                document_id=record.entity_id,
+                ordinal=ordinal,
+                page=None,
+                section=record.entity_type,
+                clinic_id=record.clinic_id,
+                audience=ctx.audience,
+                model=ctx.model,
+                dimension=spec.dim,
+                chunker_version=CHUNKER_VERSION,
+                content_hash=content_hash(text, CHUNKER_VERSION, ctx.model, ctx.audience, record.clinic_id),
+                text=text,
+                token_count=tokens,
+            )
+        )
     return chunks
 
 
@@ -326,7 +449,10 @@ __all__ = [
     "content_hash",
     "is_record_ordinal",
     "max_chunk_tokens",
+    "record_chunks",
+    "record_fits",
     "record_ordinal",
+    "record_text",
     "section_slug",
     "slug",
 ]

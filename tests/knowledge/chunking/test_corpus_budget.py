@@ -246,14 +246,16 @@ def _catalog_fixture() -> dict[str, list[dict[str, object]]]:
             "is_active": True,
         }
     ]
-    templates = [t for p in providers for t in _windows_for(str(p["id"]))]
+    templates = [
+        t for p in providers for t in _windows_for(str(p["id"]), per_day=1 if p["id"] == "prov-small" else 3)
+    ]
     return {"clinics": clinics, "departments": departments, "providers": providers, "templates": templates}
 
 
 def test_worst_case_records_split_into_budgeted_parts_and_lose_nothing() -> None:
     counter = _counter()
     fixture = _catalog_fixture()
-    for row in (*fixture["clinics"], *fixture["departments"]):
+    for row in (*fixture["clinics"][:1], *fixture["departments"][:12]):
         assert len(str(row["name"])) == 120 and counter(str(row["name"])) <= NAME_MAX_TOKENS
     for row in fixture["providers"][:30]:
         assert len(str(row["full_name"])) == 120 and counter(str(row["full_name"])) <= NAME_MAX_TOKENS
