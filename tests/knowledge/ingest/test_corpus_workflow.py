@@ -318,6 +318,36 @@ async def test_stray_pdf_fails_plan_run_before_any_child(ingest_env: IngestEnv) 
     assert not any(e.HasField("start_child_workflow_execution_initiated_event_attributes") for e in events)
 
 
+async def test_a_manifest_that_would_retire_every_active_document_fails_plan_run(ingest_env: IngestEnv) -> None:
+    """05 review WR-03: keeping one document of thirteen is an edit; keeping none of the active
+    ones is a truncated corpus. The run is refused and nothing is retired."""
+    sf, root = ingest_env.a.session_factory, ingest_env.a.corpus_root
+    await run_corpus(ingest_env)
+
+    manifest_path = root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    first, *rest = manifest["documents"]
+    replacement = dict(first, document_id="brand-new-document", path="brand-new-document.pdf")
+    (root / first["path"]).rename(root / replacement["path"])
+    for entry in rest:
+        (root / entry["path"]).unlink()
+    manifest["documents"] = [replacement]
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
+
+    handle = await start_ingest(
+        ingest_env.client, IngestCorpusWorkflow.run, IngestCorpusInput(),
+        workflow_id=CORPUS_WORKFLOW_ID, task_queue=KNOWLEDGE_TASK_QUEUE,
+    )
+    with pytest.raises(WorkflowFailureError) as caught:
+        await handle.result()
+    cause = caught.value.cause
+    assert isinstance(cause, ActivityError) and isinstance(cause.cause, ApplicationError)
+    assert cause.cause.type == "ManifestInvalid"
+    async with sf() as session:
+        retired = (await session.execute(text("SELECT count(*) FROM generations WHERE status = 'retired'"))).scalar_one()
+    assert retired == 0
+
+
 async def test_filtered_run_and_dropped_document(ingest_env: IngestEnv) -> None:
     sf, root = ingest_env.a.session_factory, ingest_env.a.corpus_root
     await run_corpus(ingest_env)

@@ -88,6 +88,7 @@ from services.knowledge.repository.generations import (
     SourceRef,
     StagedChunk,
     active_chunk_hashes,
+    active_source_ids,
     diff_chunks,
     document_state,
     pending_embeddings,
@@ -517,6 +518,10 @@ class IngestActivities:
                 if inp.include_image_only:
                     present.add(IMAGE_ONLY_FIXTURE)
                 vanished = await vanished_sources(self._sf, "document", present)
+                if vanished and len(vanished) == len(await active_source_ids(self._sf, "document")):
+                    # WR-03: a plan that would retire every active document is a bad manifest or a
+                    # truncated corpus copy, not an edit; refuse it instead of emptying retrieval.
+                    raise ManifestInvalid("plan would retire every active document")
         except DOMAIN_EXCEPTIONS as exc:
             self._observe("plan", started, "error")
             raise to_application_error(exc) from None

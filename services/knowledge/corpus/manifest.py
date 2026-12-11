@@ -102,7 +102,7 @@ class CorpusManifest(BaseModel):
     seed: int
     generator: str = Field(min_length=1, max_length=200)
     clinics: dict[str, str]
-    documents: list[ManifestDocument]
+    documents: list[ManifestDocument] = Field(min_length=1)  # an empty list would retire every source (WR-03)
 
     @model_validator(mode="after")
     def _cross_checks(self) -> CorpusManifest:

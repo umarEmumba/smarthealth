@@ -622,11 +622,16 @@ async def vanished_sources(
 ) -> list[str]:
     """Source ids of `kind` that still have an active generation but are no longer present."""
     present = set(present_ids)
+    return sorted(source_id for source_id in await active_source_ids(session_factory, kind) if source_id not in present)
+
+
+async def active_source_ids(session_factory: SessionFactory, kind: str) -> list[str]:
+    """Source ids of `kind` that currently have an active generation."""
     async with session_factory() as session:
         rows = await session.execute(
             select(Generation.source_id).where(Generation.source_kind == kind, Generation.status == "active")
         )
-        return sorted(source_id for (source_id,) in rows if source_id not in present)
+        return sorted(source_id for (source_id,) in rows)
 
 
 async def active_chunk_count(session_factory: SessionFactory, source: SourceRef | None = None) -> int:

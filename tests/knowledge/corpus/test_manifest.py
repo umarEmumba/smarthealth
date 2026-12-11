@@ -388,6 +388,14 @@ def test_out_of_range_manifest_fields_are_rejected(corpus_copy: Path, field: str
     assert str(value) not in str(caught.value)
 
 
+def test_an_empty_manifest_is_rejected(corpus_copy: Path) -> None:
+    """05 review WR-03: `documents: []` is schema-valid otherwise and would retire every source."""
+    _rewrite(corpus_copy, lambda data: data.update({"documents": []}))
+    with pytest.raises(ManifestInvalid) as caught:
+        load_manifest(corpus_copy)
+    assert "documents" in str(caught.value)
+
+
 def test_duplicate_ids_and_a_missing_or_malformed_manifest_are_rejected(corpus_copy: Path) -> None:
     _rewrite(corpus_copy, lambda data: data["documents"].append(dict(data["documents"][0])))
     with pytest.raises(ManifestInvalid):
