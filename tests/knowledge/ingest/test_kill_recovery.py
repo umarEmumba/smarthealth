@@ -21,11 +21,10 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 
-from services.knowledge.activities import ingest as activities_module
-from services.knowledge.activities.ingest import CRASH_ENV, CRASH_POINTS, _crash_point
+from services.knowledge.activities.ingest import CRASH_POINTS
 from services.knowledge.repository.generations import ACTIVE_CHUNKS_SQL
 from tests.knowledge.ingest.conftest import edit_clause
-from tests.knowledge.ingest.crash_runner import RESULT_PREFIX
+from tests.knowledge.ingest.crash_runner import CRASH_ENV, RESULT_PREFIX, env_crash_hook
 
 pytestmark = pytest.mark.integration
 
@@ -138,30 +137,30 @@ async def test_killed_run_keeps_the_previous_generation_visible_and_a_rerun_conv
         print(f"[kill] {crash_at}: active chunks before={len(before)} after_kill={len(after_kill)} after_rerun={len(after)}")
 
 
-def test_crash_point_exits_137_only_when_the_name_matches(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_env_crash_hook_exits_137_only_when_the_name_matches(monkeypatch: pytest.MonkeyPatch) -> None:
     exits: list[int] = []
 
     def fake_exit(code: int) -> None:
         exits.append(code)
 
-    monkeypatch.setattr(activities_module.os, "_exit", fake_exit)
+    monkeypatch.setattr(os, "_exit", fake_exit)
     assert CRASH_POINTS == ("after_stage", "after_embed_batch_1", "before_activate")
 
     monkeypatch.delenv(CRASH_ENV, raising=False)
     for name in CRASH_POINTS:
-        _crash_point(name)
+        env_crash_hook(name)
     assert exits == [], "unset: never exits"
 
     monkeypatch.setenv(CRASH_ENV, "some_other_point")
     for name in CRASH_POINTS:
-        _crash_point(name)
+        env_crash_hook(name)
     assert exits == [], "a different point: never exits"
 
     monkeypatch.setenv(CRASH_ENV, "before_activate")
     for name in CRASH_POINTS:
-        _crash_point(name)
+        env_crash_hook(name)
     assert exits == [KILLED], "only the named point exits, with 137"
 
     monkeypatch.setenv(CRASH_ENV, "")
-    _crash_point("before_activate")
+    env_crash_hook("before_activate")
     assert exits == [KILLED], "an empty value is the same as unset"

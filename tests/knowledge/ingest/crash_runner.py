@@ -5,8 +5,10 @@
 Runs the activity bodies of one document in the order `IngestDocumentWorkflow` uses them
 (prepare, stage, embed loop, activate) directly against the test schema S, with the in-process
 fake embedder, and prints one `RESULT {json}` line. With `KNOWLEDGE_TEST_CRASH_AT` set to a crash point
-the activity code calls `os._exit(137)` and the process dies without cleanup, which models a
-killed worker. The runner never sets the variable; the test passes it in the environment.
+the crash hook this runner injects into `IngestActivities` calls `os._exit(137)` and the process
+dies without cleanup, which models a killed worker. The runner never sets the variable; the test
+passes it in the environment. The hook lives here, not in the production module, so the worker
+never reads that variable (05 review WR-01).
 
 Embedding uses a small batch (default 8) so the first batch leaves rows pending and the
 `after_embed_batch_1` point really is mid-embedding.
@@ -17,6 +19,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -37,8 +40,17 @@ from services.knowledge.workflows.contracts import (
 )
 from tests.knowledge.ingest.conftest import MODEL, FakeCatalog, FakeEmbedder
 
+CRASH_ENV = "KNOWLEDGE_TEST_CRASH_AT"
+CRASH_EXIT_CODE = 137
 DEFAULT_BATCH_SIZE = 8
 RESULT_PREFIX = "RESULT "  # the structured log lines share stdout; the outcome line carries this prefix
+
+
+def env_crash_hook(name: str) -> None:
+    """Die at once (exit 137, no cleanup) when `KNOWLEDGE_TEST_CRASH_AT` equals `name`; with the
+    variable unset, empty or naming another point do nothing."""
+    if os.environ.get(CRASH_ENV) == name:
+        os._exit(CRASH_EXIT_CODE)
 
 
 async def run_document(schema: str, document_id: str, corpus_root: Path, batch_size: int) -> dict[str, object]:
@@ -59,6 +71,7 @@ async def run_document(schema: str, document_id: str, corpus_root: Path, batch_s
             pool,
             MODEL,
             embed_batch_size=batch_size,
+            crash_hook=env_crash_hook,
         )
         ref = DocumentRef(document_id)
         prepared = await activities.prepare_document(ref)

@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import os
 import time
 import uuid
 from collections import defaultdict
@@ -310,19 +309,13 @@ def _uuid_or_none(value: str | None) -> uuid.UUID | None:
     return uuid.UUID(value) if value else None
 
 
-CRASH_ENV = "KNOWLEDGE_TEST_CRASH_AT"
 CRASH_POINTS: tuple[str, ...] = ("after_stage", "after_embed_batch_1", "before_activate")
-_CRASH_EXIT_CODE = 137
+"""The names passed to the injected crash hook (05-09, ING-05). Production wiring never passes a
+hook, so these call sites are no-ops; only the kill-recovery test runner arms one (05 review WR-01)."""
 
 
-def _crash_point(name: str) -> None:
-    """TEST-ONLY crash switch (05-09, ING-05, T-05-37). When the environment variable
-    `KNOWLEDGE_TEST_CRASH_AT` equals `name`, the process dies at once with exit code 137 and no
-    cleanup (`os._exit`), which models a killed worker for the kill-recovery test. With the
-    variable unset, empty or naming another point it does nothing. Compose must never set it:
-    `tests/knowledge/test_compose_knowledge.py` pins that no service environment contains it."""
-    if os.environ.get(CRASH_ENV) == name:
-        os._exit(_CRASH_EXIT_CODE)
+def _no_crash(name: str) -> None:
+    """The default crash hook: does nothing. The worker never reads the process environment."""
 
 
 def _beat(*details: Any) -> None:
@@ -401,6 +394,7 @@ class IngestActivities:
         catalog_scope: str = "all",
         mongo: Any = None,
         embed_batch_size: int | None = None,
+        crash_hook: Callable[[str], None] | None = None,
     ) -> None:
         if model not in SUPPORTED_MODELS:
             raise ValueError("model must be a key of SUPPORTED_MODELS")
@@ -413,6 +407,8 @@ class IngestActivities:
         self._model = model
         self._catalog_scope = catalog_scope
         self._mongo = mongo
+        # TEST-ONLY seam (05 review WR-01): production wiring (worker.py) never passes a hook.
+        self._crash: Callable[[str], None] = crash_hook or _no_crash
         if embed_batch_size is None:
             from services.knowledge.config import settings  # noqa: PLC0415
 
@@ -600,7 +596,7 @@ class IngestActivities:
                         candidate_keys=[chunk.key for chunk in staged],
                     )
                 )
-                _crash_point("after_stage")
+                self._crash("after_stage")
         except DOMAIN_EXCEPTIONS as exc:
             duration_ms = self._observe("stage_document", started, "error")
             log.warning(
@@ -668,7 +664,7 @@ class IngestActivities:
                 CHUNKS_EMBEDDED_TOTAL.inc(len(pending))
                 _beat(batches)
                 if batches == 1:
-                    _crash_point("after_embed_batch_1")
+                    self._crash("after_embed_batch_1")
             remaining = await self._remaining(generation_id)
         except DOMAIN_EXCEPTIONS as exc:
             self._observe("embed", started, "error")
@@ -734,7 +730,7 @@ class IngestActivities:
             meta = self._document_meta(inp)
             previous = await self._active_generation_id(source)
             status = "created" if previous is None else "replaced"
-            _crash_point("before_activate")
+            self._crash("before_activate")
             result = await repo_activate_generation(
                 self._sf, generation_id, source=source, document=meta, status=status
             )

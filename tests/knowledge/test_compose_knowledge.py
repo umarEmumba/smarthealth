@@ -160,11 +160,37 @@ def test_worker_names_the_temporal_server(worker: dict[str, Any]) -> None:
 
 
 def test_the_crash_switch_is_set_in_no_service_environment(compose: dict[str, Any]) -> None:
-    """KNOWLEDGE_TEST_CRASH_AT makes the activity code call os._exit; it is a test-only switch
-    (05-09, T-05-37) and no service, shared block or override may set it."""
+    """KNOWLEDGE_TEST_CRASH_AT makes the kill-recovery test runner call os._exit; it is a test-only
+    switch (05-09, T-05-37) and no service, shared block or override may set it."""
     switch = "KNOWLEDGE_TEST_CRASH_AT"
     assert switch not in COMPOSE_FILE.read_text()
     for name, service in compose["services"].items():
         environment = service.get("environment") or {}
         names = environment.keys() if isinstance(environment, dict) else [item.split("=", 1)[0] for item in environment]
         assert switch not in names, f"{name} sets {switch}"
+
+
+def test_the_production_code_never_reads_the_crash_switch() -> None:
+    """05 review WR-01: the crash hook is injected (`IngestActivities(crash_hook=...)`), so no module
+    under services/ may mention the variable. A stray value in an env_file then has no effect."""
+    switch = "KNOWLEDGE_TEST_CRASH_AT"
+    offenders = [
+        str(path.relative_to(REPO_ROOT))
+        for path in (REPO_ROOT / "services").rglob("*.py")
+        if switch in path.read_text(encoding="utf-8")
+    ]
+    assert offenders == []
+
+
+def test_a_default_activities_object_ignores_the_crash_switch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With the variable set and no injected hook, the worker's default hook is inert."""
+    import os  # noqa: PLC0415
+
+    from services.knowledge.activities import ingest as ingest_module  # noqa: PLC0415
+
+    exits: list[int] = []
+    monkeypatch.setattr(os, "_exit", exits.append)
+    monkeypatch.setenv("KNOWLEDGE_TEST_CRASH_AT", "before_activate")
+    for name in ingest_module.CRASH_POINTS:
+        ingest_module._no_crash(name)  # noqa: SLF001
+    assert exits == []
