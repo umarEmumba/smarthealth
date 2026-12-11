@@ -47,6 +47,11 @@ def _absolute_imports(tree: ast.AST) -> set[str]:
     return found
 
 
+# The patient-shaped-string detector's error class (05-07, A16) names a KIND of text, not a Patient
+# service client: it is not a reference to the Patient service and is the plan's mandated name.
+DETECTOR_ERROR_CLASSES = frozenset({"PatientShapedTextError"})
+
+
 def scan_patient_references(package_dir: Path) -> list[str]:
     """Every Patient reference in the live code of `package_dir`, as `path: description`."""
     findings: list[str] = []
@@ -63,7 +68,9 @@ def scan_patient_references(package_dir: Path) -> list[str]:
         findings.extend(
             f"{label}: class {node.name}"
             for node in ast.walk(tree)
-            if isinstance(node, ast.ClassDef) and "patient" in node.name.lower()
+            if isinstance(node, ast.ClassDef)
+            and "patient" in node.name.lower()
+            and node.name not in DETECTOR_ERROR_CLASSES
         )
         findings.extend(
             f"{label}: imports {module}"

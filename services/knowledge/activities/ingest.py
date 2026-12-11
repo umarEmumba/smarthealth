@@ -1,0 +1,618 @@
+"""Ingestion activities (Phase 5, 05-07, ING-05, D-29, D-30, A8, A16, A26).
+
+`IngestActivities` joins Half A (parser, chunker, renderers, detector) to the 05-06 chunk store.
+Every activity argument and result is ids, hashes and counts (A8): chunk text and vectors move
+through staged `building` rows, never through Temporal history.
+
+D-29 substitution (recorded in the 05-07 summary): parse, chunk and the staged write are one
+`stage_document` activity (and `stage_catalog` for records), because separate activities would
+have to return blocks and chunk text as results. `prepare_document` is added for the unchanged
+check; `embed_chunks` and `activate_generation` keep their D-29 names. The staged write is
+idempotent on (generation_id, chunk key): `stage_generation` replaces a leftover building
+generation of the same source.
+
+Parse and chunk run on a small thread pool through `run_in_executor` inside async activities
+(D-30). Nothing calls `asyncio.run` in a thread: `libs/db/postgres.py` keys engines by loop.
+
+Errors: a domain exception named in `ERROR_TYPES` becomes a non-retryable `ApplicationError`
+through `to_application_error`, the only place this module builds one (A26a). Messages carry
+ids, counts and a pattern kind, never a matched value, chunk text or an ordinal (an ordinal
+carries a heading slug). A transient embedder failure is not in the table, so Temporal retries
+it. Logs and metric labels: ids, counts, durations and fixed sets only (D-34).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import time
+import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any, Protocol
+
+from prometheus_client import Counter, Histogram
+from sqlalchemy import func, select, update
+from temporalio import activity
+from temporalio.exceptions import ApplicationError
+
+from libs.embedding import SUPPORTED_MODELS
+from libs.observability.logging import get_logger
+from services.knowledge.chunking import (
+    CHUNKER_VERSION,
+    Chunk,
+    ChunkContext,
+    ChunkOverBudget,
+    chunk_blocks,
+)
+from services.knowledge.corpus import (
+    FIXTURES_DIR,
+    CorpusManifest,
+    ManifestDocument,
+    ManifestHashMismatch,
+    ManifestInvalid,
+    UnmanifestedFile,
+    UnsafeManifestPath,
+    load_manifest,
+    read_verified_bytes,
+)
+from services.knowledge.embedder_client import (
+    EmbedderClient,
+    EmbedderContractError,
+    TruncatedChunkError,
+)
+from services.knowledge.parsing import HiddenTextError, OcrRequiredError, ParseError, PdfStructureError, parse_pdf
+from services.knowledge.phi_guard import find_patient_shaped
+from services.knowledge.records import RecordContractError, UnsafeFieldError
+from services.knowledge.repository.generations import (
+    GenerationStateError,
+    IncompleteGenerationError,
+    SessionFactory,
+    SourceRef,
+    StagedChunk,
+    active_chunk_hashes,
+    diff_chunks,
+    document_state,
+    pending_embeddings,
+    stage_generation,
+    store_embeddings,
+)
+from services.knowledge.repository.generations import (
+    DocumentMeta,
+    activate_generation as repo_activate_generation,
+)
+from services.knowledge.repository.generations import record_document_status
+from services.knowledge.repository.models import Chunk as ChunkRow
+from services.knowledge.repository.models import Document, Generation
+from services.knowledge.catalog_client import CatalogPagingError
+from services.knowledge.workflows.contracts import (
+    ACT_ACTIVATE_GENERATION,
+    ACT_EMBED_CHUNKS,
+    ACT_PREPARE_DOCUMENT,
+    ACT_RECORD_STATUS,
+    ACT_STAGE_DOCUMENT,
+    ERROR_TYPES,
+    ActivateInput,
+    ActivateResult,
+    DocumentRef,
+    EmbedInput,
+    EmbedResult,
+    PrepareResult,
+    StageDocumentInput,
+    StageResult,
+    StatusInput,
+)
+
+log = get_logger(__name__)
+
+# --- metrics (labels from fixed sets only, D-34) -------------------------------------------
+
+STAGE_SECONDS = Histogram(
+    "knowledge_ingest_stage_seconds",
+    "Seconds spent in one ingestion activity, by stage and outcome.",
+    ["stage", "outcome"],
+    buckets=(0.01, 0.05, 0.1, 0.5, 1, 2.5, 5, 10, 30, 60, 120, 300, 900, 1800),
+)
+DOCUMENTS_TOTAL = Counter(
+    "knowledge_ingest_documents_total", "Ingested sources by final status.", ["status"]
+)
+CHUNKS_EMBEDDED_TOTAL = Counter(
+    "knowledge_ingest_chunks_embedded_total", "Chunks that received a validated vector."
+)
+RECORDS_FAILED_TOTAL = Counter(
+    "knowledge_ingest_records_failed_total",
+    "Catalog records that failed for a safety reason, by entity type and error type.",
+    ["entity_type", "error_type"],
+)
+
+_HASH_SEPARATOR = "\x1f"
+_NO_CLINIC = "\x00none"
+
+
+# --- the catalog source protocol -----------------------------------------------------------
+
+
+class CatalogSource(Protocol):
+    """Reads one catalog export completely. `on_page` receives the cumulative row count after
+    every page so a long walk can heartbeat (A21)."""
+
+    async def fetch_all(
+        self, entity: str, *, on_page: Callable[[int], None] | None = None
+    ) -> list[dict]: ...
+
+
+def build_parse_pool(workers: int) -> ThreadPoolExecutor:
+    """The 2-thread (by default) pool parse and chunk run on (D-30)."""
+    return ThreadPoolExecutor(max_workers=workers, thread_name_prefix="knowledge-parse")
+
+
+# --- activity-level exceptions -------------------------------------------------------------
+
+
+class UnknownDocumentError(Exception):
+    """A requested document id is not in the manifest."""
+
+    def __init__(self, document_id: str) -> None:
+        self.document_id = document_id
+        super().__init__(f"unknown document: {document_id}")
+
+
+class UnknownClinicError(Exception):
+    """A clinic slug matches no active catalog clinic (D-05)."""
+
+    def __init__(self, slug: str) -> None:
+        self.slug = slug
+        super().__init__(f"unknown clinic: {slug}")
+
+
+class AmbiguousClinicError(Exception):
+    """A clinic slug matches more than one active catalog clinic (D-05)."""
+
+    def __init__(self, slug: str) -> None:
+        self.slug = slug
+        super().__init__(f"ambiguous clinic: {slug}")
+
+
+class PatientShapedTextError(Exception):
+    """A chunk's text looks like a patient identifier (A16). Ids and the pattern kind only."""
+
+    def __init__(self, document_id: str, page: int | None, kind: str) -> None:
+        self.document_id = document_id
+        self.page = page
+        self.kind = kind
+        super().__init__(f"source={document_id} page={page} pattern={kind}")
+
+
+# Exactly the classes named in ERROR_TYPES; the unit test checks the names against the table.
+DOMAIN_EXCEPTIONS: tuple[type[Exception], ...] = (
+    OcrRequiredError,
+    HiddenTextError,
+    PdfStructureError,
+    ManifestInvalid,
+    ManifestHashMismatch,
+    UnsafeManifestPath,
+    UnmanifestedFile,
+    ChunkOverBudget,
+    UnsafeFieldError,
+    RecordContractError,
+    CatalogPagingError,
+    IncompleteGenerationError,
+    GenerationStateError,
+    EmbedderContractError,
+    TruncatedChunkError,
+    UnknownDocumentError,
+    UnknownClinicError,
+    AmbiguousClinicError,
+    PatientShapedTextError,
+)
+
+
+def _message(error_type: str, exc: Exception) -> str:
+    """"{type}: source={id} page={page}" style, ids and counts only (never a value or an ordinal)."""
+    if isinstance(exc, ParseError):
+        return f"{error_type}: source={exc.doc_id} page={exc.page}"
+    if isinstance(exc, PatientShapedTextError):
+        return f"{error_type}: source={exc.document_id} page={exc.page} pattern={exc.kind}"
+    if isinstance(exc, (ManifestHashMismatch, UnsafeManifestPath)):
+        return f"{error_type}: source={exc.document_id}"
+    if isinstance(exc, ChunkOverBudget):
+        return f"{error_type}: source={exc.document_id}"
+    if isinstance(exc, UnsafeFieldError):
+        return f"{error_type}: source={exc.entity_id}"
+    if isinstance(exc, RecordContractError):
+        return f"{error_type}: source={exc.entity_id}"
+    if isinstance(exc, (IncompleteGenerationError, GenerationStateError)):
+        return f"{error_type}: source={exc.generation_id}"
+    if isinstance(exc, UnknownDocumentError):
+        return f"{error_type}: source={exc.document_id}"
+    if isinstance(exc, (UnknownClinicError, AmbiguousClinicError)):
+        return f"{error_type}: source={exc.slug}"
+    if isinstance(exc, UnmanifestedFile):
+        return f"{error_type}: count={exc.count}"
+    if isinstance(exc, TruncatedChunkError):
+        return f"{error_type}: count={exc.count}"
+    # ManifestInvalid, CatalogPagingError, EmbedderContractError: their messages already carry
+    # field locations, entity names, counts or fixed reasons only (their modules guarantee it).
+    return f"{error_type}: {exc}"
+
+
+def to_application_error(exc: Exception) -> ApplicationError:
+    """The non-retryable `ApplicationError` of a domain exception: the only place this module
+    builds one. The type comes from ERROR_TYPES (A26a); the message carries ids only."""
+    error_type = ERROR_TYPES[type(exc).__name__]
+    return ApplicationError(_message(error_type, exc), type=error_type, non_retryable=True)
+
+
+def _document_hash(entry: ManifestDocument, clinic_id: str | None, model: str) -> str:
+    """SHA-256 over the verified pdf hash, audience, clinic, chunker version and model."""
+    fields = (entry.sha256, entry.audience, clinic_id or _NO_CLINIC, CHUNKER_VERSION, model)
+    return hashlib.sha256(_HASH_SEPARATOR.join(fields).encode("utf-8")).hexdigest()
+
+
+def _uuid_or_none(value: str | None) -> uuid.UUID | None:
+    return uuid.UUID(value) if value else None
+
+
+def _beat(*details: Any) -> None:
+    """Heartbeat; a no-op when called outside an activity (a direct unit call)."""
+    try:
+        activity.heartbeat(*details)
+    except RuntimeError:
+        return
+
+
+def _staged(chunk: Chunk) -> StagedChunk:
+    return StagedChunk(
+        document_id=chunk.document_id,
+        ordinal=chunk.ordinal,
+        page=chunk.page,
+        section=chunk.section,
+        clinic_id=_uuid_or_none(chunk.clinic_id),
+        audience=chunk.audience,
+        model=chunk.model,
+        dimension=chunk.dimension,
+        chunker_version=chunk.chunker_version,
+        content_hash=chunk.content_hash,
+        text=chunk.text,
+        token_count=chunk.token_count,
+    )
+
+
+def parse_and_chunk(
+    document_id: str,
+    data: bytes,
+    ctx: ChunkContext,
+    count_tokens: Callable[[str], int],
+) -> list[Chunk]:
+    """One pure function for the parse pool: bytes to chunks (D-30). No I/O."""
+    return chunk_blocks(parse_pdf(document_id, data), ctx, count_tokens)
+
+
+class IngestActivities:
+    """The ingestion activities. Dependencies are injected (see the module docstring)."""
+
+    def __init__(
+        self,
+        session_factory: SessionFactory,
+        embedder: EmbedderClient,
+        catalog: CatalogSource,
+        count_tokens: Callable[[str], int],
+        corpus_root: Path,
+        parse_pool: ThreadPoolExecutor,
+        model: str,
+        *,
+        catalog_scope: str = "all",
+        mongo: Any = None,
+        embed_batch_size: int | None = None,
+    ) -> None:
+        if model not in SUPPORTED_MODELS:
+            raise ValueError("model must be a key of SUPPORTED_MODELS")
+        self._sf = session_factory
+        self._embedder = embedder
+        self._catalog = catalog
+        self._count_tokens = count_tokens
+        self._root = Path(corpus_root)
+        self._pool = parse_pool
+        self._model = model
+        self._catalog_scope = catalog_scope
+        self._mongo = mongo
+        if embed_batch_size is None:
+            from services.knowledge.config import settings  # noqa: PLC0415
+
+            embed_batch_size = settings.embed_batch_size
+        self._batch_size = embed_batch_size
+
+    def all(self) -> list[Callable[..., Any]]:
+        """Every activity, for `Worker(activities=...)`."""
+        return [
+            self.prepare_document,
+            self.stage_document,
+            self.embed_chunks,
+            self.activate_generation,
+            self.record_status,
+        ]
+
+    # --- helpers -----------------------------------------------------------------------
+
+    def _manifest(self, which: str) -> tuple[Path, CorpusManifest]:
+        root = self._root if which == "corpus" else self._root / FIXTURES_DIR
+        return root, load_manifest(root)
+
+    def _entry(self, ref: DocumentRef) -> tuple[Path, ManifestDocument]:
+        root, manifest = self._manifest(ref.manifest)
+        for entry in manifest.documents:
+            if entry.document_id == ref.document_id:
+                return root, entry
+        raise UnknownDocumentError(ref.document_id)
+
+    def _find_entry(self, document_id: str) -> ManifestDocument:
+        for which in ("corpus", "fixtures"):
+            try:
+                return self._entry(DocumentRef(document_id=document_id, manifest=which))[1]
+            except UnknownDocumentError:
+                continue
+        raise UnknownDocumentError(document_id)
+
+    async def _in_pool(self, fn: Callable[..., Any], *args: Any) -> Any:
+        return await asyncio.get_running_loop().run_in_executor(self._pool, fn, *args)
+
+    @staticmethod
+    def _observe(stage: str, started: float, outcome: str) -> int:
+        elapsed = time.monotonic() - started
+        STAGE_SECONDS.labels(stage=stage, outcome=outcome).observe(elapsed)
+        return int(elapsed * 1000)
+
+    # --- prepare_document --------------------------------------------------------------
+
+    @activity.defn(name=ACT_PREPARE_DOCUMENT)
+    async def prepare_document(self, ref: DocumentRef) -> PrepareResult:
+        """Verify the pinned bytes and say whether the stored document is already current."""
+        started = time.monotonic()
+        try:
+            root, entry = self._entry(ref)
+            await self._in_pool(read_verified_bytes, root, entry)
+            document_hash = _document_hash(entry, ref.clinic_id, self._model)
+            stored_hash, has_active = await document_state(self._sf, SourceRef("document", ref.document_id))
+        except DOMAIN_EXCEPTIONS as exc:
+            self._observe("prepare", started, "error")
+            raise to_application_error(exc) from None
+        status = "unchanged" if has_active and stored_hash == document_hash else "changed"
+        duration_ms = self._observe("prepare", started, status)
+        log.info("knowledge.ingest.prepare", source_id=ref.document_id, outcome=status, duration_ms=duration_ms)
+        return PrepareResult(status=status, document_hash=document_hash)
+
+    # --- stage_document ----------------------------------------------------------------
+
+    @activity.defn(name=ACT_STAGE_DOCUMENT)
+    async def stage_document(self, inp: StageDocumentInput) -> StageResult:
+        """Parse and chunk on the pool, refuse a patient-shaped chunk (A16), diff against the
+        active generation and stage only the new or changed chunks."""
+        started = time.monotonic()
+        ref = inp.ref
+        source = SourceRef("document", ref.document_id)
+        try:
+            root, entry = self._entry(ref)
+            data = await self._in_pool(read_verified_bytes, root, entry)
+            ctx = ChunkContext(
+                document_id=entry.document_id,
+                doc_type=entry.doc_type,
+                audience=entry.audience,
+                clinic_id=ref.clinic_id,
+                model=self._model,
+            )
+            chunks: list[Chunk] = await self._in_pool(
+                parse_and_chunk, entry.document_id, data, ctx, self._count_tokens
+            )
+            # A16: nothing is staged until every chunk has passed the detector.
+            for chunk in chunks:
+                kind = find_patient_shaped(chunk.text)
+                if kind is not None:
+                    raise PatientShapedTextError(entry.document_id, chunk.page, kind)
+            staged = [_staged(chunk) for chunk in chunks]
+            diff = diff_chunks(await active_chunk_hashes(self._sf, source), staged)
+            if diff.is_empty:
+                generation_id = None
+            else:
+                generation_id = str(
+                    await stage_generation(
+                        self._sf,
+                        source,
+                        diff.new_or_changed,
+                        candidate_keys=[chunk.key for chunk in staged],
+                    )
+                )
+        except DOMAIN_EXCEPTIONS as exc:
+            duration_ms = self._observe("stage_document", started, "error")
+            log.warning(
+                "knowledge.ingest.stage_document",
+                source_id=ref.document_id,
+                outcome="failed",
+                error_type=ERROR_TYPES[type(exc).__name__],
+                pattern=exc.kind if isinstance(exc, PatientShapedTextError) else None,
+                duration_ms=duration_ms,
+            )
+            raise to_application_error(exc) from None
+        result = StageResult(
+            source_kind="document",
+            source_id=ref.document_id,
+            generation_id=generation_id,
+            to_embed=len(diff.new_or_changed),
+            unchanged=diff.unchanged_count,
+            removed=diff.removed_count,
+            total=len(staged),
+        )
+        duration_ms = self._observe("stage_document", started, "staged" if generation_id else "unchanged")
+        log.info(
+            "knowledge.ingest.stage_document",
+            source_id=ref.document_id,
+            generation_id=generation_id,
+            to_embed=result.to_embed,
+            unchanged=result.unchanged,
+            removed=result.removed,
+            total=result.total,
+            outcome="staged" if generation_id else "unchanged",
+            duration_ms=duration_ms,
+        )
+        return result
+
+    # --- embed_chunks ------------------------------------------------------------------
+
+    async def _remaining(self, generation_id: uuid.UUID) -> int:
+        async with self._sf() as session:
+            return (
+                await session.execute(
+                    select(func.count())
+                    .select_from(ChunkRow)
+                    .where(ChunkRow.generation_id == generation_id, ChunkRow.embedding.is_(None))
+                )
+            ).scalar_one()
+
+    @activity.defn(name=ACT_EMBED_CHUNKS)
+    async def embed_chunks(self, inp: EmbedInput) -> EmbedResult:
+        """Embed pending rows in batches through the validating client; resumable (a retry
+        continues where the last attempt stopped because only NULL rows are pending)."""
+        started = time.monotonic()
+        generation_id = uuid.UUID(inp.generation_id)
+        batches = embedded = 0
+        try:
+            while batches < inp.max_batches:
+                pending = await pending_embeddings(self._sf, generation_id, self._batch_size)
+                if not pending:
+                    break
+                vectors = await self._embedder.embed_documents([row[1] for row in pending])
+                await store_embeddings(
+                    self._sf, generation_id, {row[0]: vector for row, vector in zip(pending, vectors, strict=True)}
+                )
+                batches += 1
+                embedded += len(pending)
+                CHUNKS_EMBEDDED_TOTAL.inc(len(pending))
+                _beat(batches)
+            remaining = await self._remaining(generation_id)
+        except DOMAIN_EXCEPTIONS as exc:
+            self._observe("embed", started, "error")
+            raise to_application_error(exc) from None
+        duration_ms = self._observe("embed", started, "ok")
+        log.info(
+            "knowledge.ingest.embed",
+            generation_id=inp.generation_id,
+            embedded=embedded,
+            batches=batches,
+            remaining=remaining,
+            outcome="ok",
+            duration_ms=duration_ms,
+        )
+        return EmbedResult(embedded=embedded, batches=batches, remaining=remaining)
+
+    # --- activate_generation -----------------------------------------------------------
+
+    async def _active_generation_id(self, source: SourceRef) -> uuid.UUID | None:
+        async with self._sf() as session:
+            return (
+                await session.execute(
+                    select(Generation.id).where(
+                        Generation.source_kind == source.kind,
+                        Generation.source_id == source.source_id,
+                        Generation.status == "active",
+                    )
+                )
+            ).scalar_one_or_none()
+
+    async def _last_status(self, source: SourceRef) -> str | None:
+        async with self._sf() as session:
+            return (
+                await session.execute(
+                    select(Document.last_status).where(
+                        Document.source_kind == source.kind, Document.source_id == source.source_id
+                    )
+                )
+            ).scalar_one_or_none()
+
+    def _document_meta(self, inp: ActivateInput) -> DocumentMeta:
+        if inp.source_kind == "document":
+            entry = self._find_entry(inp.source_id)
+            return DocumentMeta(
+                title=entry.title,
+                audience=entry.audience,
+                clinic_id=_uuid_or_none(inp.clinic_id),
+                content_hash=inp.document_hash or None,
+            )
+        # A catalog source: one documents row per entity type; its chunks are public (D-22).
+        return DocumentMeta(
+            title=f"Catalog: {inp.source_id}", audience="public", clinic_id=None, content_hash=None
+        )
+
+    @activity.defn(name=ACT_ACTIVATE_GENERATION)
+    async def activate_generation(self, inp: ActivateInput) -> ActivateResult:
+        """Flip the embedded building generation to active in ONE repository transaction; the
+        repository recomputes the carried and removed keys itself (A26c)."""
+        started = time.monotonic()
+        source = SourceRef(inp.source_kind, inp.source_id)
+        generation_id = uuid.UUID(inp.generation_id)
+        try:
+            meta = self._document_meta(inp)
+            previous = await self._active_generation_id(source)
+            status = "created" if previous is None else "replaced"
+            result = await repo_activate_generation(
+                self._sf, generation_id, source=source, document=meta, status=status
+            )
+            if result.already_active:
+                # A retry after the commit: report what the first attempt recorded.
+                status = (await self._last_status(source)) or status
+        except DOMAIN_EXCEPTIONS as exc:
+            self._observe("activate", started, "error")
+            raise to_application_error(exc) from None
+        DOCUMENTS_TOTAL.labels(status=status).inc()
+        duration_ms = self._observe("activate", started, status)
+        log.info(
+            "knowledge.ingest.activate",
+            source_id=inp.source_id,
+            generation_id=inp.generation_id,
+            carried=result.carried,
+            removed=result.removed,
+            pruned=result.pruned,
+            outcome=status,
+            duration_ms=duration_ms,
+        )
+        return ActivateResult(status=status, carried=result.carried, removed=result.removed, pruned=result.pruned)
+
+    # --- record_status -----------------------------------------------------------------
+
+    @activity.defn(name=ACT_RECORD_STATUS)
+    async def record_status(self, inp: StatusInput) -> bool:
+        """Write `documents.last_status` only when it changed (A7). With a document hash, the
+        stored hash follows it, so a changed pin whose chunks did not change is not re-staged
+        every run. True when a row was written."""
+        source = SourceRef(inp.source_kind, inp.source_id)
+        written = await record_document_status(self._sf, source, inp.status)
+        if inp.document_hash:
+            async with self._sf() as session, session.begin():
+                result = await session.execute(
+                    update(Document)
+                    .where(
+                        Document.source_kind == source.kind,
+                        Document.source_id == source.source_id,
+                        Document.content_hash.is_distinct_from(inp.document_hash),
+                    )
+                    .values(content_hash=inp.document_hash)
+                )
+                written = written or (result.rowcount or 0) > 0
+        DOCUMENTS_TOTAL.labels(status=inp.status).inc()
+        log.info(
+            "knowledge.ingest.record_status", source_id=inp.source_id, outcome=inp.status, written=written
+        )
+        return written
+
+
+__all__ = [
+    "DOMAIN_EXCEPTIONS",
+    "AmbiguousClinicError",
+    "CatalogSource",
+    "IngestActivities",
+    "PatientShapedTextError",
+    "UnknownClinicError",
+    "UnknownDocumentError",
+    "build_parse_pool",
+    "parse_and_chunk",
+    "to_application_error",
+]
