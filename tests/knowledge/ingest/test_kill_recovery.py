@@ -25,6 +25,7 @@ from services.knowledge.activities import ingest as activities_module
 from services.knowledge.activities.ingest import CRASH_ENV, CRASH_POINTS, _crash_point
 from services.knowledge.repository.generations import ACTIVE_CHUNKS_SQL
 from tests.knowledge.ingest.conftest import edit_clause
+from tests.knowledge.ingest.crash_runner import RESULT_PREFIX
 
 pytestmark = pytest.mark.integration
 
@@ -68,7 +69,9 @@ def run_runner(schema: str, corpus_root: Path, crash_at: str | None) -> subproce
 
 def outcome(process: subprocess.CompletedProcess[str]) -> dict[str, Any]:
     assert process.returncode == 0, process.stderr[-2000:]
-    return json.loads(process.stdout.strip().splitlines()[-1])
+    lines = [line for line in process.stdout.splitlines() if line.startswith(RESULT_PREFIX)]
+    assert len(lines) == 1, process.stdout[-2000:]
+    return json.loads(lines[0].removeprefix(RESULT_PREFIX))
 
 
 async def active_set(db: Any) -> list[tuple[str, str, str, str]]:
@@ -108,7 +111,7 @@ async def test_killed_run_keeps_the_previous_generation_visible_and_a_rerun_conv
     edit_clause(corpus_copy, DOCUMENT, "reservable period", "reservable window")
     killed = run_runner(schema, corpus_copy, crash_at)
     assert killed.returncode == KILLED, (killed.returncode, killed.stderr[-2000:])
-    assert killed.stdout.strip() == "", "the process died before it could report"
+    assert RESULT_PREFIX not in killed.stdout, "the process died before it could report"
 
     after_kill = await active_set(knowledge_schema)
     assert after_kill == before, "the visible chunk set (ids and hashes) is exactly G1's"

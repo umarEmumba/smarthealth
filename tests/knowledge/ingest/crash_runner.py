@@ -4,7 +4,7 @@
 
 Runs the activity bodies of one document in the order `IngestDocumentWorkflow` uses them
 (prepare, stage, embed loop, activate) directly against the test schema S, with the in-process
-fake embedder, and prints one JSON object. With `KNOWLEDGE_TEST_CRASH_AT` set to a crash point
+fake embedder, and prints one `RESULT {json}` line. With `KNOWLEDGE_TEST_CRASH_AT` set to a crash point
 the activity code calls `os._exit(137)` and the process dies without cleanup, which models a
 killed worker. The runner never sets the variable; the test passes it in the environment.
 
@@ -38,6 +38,7 @@ from services.knowledge.workflows.contracts import (
 from tests.knowledge.ingest.conftest import MODEL, FakeCatalog, FakeEmbedder
 
 DEFAULT_BATCH_SIZE = 8
+RESULT_PREFIX = "RESULT "  # the structured log lines share stdout; the outcome line carries this prefix
 
 
 async def run_document(schema: str, document_id: str, corpus_root: Path, batch_size: int) -> dict[str, object]:
@@ -97,7 +98,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
     args = parser.parse_args(argv)
     outcome = asyncio.run(run_document(args.schema, args.document, args.corpus_root, args.batch_size))
-    sys.stdout.write(json.dumps(outcome, sort_keys=True) + "\n")
+    sys.stdout.write(RESULT_PREFIX + json.dumps(outcome, sort_keys=True) + "\n")
     return 0
 
 

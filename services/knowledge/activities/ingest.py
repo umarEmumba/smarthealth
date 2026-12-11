@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import os
 import time
 import uuid
 from collections import defaultdict
@@ -309,6 +310,21 @@ def _uuid_or_none(value: str | None) -> uuid.UUID | None:
     return uuid.UUID(value) if value else None
 
 
+CRASH_ENV = "KNOWLEDGE_TEST_CRASH_AT"
+CRASH_POINTS: tuple[str, ...] = ("after_stage", "after_embed_batch_1", "before_activate")
+_CRASH_EXIT_CODE = 137
+
+
+def _crash_point(name: str) -> None:
+    """TEST-ONLY crash switch (05-09, ING-05, T-05-37). When the environment variable
+    `KNOWLEDGE_TEST_CRASH_AT` equals `name`, the process dies at once with exit code 137 and no
+    cleanup (`os._exit`), which models a killed worker for the kill-recovery test. With the
+    variable unset, empty or naming another point it does nothing. Compose must never set it:
+    `tests/knowledge/test_compose_knowledge.py` pins that no service environment contains it."""
+    if os.environ.get(CRASH_ENV) == name:
+        os._exit(_CRASH_EXIT_CODE)
+
+
 def _beat(*details: Any) -> None:
     """Heartbeat; a no-op when called outside an activity (a direct unit call)."""
     try:
@@ -584,6 +600,7 @@ class IngestActivities:
                         candidate_keys=[chunk.key for chunk in staged],
                     )
                 )
+                _crash_point("after_stage")
         except DOMAIN_EXCEPTIONS as exc:
             duration_ms = self._observe("stage_document", started, "error")
             log.warning(
@@ -650,6 +667,8 @@ class IngestActivities:
                 embedded += len(pending)
                 CHUNKS_EMBEDDED_TOTAL.inc(len(pending))
                 _beat(batches)
+                if batches == 1:
+                    _crash_point("after_embed_batch_1")
             remaining = await self._remaining(generation_id)
         except DOMAIN_EXCEPTIONS as exc:
             self._observe("embed", started, "error")
@@ -715,6 +734,7 @@ class IngestActivities:
             meta = self._document_meta(inp)
             previous = await self._active_generation_id(source)
             status = "created" if previous is None else "replaced"
+            _crash_point("before_activate")
             result = await repo_activate_generation(
                 self._sf, generation_id, source=source, document=meta, status=status
             )
