@@ -18,7 +18,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from libs.config import PlatformSettings
 from libs.embedding import SUPPORTED_MODELS
@@ -78,6 +78,33 @@ class KnowledgeSettings(PlatformSettings):
     catalog_scope: Literal["all", "corpus-clinics"] = Field(
         default="all", validation_alias="KNOWLEDGE_CATALOG_SCOPE"
     )
+
+    # --- search (Phase 6, 06-01) ---
+    # OD-1: "ann" uses the HNSW index; "exact" forces a sequential scan (06-05 adds the fallback).
+    search_mode: Literal["ann", "exact"] = Field(default="ann", validation_alias="KNOWLEDGE_SEARCH_MODE")
+    # A2: query bounds, k bounds and the body cap (the cap is applied in 06-06).
+    search_query_max_chars: int = Field(
+        default=500, ge=1, le=2000, validation_alias="KNOWLEDGE_SEARCH_QUERY_MAX_CHARS"
+    )
+    search_k_default: int = Field(default=5, ge=1, le=50, validation_alias="KNOWLEDGE_SEARCH_K_DEFAULT")
+    search_k_max: int = Field(default=20, ge=1, le=50, validation_alias="KNOWLEDGE_SEARCH_K_MAX")
+    search_max_body_bytes: int = Field(
+        default=8192, ge=1024, le=65536, validation_alias="KNOWLEDGE_SEARCH_MAX_BODY_BYTES"
+    )
+    # One bounded attempt for the query embedding: a slow embedder must not hold the request.
+    search_embed_timeout_seconds: float = Field(
+        default=2.0, gt=0, le=10, validation_alias="KNOWLEDGE_SEARCH_EMBED_TIMEOUT_SECONDS"
+    )
+    # A3: hnsw.ef_search, applied transaction-locally with relaxed_order iterative scans.
+    hnsw_ef_search: int = Field(default=40, ge=1, le=1000, validation_alias="KNOWLEDGE_HNSW_EF_SEARCH")
+    # A6: advisory abstain threshold on the top-1 cosine similarity (06-09 recalibrates it).
+    abstain_threshold: float = Field(default=0.55, ge=0, le=1, validation_alias="KNOWLEDGE_ABSTAIN_THRESHOLD")
+
+    @model_validator(mode="after")
+    def _k_default_within_k_max(self) -> "KnowledgeSettings":
+        if self.search_k_default > self.search_k_max:
+            raise ValueError("search_k_default must not exceed search_k_max")
+        return self
 
     @field_validator("embedding_model")
     @classmethod

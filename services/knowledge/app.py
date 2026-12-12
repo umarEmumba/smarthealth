@@ -1,11 +1,13 @@
 """Knowledge service app factory: the API role over knowledge_db (Phase 4; D-10).
 
-Phase 4 serves health, readiness and one authenticated status route; ingestion,
-search and freshness arrive in later phases. The service owns knowledge_db and has
+Phase 4 serves health, readiness and one authenticated status route; Phase 6 adds the
+scoped search route (`POST /api/knowledge/search`). Ingestion runs in the worker and
+freshness arrives in a later phase. The service owns knowledge_db and has
 no URL, role or import for any other service's database (D-16).
 
 Every bearer token is verified LOCALLY with a `JwksClient` over Identity's public JWKS.
-The module imports neither pgvector nor fastembed: the test harness imports every
+The module imports neither pgvector, fastembed nor LangChain (the search route binds the
+query vector as text and casts it in SQL): the test harness imports every
 registered app at collection (research Pitfall 9), and the embedder is a separate
 container reached over HTTP.
 """
@@ -22,6 +24,7 @@ from libs.health import build_health_router
 from libs.observability.http_metrics import instrument_http
 from libs.observability.logging import configure_logging
 from libs.observability.otel import setup_tracing
+from services.knowledge.api.search import router as search_router
 from services.knowledge.api.status import ops_router
 from services.knowledge.api.status import router as status_router
 from services.knowledge.config import settings
@@ -40,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(build_health_router("knowledge", lambda: settings.database_url))
     app.include_router(ops_router)  # /ready: database plus the vector extension
     app.include_router(status_router)
+    app.include_router(search_router)  # POST /api/knowledge/search (Phase 6)
 
     # Every token is verified locally against Identity's cached public JWKS.
     app.state.key_resolver = JwksClient.from_settings(settings)
