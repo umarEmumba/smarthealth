@@ -209,7 +209,7 @@ Recommendation: **confirm** this table (it is consistent with the reviewed golde
 | patient with **no** token clinic | absent | `[ASSUMED, A1]` audiences public, **no clinic restriction** (a clinic-unbound public visitor; the reviewed golden set needs this: `exact-007` and `cross-003` are asked as `patient` with `clinic: null` and expect Riverside documents) |
 | patient with no token clinic | any clinic | `[ASSUMED, A1]` 403 (an unbound caller cannot claim a clinic) |
 | provider / front_desk with **no** token clinic | absent | `[ASSUMED, A1]` fail closed: network-wide rows only (`clinic_id IS NULL`); scheduling does the same (`_in_scope` returns False when `user.clinic_id is None`) |
-| non-admin, malformed token clinic (not a UUID) | any | fail closed as "no clinic" for staff, same as scheduling's `_user_clinic` returning `None` |
+| non-admin, malformed token clinic (not a UUID) | any | ~~fail closed as "no clinic" for staff, same as scheduling's `_user_clinic` returning `None`~~ **Superseded (owner decision 2026-12-12, OD-2 amendment): 403 `ScopeDenied` for every non-admin role, before any embed or SQL. Only an absent claim follows the unbound rows. See Open Questions 2 (RESOLVED).** |
 
 The golden set's `clinic` slug is the *asked-as* clinic. The evaluation maps `(role, clinic slug)` to a `Principal` whose clinic UUID is resolved from the eval store, so the same `resolve_scope` code runs in the gate.
 
@@ -485,7 +485,7 @@ assert "ix_chunks_embedding_hnsw" in {n.get("Index Name") for n in nodes}
 
 | # | Claim | Section | Risk if Wrong |
 |---|-------|---------|---------------|
-| A1 | Scope rule for callers with no clinic claim: patient unbound = public rows across clinics; provider/front_desk unbound = network-wide only; unbound callers cannot request a clinic (403) | Scope model | A different owner rule changes expected leakage tests and may make `exact-007`/`cross-003` unreachable; needs owner confirmation before plans lock |
+| A1 | Scope rule for callers with no clinic claim: patient unbound = public rows across clinics; provider/front_desk unbound = network-wide only; unbound callers cannot request a clinic (403) | Scope model | A different owner rule changes expected leakage tests and may make `exact-007`/`cross-003` unreachable; needs owner confirmation before plans lock. **Confirmed as OD-2; amended 2026-12-12: a malformed (present, non-UUID) claim is denied with 403 for non-admins, not treated as absent.** |
 | A2 | Bounds: query 500 chars, `k` default 5 max 20, body cap 8 KiB, embed timeout 2 s single attempt | Request Bounds | Too tight rejects legitimate queries; too loose weakens RET-05. Owner can adjust; tests read the same settings |
 | A3 | `ef_search` default 40 is enough on a clean store; use `relaxed_order` + materialized re-sort; no change to `m`/`ef_construction` | Pattern 1-3 | Measured on 43 queries only; if the eval store grows or the corpus changes, re-measure ANN-vs-exact overlap |
 | A4 | Exact-scan fallback on short results plus a `KNOWLEDGE_SEARCH_MODE` switch is the right RET-03 guarantee | Pattern 2 | Alternative (default to exact) trades latency for recall; owner may prefer it given the pollution finding |
@@ -498,20 +498,27 @@ assert "ix_chunks_embedding_hnsw" in {n.get("Index Name") for n in nodes}
 | A11 | Eval store = copy of live document chunks + corpus-clinic catalog chunks (embeddings included) | Evaluation design 1 | Depends on Phase 5 data being present in the live store; the test must precondition-check and fail with an instruction, not skip |
 | A12 | Out-of-scope `abstain` is advisory (flag) and not a server-side filter | Evaluation design 8 | A hard filter would drop valid hits (8/36 false abstains) |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All five questions were resolved at plan time (2026-12-11, owner decisions OD-1 to OD-4 recorded in the plans; OD-2 amended by the owner on 2026-12-12). Each entry keeps the original question and names its resolution and where it is implemented.
 
 1. **What to do about the polluted live store (owner-visible)?**
    - What we know: 99% of live chunks are catalog records, about two thirds of them test fixtures; HNSW quality on it is materially worse than exact; Phase 5 verification already flagged it ("Phase 6 relevance evaluation will run against it") and kept `KNOWLEDGE_CATALOG_SCOPE=all` by owner decision.
    - What's unclear: whether to (a) leave the store and rely on the fallback and exact mode, (b) re-ingest with `corpus-clinics` scope (needs an owner waiver recorded against D-18, as Phase 5 required), or (c) deactivate fixture clinics in the catalog (they would then be removed by the Phase 7 sync).
    - Recommendation: gate and calibrate on the clean eval store regardless; add the fallback and the exact-mode switch; present (b) or (c) to the owner at plan time and record the decision, because a mentor demo will hit the live store.
+   - **RESOLVED by OD-1 (owner, option a):** the live store is left as it is and never modified, deactivated or re-ingested in Phase 6. The relevance gate and the abstain calibration run on an isolated clean eval store (06-08, 06-09); search gets the short-result exact-scan fallback counted by `knowledge_search_fallback_total` and the `KNOWLEDGE_SEARCH_MODE=ann|exact` switch, default `ann` (06-01 setting, 06-05 behaviour). Options (b) and (c) are recorded in `docs/knowledge-retrieval-decisions.md` as owner options for a later pass (06-09 Task 3).
 
 2. **Scope rule for unbound callers (A1).** Confirm with the owner before the RET-02 tests are written.
+   - **RESOLVED by OD-2 (owner confirmed A1, amended 2026-12-12):** admin is unrestricted whatever its clinic claim (a requested clinic narrows admin to that clinic plus network-wide rows); a non-admin with clinic claim C sees rows with `clinic_id IS NULL OR clinic_id = C` and gets 403 for any other requested clinic; a patient with **no** clinic claim sees public rows across clinics; a provider or front_desk with **no** clinic claim sees network-wide rows only; an unbound non-admin who requests any clinic gets 403. **Amendment (owner decision, fail closed):** a non-admin whose clinic claim is **present but malformed** (not a UUID) is refused with `ScopeDenied` (403) before any embed or SQL; only an **absent** claim follows the unbound rows. This supersedes the "malformed = no clinic" row of the Scope model table above. Implemented by `resolve_scope` in 06-01, pinned by 06-04 (pure table and API matrix), recorded in the decision document by 06-09.
 
 3. **Where does the Week 5 assistant get its `Principal`?** The adapter takes a `Principal(role, clinic_id)`; the assistant must derive it from the verified token, never from user input. Document this in the adapter docstring; no code needed now.
+   - **RESOLVED in 06-07:** the adapter accepts a `Principal` only (never a raw token or a free-form role) and its module docstring requires derivation from a verified token; recorded as the 06-07 assumption "Research Open Question 3" (next to A21, the async-only adapter) and as threat T-6-26 with disposition **transfer** to the Week 5 assistant, which owns the derivation. No further Phase 6 code.
 
 4. **Should `chunks` get a btree on `(clinic_id, audience)`?** pgvector's docs suggest an index on the filter column can make exact search fast when conditions match few rows [CITED: README v0.8.7 "Filtering"]. At the current corpus size it is not needed; mention in the decision record, measure in Phase 8.
+   - **RESOLVED by A18 (06-05):** no btree and no migration in Phase 6; the decision record (06-09 Task 3, "Filtered HNSW settings") states it, and Phase 8 (RET-06) measures whether exact or fallback latency needs it.
 
 5. **Phase 7 interaction.** Carry-over `UPDATE generation_id` adds index entries per row (noted in `generations.py` docstring); search is unaffected, but bloat will show in the recall diagnostic. No Phase 6 action.
+   - **RESOLVED: no Phase 6 action** (informational for Phase 7 and the Phase 8 recall diagnostic).
 
 ## Environment Availability
 
