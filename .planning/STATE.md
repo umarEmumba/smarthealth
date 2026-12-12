@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 06
 current_phase_name: Scoped Semantic Search and Relevance
 status: executing
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-12-12T13:45:19.870Z"
+stopped_at: Completed 06-03-PLAN.md
+last_updated: "2026-12-12T13:49:26.451Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 06 execution started
-state_head: 8eabbf0c983108ad022a0754f18cde9083738fed
+state_head: fb6330a39786a9ad84a35d91857050f44a3b2380
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 31
-  completed_plans: 22
+  completed_plans: 23
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 06 (Scoped Semantic Search and Relevance) — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-12-12 — Phase 06 execution started
 
@@ -84,6 +84,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 05 P08 | 25min | 3 tasks | 13 files |
 | Phase 05 P09 | 5.5h | 3 tasks | 10 files |
 | Phase 06 P01 | 8min | 3 tasks | 13 files |
+| Phase 06 P03 | 12 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -131,6 +132,7 @@ Recent decisions affecting current work:
 - [Phase 05]: Review run via read-only claude CLI (no Agent tool); APPROVED, minor follow-ups only
 - [Phase 06]: 06-01: get_search_service is async because the session factory is bound to the running event loop; builds the SearchService once on first request
 - [Phase 06]: 06-01: ROLE_AUDIENCES confirmed in services/knowledge/scope.py; non-admin malformed clinic claim fails closed with ScopeDenied (OD-2 amendment)
+- [Phase 06]: 06-03: choose_threshold floors with a 1e-9 guard so the abstain threshold is strictly above every out-of-scope top-1 similarity
 
 ### Pending Todos
 
@@ -192,8 +194,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-12T13:45:19.788Z
-Stopped at: Completed 06-01-PLAN.md
+Last session: 2026-12-12T13:49:26.376Z
+Stopped at: Completed 06-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
