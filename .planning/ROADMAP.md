@@ -150,12 +150,12 @@ Plans:
 - Use the eval numbers to decide whether hybrid search (RET-09, deferred) is worth a later pass. Record the decision.
 - Size flag: 6 requirements on one code path. If needed, split into "Scoped search API" (RET-01, RET-02, RET-03, RET-05) and "Relevance evaluation and retriever adapter" (RET-04, RET-07).
 
-**Plans**: 2/10 plans executed (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
+**Plans**: 3/10 plans executed (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
 
 Plans:
 **Wave 1**
 - [x] 06-01-PLAN.md — Search tracer: settings, pure OD-2 scope resolver (malformed non-admin clinic claim denied), query embed, one scoped SQL statement with active-generation join and transaction-local HNSW settings, SearchService, POST /api/knowledge/search, shared seed matrix, citations (RET-01, RET-02) (wave 1)
-- [ ] 06-02-PLAN.md — langchain-core per-package legitimacy gate (blocking human), separate `retriever` extra with exact pin, static guards for images and tracing (RET-07) (wave 1)
+- [x] 06-02-PLAN.md — langchain-core per-package legitimacy gate (blocking human), separate `retriever` extra with exact pin, static guards for images and tracing (RET-07) (wave 1)
 - [x] 06-03-PLAN.md — Pure evaluation core: relevance judgement, hit@k/MRR per bucket, BM25 and seeded random baselines, eval-only RRF, single-sourced relevance_bar.json with calibration logic (RET-04) (wave 1)
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -256,7 +256,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 |-------|-----------|----------------|--------|-----------|
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
-| 6. Scoped Semantic Search and Relevance | v2.0 | 2/10 | In Progress|  |
+| 6. Scoped Semantic Search and Relevance | v2.0 | 3/10 | In Progress|  |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |
