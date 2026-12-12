@@ -7,6 +7,7 @@ response. The shared fixtures and the seed matrix live in `conftest.py`.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Iterator
 from typing import Any
 
@@ -14,6 +15,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
 
+from services.knowledge.config import settings
 from services.knowledge.search.models import CITATION_KEYS, HIT_KEYS, RESPONSE_KEYS
 from tests.knowledge.search.conftest import FakeQueryEmbedder, SeededSearch, token_for
 
@@ -131,3 +133,60 @@ async def test_admin_search_never_returns_inactive_generations(
     active = {row.text for row in search_app.rows.values() if row.generation_status == "active"}
     assert texts == active
     assert not any(value.startswith(("RETIRED-", "BUILDING-")) for value in texts)
+
+
+async def _front_desk_search(client: AsyncClient, search_app: SeededSearch, query: str) -> dict[str, Any]:
+    resp = await client.post(
+        "/api/knowledge/search",
+        json={"query": query, "k": 5},
+        headers=_bearer(token_for("front_desk", search_app.clinic_a)),
+    )
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+@pytest.mark.integration
+async def test_catalog_hit_cites_the_entity_without_a_page(
+    client: AsyncClient, search_app: SeededSearch
+) -> None:
+    target = search_app.rows["catalog_provider_a"]
+
+    body = await _front_desk_search(client, search_app, target.text)
+
+    first = body["results"][0]
+    assert first["text"] == target.text
+    assert first["citation"] == {
+        "document_id": target.document_id,
+        "title": "Catalog: providers",
+        "page": None,
+        "section": "provider",
+    }
+    assert uuid.UUID(first["citation"]["document_id"])
+
+
+@pytest.mark.integration
+async def test_document_hit_cites_title_page_and_section(
+    client: AsyncClient, search_app: SeededSearch
+) -> None:
+    target = search_app.rows["public_a"]
+
+    body = await _front_desk_search(client, search_app, target.text)
+
+    first = body["results"][0]
+    assert first["citation"]["document_id"] == target.document_id
+    assert first["ordinal"] == target.ordinal
+    assert first["citation"]["title"] == "Title public_a"
+    assert isinstance(first["citation"]["page"], int) and first["citation"]["page"] == target.page
+    assert first["citation"]["section"] == target.section
+
+
+@pytest.mark.integration
+async def test_abstain_flag_follows_the_threshold(client: AsyncClient, search_app: SeededSearch) -> None:
+    matched = await _front_desk_search(client, search_app, search_app.rows["public_a"].text)
+    unmatched = await _front_desk_search(client, search_app, "a query that matches no seeded chunk at all")
+
+    assert matched["results"][0]["score"] >= settings.abstain_threshold
+    assert matched["abstain"] is False
+    assert unmatched["results"], "results are always returned; abstain is advisory"
+    assert unmatched["results"][0]["score"] < settings.abstain_threshold
+    assert unmatched["abstain"] is True

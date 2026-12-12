@@ -22,11 +22,13 @@ from typing import Any, Literal, Protocol
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from libs.db.postgres import get_session_factory
 from libs.observability.logging import get_logger
 from services.knowledge.embedder_client import (
     EmbedderContractError,
     EmbedderUnavailable,
     TruncatedChunkError,
+    build_search_embedder_client,
 )
 from services.knowledge.scope import Principal, ScopeDenied, resolve_scope
 from services.knowledge.search.models import Citation, SearchHit, SearchRequest, SearchResponse
@@ -143,9 +145,21 @@ class SearchService:
         log.info("knowledge.search", **fields)
 
 
+def build_search_service(settings: Any) -> SearchService:
+    """The production composition: the search embedder client plus the knowledge_db session factory."""
+    return SearchService(
+        build_search_embedder_client(settings),
+        get_session_factory(settings.database_url),
+        mode=settings.search_mode,
+        ef_search=settings.hnsw_ef_search,
+        abstain_threshold=settings.abstain_threshold,
+    )
+
+
 __all__ = [
     "QueryEmbedder",
     "QueryTooLong",
     "SearchService",
     "SearchUnavailable",
+    "build_search_service",
 ]

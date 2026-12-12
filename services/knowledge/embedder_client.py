@@ -88,10 +88,23 @@ class EmbedderClient:
         if any((not isinstance(text, str)) or not text or len(text) > MAX_TEXT_CHARS for text in batch):
             raise EmbedderContractError("a text is empty or over the character limit")
 
+        response = await self._post({"mode": "document", "texts": batch})
+        return self._validate(response, len(batch))
+
+    async def embed_query(self, query: str) -> list[float]:
+        """The vector of one search query (mode "query"), or an exception. One attempt, no retry.
+
+        Used by the search path, which has its own short timeout (`build_search_embedder_client`);
+        a failure is the caller's to map, never retried here.
+        """
+        if not isinstance(query, str) or not query or len(query) > MAX_TEXT_CHARS:
+            raise EmbedderContractError("a text is empty or over the character limit")
+        response = await self._post({"mode": "query", "texts": [query]})
+        return self._validate(response, 1, expected_mode="query")[0]
+
+    async def _post(self, payload: dict[str, Any]) -> httpx.Response:
         try:
-            response = await self._http.post(
-                self._url, json={"mode": "document", "texts": batch}, timeout=self._timeout
-            )
+            response = await self._http.post(self._url, json=payload, timeout=self._timeout)
         except httpx.HTTPError as exc:
             # The class name only: an httpx message can echo a URL, never the texts, but keep it fixed.
             raise EmbedderUnavailable(type(exc).__name__) from None
@@ -103,15 +116,19 @@ class EmbedderClient:
             raise EmbedderUnavailable("server error", status)
         if status != 200:
             raise EmbedderContractError("unexpected status", status)
-        return self._validate(response, len(batch))
+        return response
 
-    def _validate(self, response: httpx.Response, count: int) -> list[list[float]]:
+    def _validate(
+        self, response: httpx.Response, count: int, *, expected_mode: str | None = None
+    ) -> list[list[float]]:
         try:
             body: Any = response.json()
         except ValueError:
             raise EmbedderContractError("response is not JSON") from None
         if not isinstance(body, dict):
             raise EmbedderContractError("response is not an object")
+        if expected_mode is not None and body.get("mode") != expected_mode:
+            raise EmbedderContractError("mode mismatch")
         if body.get("model") != self._model:
             raise EmbedderContractError("model mismatch")
         if body.get("dim") != self._dim:
@@ -145,6 +162,16 @@ def build_embedder_client(settings: Any) -> EmbedderClient:
     )
 
 
+def build_search_embedder_client(settings: Any) -> EmbedderClient:
+    """The search path's client: its own `httpx.AsyncClient` at the short search timeout, so a slow
+    embedder fails the request quickly instead of holding it for the ingestion timeout."""
+    timeout = settings.search_embed_timeout_seconds
+    http = httpx.AsyncClient(timeout=httpx.Timeout(timeout))
+    return EmbedderClient(
+        settings.embedder_url, http, expected_model=settings.embedding_model, timeout=timeout
+    )
+
+
 __all__ = [
     "EXPECTED_DIM",
     "MAX_TEXTS",
@@ -154,4 +181,5 @@ __all__ = [
     "EmbedderUnavailable",
     "TruncatedChunkError",
     "build_embedder_client",
+    "build_search_embedder_client",
 ]

@@ -8,16 +8,18 @@ fixed strings that never echo the query: 403 `clinic not in scope`, 422 `query_t
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from libs.auth.current_user import AuthenticatedUser, get_current_user
+from services.knowledge.config import settings
 from services.knowledge.scope import Principal, ScopeDenied
 from services.knowledge.search.models import SearchRequest, SearchResponse
 from services.knowledge.search.service import (
     QueryTooLong,
     SearchService,
     SearchUnavailable,
+    build_search_service,
 )
 
 router = APIRouter(prefix="/api/knowledge", tags=["knowledge"])
@@ -26,11 +28,17 @@ _RETRY_AFTER = {"Retry-After": "5"}
 _UNAVAILABLE_BODY = {"detail": "search unavailable"}
 
 
-def get_search_service(request: Request) -> SearchService:
-    """The process's search service; with none composed, the route's fixed 503 (never a 500)."""
+async def get_search_service(request: Request) -> SearchService:
+    """The process's search service, composed once on the first request and reused.
+
+    `async` on purpose: the session factory is bound to the RUNNING event loop, which a sync
+    dependency (run in a worker thread) does not have; it also makes the build atomic, since
+    nothing awaits between the check and the store.
+    """
     service = getattr(request.app.state, "search_service", None)
     if service is None:
-        raise HTTPException(status_code=503, detail="search unavailable", headers=_RETRY_AFTER)
+        service = build_search_service(settings)
+        request.app.state.search_service = service
     return service
 
 
