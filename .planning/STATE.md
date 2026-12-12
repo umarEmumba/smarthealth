@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 6
+current_phase: 06
 current_phase_name: Scoped Semantic Search and Relevance
-status: planning
-stopped_at: Phase 5 complete, ready to plan Phase 6
-last_updated: "2026-12-11T16:48:38.609Z"
-last_activity: 2026-12-11
-last_activity_desc: Phase 5 complete, transitioned to Phase 6
-state_head: 9fb31072a3fcdde13f128615e375755d2953ed15
+status: executing
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-12-12T13:45:19.870Z"
+last_activity: 2026-12-12
+last_activity_desc: Phase 06 execution started
+state_head: 8eabbf0c983108ad022a0754f18cde9083738fed
 progress:
   total_phases: 6
   completed_phases: 2
-  total_plans: 21
-  completed_plans: 21
+  total_plans: 31
+  completed_plans: 22
   percent: 33
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 05 — Corpus and Ingestion
+**Current focus:** Phase 06 — Scoped Semantic Search and Relevance
 
 ## Current Position
 
-Phase: 6 — Scoped Semantic Search and Relevance
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-11 — Phase 5 complete, transitioned to Phase 6
+Phase: 06 (Scoped Semantic Search and Relevance) — EXECUTING
+Plan: 2 of 10
+Status: Ready to execute
+Last activity: 2026-12-12 — Phase 06 execution started
 
 Progress: [███░░░░░░░] 33%
 
@@ -83,6 +83,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 05 P07 | 99min | 3 tasks | 15 files |
 | Phase 05 P08 | 25min | 3 tasks | 13 files |
 | Phase 05 P09 | 5.5h | 3 tasks | 10 files |
+| Phase 06 P01 | 8min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -128,6 +129,8 @@ Recent decisions affecting current work:
 - [Phase 05]: ING-05 and ING-06 closed by 05-09 canary and kill test
 - [Phase 05]: Gate fix: ingest CLI failed-start mapping uses except clauses (classify guard)
 - [Phase 05]: Review run via read-only claude CLI (no Agent tool); APPROVED, minor follow-ups only
+- [Phase 06]: 06-01: get_search_service is async because the session factory is bound to the running event loop; builds the SearchService once on first request
+- [Phase 06]: 06-01: ROLE_AUDIENCES confirmed in services/knowledge/scope.py; non-admin malformed clinic claim fails closed with ScopeDenied (OD-2 amendment)
 
 ### Pending Todos
 
@@ -189,8 +192,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-11T16:00:22.675Z
-Stopped at: Phase 5 complete, ready to plan Phase 6
+Last session: 2026-12-12T13:45:19.788Z
+Stopped at: Completed 06-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

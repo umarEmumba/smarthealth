@@ -33,8 +33,8 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 
 ### Retrieval
 
-- [ ] **RET-01**: `POST /api/knowledge/search` returns the top-k chunks with scores and citations (document, page or section) and never the embedding vectors, and the query text is not logged or traced.
-- [ ] **RET-02**: Role visibility (public, staff, admin) and clinic scope come from the token and are applied in the same SQL statement as the vector search; negative tests across the four roles and two clinics prove there is no cross-clinic or above-role leakage, and a request for another clinic returns 403.
+- [x] **RET-01**: `POST /api/knowledge/search` returns the top-k chunks with scores and citations (document, page or section) and never the embedding vectors, and the query text is not logged or traced.
+- [x] **RET-02**: Role visibility (public, staff, admin) and clinic scope come from the token and are applied in the same SQL statement as the vector search; negative tests across the four roles and two clinics prove there is no cross-clinic or above-role leakage, and a request for another clinic returns 403.
 - [ ] **RET-03**: A filtered search returns k results whenever k matching chunks exist (iterative HNSW scan set per transaction), and an `EXPLAIN` test shows the index path with sequential scans disabled.
 - [ ] **RET-04**: A hand-written golden-query set (paraphrase, exact-term, cross-document, out-of-scope and filtered buckets) is scored with hit@1/3/5 and MRR against keyword and random baselines; it runs from a CLI and as a non-skippable pytest, a random embedder fails the quality bar, and an abstain threshold is calibrated.
 - [ ] **RET-05**: Search bounds the request body and query length and answers 503 when the embedder is unavailable, rather than returning empty results.
@@ -95,8 +95,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ING-04 | Phase 5 | Complete |
 | ING-05 | Phase 5 | Complete |
 | ING-06 | Phase 5 | Complete |
-| RET-01 | Phase 6 | Pending |
-| RET-02 | Phase 6 | Pending |
+| RET-01 | Phase 6 | Complete |
+| RET-02 | Phase 6 | Complete |
 | RET-03 | Phase 6 | Pending |
 | RET-04 | Phase 6 | Pending |
 | RET-05 | Phase 6 | Pending |
