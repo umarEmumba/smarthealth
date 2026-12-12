@@ -150,11 +150,28 @@ Plans:
 - Use the eval numbers to decide whether hybrid search (RET-09, deferred) is worth a later pass. Record the decision.
 - Size flag: 6 requirements on one code path. If needed, split into "Scoped search API" (RET-01, RET-02, RET-03, RET-05) and "Relevance evaluation and retriever adapter" (RET-04, RET-07).
 
-**Plans**: TBD
+**Plans**: 10 plans (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
 
 Plans:
+**Wave 1**
+- [ ] 06-01-PLAN.md — Search tracer: settings, pure OD-2 scope resolver, query embed, one scoped SQL statement with active-generation join and transaction-local HNSW settings, SearchService, POST /api/knowledge/search, citations (RET-01, RET-02) (wave 1)
+- [ ] 06-02-PLAN.md — langchain-core per-package legitimacy gate (blocking human), separate `retriever` extra with exact pin, static guards for images and tracing (RET-07) (wave 1)
+- [ ] 06-03-PLAN.md — Pure evaluation core: relevance judgement, hit@k/MRR per bucket, BM25 and seeded random baselines, eval-only RRF, single-sourced relevance_bar.json with calibration logic (RET-04) (wave 1)
 
-- [ ] TBD (run /gsd-plan-phase 6 to break down)
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 06-04-PLAN.md — RET-02 matrix: 4 roles x 2 clinics, 403, unbound and admin rules, inactive generations, same-statement predicate capture; one ROLE_AUDIENCES definition (wave 2)
+- [ ] 06-05-PLAN.md — Filtered HNSW correctness: iterative scan on 3,000 vectors, EXPLAIN index path, materialized re-sort, exact fallback and KNOWLEDGE_SEARCH_MODE (OD-1), stage metrics and spans (RET-03) (wave 2)
+- [ ] 06-06-PLAN.md — Request bounds: shared body-limit middleware in libs, 413/422 without echo, 503 never empty (RET-05) (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 06-07-PLAN.md — ScopedKnowledgeRetriever (BaseRetriever) equal to the API, tracing refused, query-text canary over all sinks and LangChain callbacks (RET-07, RET-01) (wave 3)
+- [ ] 06-08-PLAN.md — Clean eval store copied read-only from the live store, golden set through production search, baselines and diagnostics, broken embedders fail the bar, evaluation CLI, data/golden in the image (RET-04) (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 06-09-PLAN.md — Non-skippable real-model gate inside the knowledge container (OD-3), abstain calibration pinned to model and corpus, decision record incl. RET-09 defer (RET-04) (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 06-10-PLAN.md — Regression against the Phase 5 baseline, Semgrep, atlas-code-reviewer-agent gate (wave 5)
 
 ### Phase 7: Index Freshness
 
