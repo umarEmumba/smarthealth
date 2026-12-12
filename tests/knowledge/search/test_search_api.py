@@ -2,159 +2,24 @@
 
 Task 1 tracer: one admin search crosses the gateway, the route, the pure scope resolver, the
 injected query embedder, the one scoped SQL statement (real Postgres, pgvector) and the cited
-response. The fixtures below are the tracer's own three-chunk seed; Task 2 moves them into
-`conftest.py` unchanged and grows the seed.
+response. The shared fixtures and the seed matrix live in `conftest.py`.
 """
 
 from __future__ import annotations
 
-import hashlib
-import math
-import random
-import uuid
-from collections.abc import AsyncIterator, Iterator
-from dataclasses import dataclass, replace
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
-import pytest_asyncio
 from httpx import AsyncClient
+from sqlalchemy import text
 
-from services.identity.security.signing import create_access_token
-from services.knowledge.api.search import get_search_service
-from services.knowledge.config import settings
-from services.knowledge.repository.models import Chunk, Document, Generation
 from services.knowledge.search.models import CITATION_KEYS, HIT_KEYS, RESPONSE_KEYS
-from services.knowledge.search.service import SearchService
-from tests.conftest import harness_apps
-from tests.knowledge.conftest import KnowledgeTestDB
-
-MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-
-
-class FakeQueryEmbedder:
-    """Deterministic unit vectors from a SHA-256 seed of the text; counts calls, can fail on demand."""
-
-    def __init__(self) -> None:
-        self.calls = 0
-        self.fail_with: BaseException | None = None
-
-    @staticmethod
-    def vector_for(text: str) -> list[float]:
-        seed = int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
-        rng = random.Random(seed)
-        raw = [rng.gauss(0.0, 1.0) for _ in range(384)]
-        norm = math.sqrt(sum(x * x for x in raw))
-        return [x / norm for x in raw]
-
-    async def embed_query(self, query: str) -> list[float]:
-        self.calls += 1
-        if self.fail_with is not None:
-            raise self.fail_with
-        return self.vector_for(query)
-
-
-@dataclass(frozen=True, slots=True)
-class SeedRow:
-    key: str
-    audience: str
-    clinic: str | None  # "A", "B" or None (network-wide)
-    source_kind: str
-    generation_status: str
-    page: int | None
-    section: str | None
-    text: str
-    document_id: str = ""
-    ordinal: str = ""
-
-
-@dataclass(slots=True)
-class SeededSearch:
-    db: KnowledgeTestDB
-    clinic_a: uuid.UUID
-    clinic_b: uuid.UUID
-    rows: dict[str, SeedRow]
-    embedder: FakeQueryEmbedder
-    service: SearchService
-
-
-def token_for(role: str, clinic_id: uuid.UUID | str | None) -> str:
-    clinic = str(clinic_id) if isinstance(clinic_id, uuid.UUID) else clinic_id
-    return create_access_token(str(uuid.uuid4()), role, clinic)[0]
+from tests.knowledge.search.conftest import FakeQueryEmbedder, SeededSearch, token_for
 
 
 def _bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
-
-
-_TRACER_ROWS = (
-    SeedRow("public_network", "public", None, "document", "active", 1, "Overview", "Tracer public network chunk"),
-    SeedRow("public_a", "public", "A", "document", "active", 2, "Fees", "Tracer public clinic A chunk"),
-    SeedRow("staff_b", "staff", "B", "document", "active", 3, "Rota", "Tracer staff clinic B chunk"),
-)
-
-
-@pytest_asyncio.fixture
-async def seeded_search(knowledge_schema: KnowledgeTestDB) -> AsyncIterator[SeededSearch]:
-    clinic_a, clinic_b = uuid.uuid4(), uuid.uuid4()
-    clinics = {"A": clinic_a, "B": clinic_b, None: None}
-    embedder = FakeQueryEmbedder()
-    rows: dict[str, SeedRow] = {}
-    async with knowledge_schema.session_factory() as session:
-        async with session.begin():
-            for seed in _TRACER_ROWS:
-                source_id = f"doc-{seed.key}"
-                generation = Generation(
-                    source_kind=seed.source_kind, source_id=source_id, status=seed.generation_status
-                )
-                session.add(generation)
-                session.add(
-                    Document(
-                        source_kind=seed.source_kind,
-                        source_id=source_id,
-                        title=f"Title {seed.key}",
-                        audience=seed.audience,
-                        clinic_id=clinics[seed.clinic],
-                    )
-                )
-                await session.flush()
-                session.add(
-                    Chunk(
-                        generation_id=generation.id,
-                        document_id=source_id,
-                        ordinal="c0001",
-                        page=seed.page,
-                        section=seed.section,
-                        clinic_id=clinics[seed.clinic],
-                        audience=seed.audience,
-                        model=MODEL,
-                        dimension=384,
-                        chunker_version="test",
-                        content_hash=hashlib.sha256(seed.text.encode()).hexdigest(),
-                        text=seed.text,
-                        token_count=8,
-                        embedding=FakeQueryEmbedder.vector_for(seed.text),
-                    )
-                )
-                rows[seed.key] = replace(seed, document_id=source_id, ordinal="c0001")
-    service = SearchService(
-        embedder,
-        knowledge_schema.session_factory,
-        mode=settings.search_mode,
-        ef_search=settings.hnsw_ef_search,
-        abstain_threshold=settings.abstain_threshold,
-    )
-    yield SeededSearch(knowledge_schema, clinic_a, clinic_b, rows, embedder, service)
-
-
-@pytest.fixture
-def search_app(seeded_search: SeededSearch) -> Iterator[SeededSearch]:
-    app = harness_apps()["knowledge"]
-    app.dependency_overrides[get_search_service] = lambda: seeded_search.service
-    try:
-        yield seeded_search
-    finally:
-        app.dependency_overrides.pop(get_search_service, None)
 
 
 def _walk(node: Any) -> Iterator[Any]:
@@ -204,3 +69,65 @@ async def test_search_requires_authentication(client: AsyncClient, search_app: S
     resp = await client.post("/api/knowledge/search", json={"query": "anything", "k": 3})
 
     assert resp.status_code == 401
+
+
+EXPECTED_MATRIX = {
+    ("public_network", "public", None, "document", "active"),
+    ("public_a", "public", "A", "document", "active"),
+    ("public_b", "public", "B", "document", "active"),
+    ("staff_network", "staff", None, "document", "active"),
+    ("staff_a", "staff", "A", "document", "active"),
+    ("staff_b", "staff", "B", "document", "active"),
+    ("admin_network", "admin", None, "document", "active"),
+    ("admin_a", "admin", "A", "document", "active"),
+    ("catalog_provider_a", "public", "A", "catalog", "active"),
+    ("retired", "public", None, "document", "retired"),
+    ("building", "public", None, "document", "building"),
+}
+
+
+@pytest.mark.integration
+async def test_seed_matrix_is_complete(seeded_search: SeededSearch) -> None:
+    seeded = {
+        (row.key, row.audience, row.clinic, row.source_kind, row.generation_status)
+        for row in seeded_search.rows.values()
+    }
+    assert seeded == EXPECTED_MATRIX
+
+    async with seeded_search.db.session_factory() as session:
+        stored = (
+            await session.execute(
+                text(
+                    "SELECT c.text, c.embedding::text AS embedding, g.status, c.audience "
+                    "FROM chunks c JOIN generations g ON g.id = c.generation_id"
+                )
+            )
+        ).all()
+    assert len(stored) == len(EXPECTED_MATRIX)
+    by_text = {row.text: row for row in seeded_search.rows.values()}
+    for chunk_text, embedding, status, audience in stored:
+        seed = by_text[chunk_text]
+        assert (status, audience) == (seed.generation_status, seed.audience)
+        vector = [float(value) for value in embedding.strip("[]").split(",")]
+        expected = FakeQueryEmbedder.vector_for(chunk_text)
+        assert len(vector) == len(expected) == 384
+        assert max(abs(a - b) for a, b in zip(vector, expected, strict=True)) < 1e-6
+
+
+@pytest.mark.integration
+async def test_admin_search_never_returns_inactive_generations(
+    client: AsyncClient, search_app: SeededSearch
+) -> None:
+    retired = search_app.rows["retired"]
+
+    resp = await client.post(
+        "/api/knowledge/search",
+        json={"query": retired.text, "k": 20},
+        headers=_bearer(token_for("admin", None)),
+    )
+
+    assert resp.status_code == 200, resp.text
+    texts = {hit["text"] for hit in resp.json()["results"]}
+    active = {row.text for row in search_app.rows.values() if row.generation_status == "active"}
+    assert texts == active
+    assert not any(value.startswith(("RETIRED-", "BUILDING-")) for value in texts)
