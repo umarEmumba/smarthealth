@@ -20,7 +20,11 @@ from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import Boolean, Integer, Text, bindparam, text
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from prometheus_client import REGISTRY
+from sqlalchemy import Boolean, Integer, Text, bindparam, event, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -28,13 +32,18 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from libs.auth.roles import Role
 from services.knowledge.config import settings as knowledge_settings
 from services.knowledge.repository.models import Generation
-from services.knowledge.scope import Principal, SearchScope, resolve_scope
+from services.knowledge.scope import Principal, ScopeDenied, SearchScope, resolve_scope
+from services.knowledge.embedder_client import EmbedderUnavailable
 from services.knowledge.search import repository
+from services.knowledge.search import service as service_module
+from services.knowledge.search.metrics import observe_stage, record_outcome
+from services.knowledge.search.models import SearchRequest
 from services.knowledge.search.repository import (
     scoped_search,
     search_params,
     search_statement,
 )
+from services.knowledge.search.service import SearchService, SearchUnavailable
 from tests.knowledge.conftest import KnowledgeTestDB
 
 MODEL = "sentence-transformers/all-MiniLM-L6-v2"
@@ -358,3 +367,189 @@ async def test_hnsw_settings_revert_after_the_transaction(
     assert ef_after == ef_before
     assert indexscan == "on"
     assert bitmapscan == "on"
+
+
+# --- Task 3: metrics and spans (06-05) -----------------------------------------------------------
+
+ALLOWED_SPAN_KEYS = {
+    "search.k",
+    "search.result_count",
+    "search.mode",
+    "search.fallback",
+    "search.role",
+    "search.outcome",
+    "error.type",
+}
+
+
+class _TableEmbedder:
+    """Returns the fixture's query vector, or raises on demand."""
+
+    def __init__(self, vector: list[float], fail_with: BaseException | None = None) -> None:
+        self._vector = vector
+        self._fail_with = fail_with
+
+    async def embed_query(self, query: str) -> list[float]:
+        if self._fail_with is not None:
+            raise self._fail_with
+        return self._vector
+
+
+def _service(
+    table: FilteredTable,
+    *,
+    mode: str = "ann",
+    tracer: Any = None,
+    fail_with: BaseException | None = None,
+) -> SearchService:
+    return SearchService(
+        _TableEmbedder(table.query, fail_with),
+        table.db.session_factory,
+        mode=mode,  # type: ignore[arg-type]
+        ef_search=40,
+        abstain_threshold=0.55,
+        tracer=tracer,
+    )
+
+
+def _sample(name: str, **labels: str) -> float:
+    return REGISTRY.get_sample_value(name, labels) or 0.0
+
+
+def _stage_count(stage: str, outcome: str) -> float:
+    return _sample("knowledge_search_stage_seconds_count", stage=stage, outcome=outcome)
+
+
+def _force_ann_through_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Route the service's ANN statement through the HNSW index (see `force_hnsw`)."""
+    real = service_module.scoped_search
+    exact_settings = (*repository.EXACT_SETTINGS, ("enable_seqscan", "on"), ("enable_sort", "on"))
+
+    async def forced(session: Any, scope: SearchScope, vector: Any, k: int, **kwargs: Any) -> Any:
+        await force_hnsw(session)
+        with patch.object(repository, "EXACT_SETTINGS", exact_settings):
+            return await real(session, scope, vector, k, **kwargs)
+
+    monkeypatch.setattr(service_module, "scoped_search", forced)
+
+
+@pytest.mark.integration
+async def test_fallback_search_records_fallback_and_stage_metrics(
+    filtered_table: FilteredTable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(repository, "ITERATIVE_SCAN_MODE", "off")
+    _force_ann_through_service(monkeypatch)
+    fallback_before = _sample("knowledge_search_fallback_total")
+    stages_before = {s: _stage_count(s, "ok") for s in ("embed", "db", "total")}
+    requests_before = _sample("knowledge_search_requests_total", outcome="ok", role="patient")
+    top_before = _sample("knowledge_search_top_score_count")
+
+    response = await _service(filtered_table).search(
+        Principal(Role.PATIENT, str(filtered_table.clinic_a)), SearchRequest(query="any query", k=10)
+    )
+
+    assert len(response.results) == 10
+    assert _sample("knowledge_search_fallback_total") == fallback_before + 1
+    for stage, before in stages_before.items():
+        assert _stage_count(stage, "ok") == before + 1, stage
+    assert _sample("knowledge_search_requests_total", outcome="ok", role="patient") == requests_before + 1
+    assert _sample("knowledge_search_top_score_count") == top_before + 1
+
+
+@pytest.mark.integration
+async def test_empty_scope_search_counts_an_empty_outcome_for_the_role(
+    filtered_table: FilteredTable,
+) -> None:
+    empty_before = _sample("knowledge_search_empty_total")
+    requests_before = _sample("knowledge_search_requests_total", outcome="empty", role="patient")
+    total_before = _stage_count("total", "empty")
+
+    response = await _service(filtered_table, mode="exact").search(
+        Principal(Role.PATIENT, str(uuid.uuid4())), SearchRequest(query="any query", k=10)
+    )
+
+    assert response.results == []
+    assert response.abstain is True
+    assert _sample("knowledge_search_empty_total") == empty_before + 1
+    assert _sample("knowledge_search_requests_total", outcome="empty", role="patient") == requests_before + 1
+    assert _stage_count("total", "empty") == total_before + 1
+
+
+def test_metric_labels_outside_the_fixed_sets_are_refused() -> None:
+    with pytest.raises(ValueError):
+        record_outcome("leaked", "patient")
+    with pytest.raises(ValueError):
+        record_outcome("ok", "someone-else")
+    with pytest.raises(ValueError):
+        observe_stage("parse", "ok", 0.1)
+    with pytest.raises(ValueError):
+        observe_stage("db", "leaked", 0.1)
+
+
+@pytest.mark.integration
+async def test_spans_carry_only_allowed_attributes_and_no_query(
+    filtered_table: FilteredTable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("OTEL_SDK_DISABLED", raising=False)  # the SDK provider reads it at construction
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer("test.knowledge.search")
+    monkeypatch.setattr(repository, "ITERATIVE_SCAN_MODE", "off")
+    _force_ann_through_service(monkeypatch)
+    canary = "CANARY-QUERY-" + uuid.uuid4().hex
+    patient = Principal(Role.PATIENT, str(filtered_table.clinic_a))
+    request = SearchRequest(query=canary, k=10)
+
+    await _service(filtered_table, tracer=tracer).search(patient, request)
+    with pytest.raises(SearchUnavailable):
+        await _service(
+            filtered_table, tracer=tracer, fail_with=EmbedderUnavailable("transport")
+        ).search(patient, request)
+    with pytest.raises(ScopeDenied):
+        await _service(filtered_table, tracer=tracer).search(
+            patient, SearchRequest(query=canary, k=10, clinic_id=uuid.uuid4())
+        )
+
+    spans = exporter.get_finished_spans()
+    names = {span.name for span in spans}
+    assert {"knowledge.search", "knowledge.search.embed", "knowledge.search.db"} <= names
+    for span in spans:
+        assert set(span.attributes or {}) <= ALLOWED_SPAN_KEYS, span.name
+        assert canary not in repr(dict(span.attributes or {}))
+        assert not span.events  # exception events would carry messages
+    roots = [span for span in spans if span.name == "knowledge.search"]
+    assert [dict(span.attributes or {})["search.outcome"] for span in roots] == ["ok", "unavailable", "denied"]
+    ok = dict(roots[0].attributes or {})
+    assert ok["search.result_count"] == 10
+    assert ok["search.fallback"] is True
+    assert ok["search.mode"] == "ann"
+    assert ok["search.role"] == "patient"
+    assert dict(roots[1].attributes or {})["error.type"] == "SearchUnavailable"
+    assert dict(roots[2].attributes or {})["error.type"] == "ScopeDenied"
+    provider.shutdown()
+
+
+@pytest.mark.integration
+async def test_exact_service_never_runs_the_ann_statement(filtered_table: FilteredTable) -> None:
+    captured: list[str] = []
+
+    def capture(conn: Any, cursor: Any, statement: str, parameters: Any, context: Any, executemany: Any) -> None:
+        captured.append(f"{statement} {parameters!r}")
+
+    engine = filtered_table.db.engine.sync_engine
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        principal = Principal(Role.PATIENT, str(filtered_table.clinic_a))
+        await _service(filtered_table, mode="exact").search(principal, SearchRequest(query="q", k=10))
+        exact_calls = list(captured)
+        captured.clear()
+        await _service(filtered_table, mode="ann").search(principal, SearchRequest(query="q", k=10))
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+
+    assert exact_calls
+    assert not any("hnsw.iterative_scan" in call for call in exact_calls)
+    assert any("enable_indexscan" in call for call in exact_calls)
+    # positive control: the capture does see the ANN settings in ann mode
+    assert any("hnsw.iterative_scan" in call for call in captured)

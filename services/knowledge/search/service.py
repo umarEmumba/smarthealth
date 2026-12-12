@@ -19,6 +19,8 @@ import time
 from collections.abc import Callable
 from typing import Any, Literal, Protocol
 
+from opentelemetry import trace
+from opentelemetry.trace import Span, Status, StatusCode, Tracer
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,9 +32,10 @@ from services.knowledge.embedder_client import (
     TruncatedChunkError,
     build_search_embedder_client,
 )
-from services.knowledge.scope import Principal, ScopeDenied, resolve_scope
+from services.knowledge.scope import Principal, ScopeDenied, SearchScope, resolve_scope
+from services.knowledge.search import metrics
 from services.knowledge.search.models import Citation, SearchHit, SearchRequest, SearchResponse
-from services.knowledge.search.repository import scoped_search
+from services.knowledge.search.repository import SearchRows, scoped_search
 
 log = get_logger(__name__)
 
@@ -65,61 +68,155 @@ class SearchService:
         mode: Literal["ann", "exact"],
         ef_search: int,
         abstain_threshold: float,
+        tracer: Tracer | None = None,
     ) -> None:
+        self._tracer = tracer or trace.get_tracer("services.knowledge.search")
         self._embedder = embedder
         self._session_factory = session_factory
         self._mode = mode
         self._ef_search = ef_search
         self._abstain_threshold = abstain_threshold
 
+    def _span(self, name: str) -> Any:
+        # Exception events would carry exception messages; failures are reported by class name only.
+        return self._tracer.start_as_current_span(
+            name, record_exception=False, set_status_on_exception=False
+        )
+
     async def search(self, principal: Principal, request: SearchRequest) -> SearchResponse:
         started = time.monotonic()
+        total_started = time.perf_counter()
         role = getattr(principal.role, "value", str(principal.role))
-        try:
-            scope = resolve_scope(principal, request.clinic_id)
-        except ScopeDenied as exc:
-            self._log(role, request.k, 0, "denied", started, exc)
-            raise
+        role_label = role if role in metrics.ROLES else None
+        stages: dict[str, float] = {}
+        outcome: str | None = None
+        failure: BaseException | None = None
+        found: SearchRows | None = None
+        count = 0
 
-        try:
+        with self._span("knowledge.search") as span:
+            span.set_attribute("search.k", request.k)
+            span.set_attribute("search.role", role_label or "unknown")
             try:
-                vector = await self._embedder.embed_query(request.query)
-            except TruncatedChunkError:
-                raise QueryTooLong from None
-            except (EmbedderUnavailable, EmbedderContractError):
-                raise SearchUnavailable("embedder") from None
+                try:
+                    scope = resolve_scope(principal, request.clinic_id)
+                except ScopeDenied as exc:
+                    outcome, failure = "denied", exc
+                    self._log(role, request.k, 0, "denied", started, exc)
+                    raise
 
+                try:
+                    vector = await self._embed(request.query, stages)
+                    found = await self._query(scope, vector, request.k, stages)
+                except QueryTooLong as exc:
+                    outcome, failure = "query_too_long", exc
+                    self._log(role, request.k, 0, "failed", started, exc)
+                    raise
+                except SearchUnavailable as exc:
+                    outcome, failure = "unavailable", exc
+                    self._log(role, request.k, 0, "failed", started, exc)
+                    raise
+
+                hits = [
+                    SearchHit(
+                        text=row.text,
+                        score=1.0 - row.distance,
+                        ordinal=row.ordinal,
+                        citation=Citation(
+                            document_id=row.document_id,
+                            title=row.title,
+                            page=row.page,
+                            section=row.section,
+                        ),
+                    )
+                    for row in found.rows
+                ]
+                count = len(hits)
+                outcome = "ok" if hits else "empty"
+                abstain = not hits or hits[0].score < self._abstain_threshold
+                self._log(role, request.k, count, "served", started, None, mode=found.mode)
+                return SearchResponse(results=hits, abstain=abstain)
+            except BaseException as exc:
+                if failure is None:
+                    failure = exc
+                raise
+            finally:
+                stages["total"] = time.perf_counter() - total_started
+                self._finish(span, role_label, outcome, failure, found, count, stages)
+
+    async def _embed(self, query: str, stages: dict[str, float]) -> list[float]:
+        started = time.perf_counter()
+        with self._span("knowledge.search.embed") as span:
+            try:
+                return await self._embedder.embed_query(query)
+            except TruncatedChunkError as exc:
+                self._fail_span(span, exc)
+                raise QueryTooLong from None
+            except (EmbedderUnavailable, EmbedderContractError) as exc:
+                self._fail_span(span, exc)
+                raise SearchUnavailable("embedder") from None
+            finally:
+                stages["embed"] = time.perf_counter() - started
+
+    async def _query(
+        self, scope: SearchScope, vector: list[float], k: int, stages: dict[str, float]
+    ) -> SearchRows:
+        started = time.perf_counter()
+        with self._span("knowledge.search.db") as span:
+            span.set_attribute("search.k", k)
+            span.set_attribute("search.mode", self._mode)
             try:
                 async with self._session_factory() as session:
                     async with session.begin():
                         found = await scoped_search(
-                            session,
-                            scope,
-                            vector,
-                            request.k,
-                            ef_search=self._ef_search,
-                            mode=self._mode,
+                            session, scope, vector, k, ef_search=self._ef_search, mode=self._mode
                         )
-            except (SQLAlchemyError, OSError, TimeoutError):
+            except (SQLAlchemyError, OSError, TimeoutError) as exc:
+                self._fail_span(span, exc)
                 raise SearchUnavailable("database") from None
-        except (QueryTooLong, SearchUnavailable) as exc:
-            self._log(role, request.k, 0, "failed", started, exc)
-            raise
+            finally:
+                stages["db"] = time.perf_counter() - started
+            span.set_attribute("search.result_count", len(found.rows))
+            span.set_attribute("search.fallback", found.fallback_used)
+            return found
 
-        hits = [
-            SearchHit(
-                text=row.text,
-                score=1.0 - row.distance,
-                ordinal=row.ordinal,
-                citation=Citation(
-                    document_id=row.document_id, title=row.title, page=row.page, section=row.section
-                ),
-            )
-            for row in found.rows
-        ]
-        abstain = not hits or hits[0].score < self._abstain_threshold
-        self._log(role, request.k, len(hits), "served", started, None, mode=found.mode)
-        return SearchResponse(results=hits, abstain=abstain)
+    @staticmethod
+    def _fail_span(span: Span, exc: BaseException) -> None:
+        span.set_attribute("error.type", type(exc).__name__)
+        span.set_status(Status(StatusCode.ERROR))
+
+    def _finish(
+        self,
+        span: Span,
+        role_label: str | None,
+        outcome: str | None,
+        failure: BaseException | None,
+        found: SearchRows | None,
+        count: int,
+        stages: dict[str, float],
+    ) -> None:
+        """Metrics and the closing span attributes; the metric labels are constants and the role."""
+        span.set_attribute("search.result_count", count)
+        span.set_attribute("search.mode", found.mode if found is not None else self._mode)
+        span.set_attribute("search.fallback", bool(found and found.fallback_used))
+        if outcome is not None:
+            span.set_attribute("search.outcome", outcome)
+        if failure is not None:
+            span.set_attribute("error.type", type(failure).__name__)
+            span.set_status(Status(StatusCode.ERROR))
+        if outcome is None:
+            return  # an unexpected failure is not an outcome; the 500 is counted by the HTTP layer
+        for stage, seconds in stages.items():
+            metrics.observe_stage(stage, outcome, seconds)
+        if role_label is not None:
+            metrics.record_outcome(outcome, role_label)
+        if found is not None:
+            if found.fallback_used:
+                metrics.SEARCH_FALLBACK.inc()
+            if found.rows:
+                metrics.SEARCH_TOP_SCORE.observe(1.0 - found.rows[0].distance)
+        if outcome == "empty":
+            metrics.SEARCH_EMPTY.inc()
 
     def _log(
         self,
