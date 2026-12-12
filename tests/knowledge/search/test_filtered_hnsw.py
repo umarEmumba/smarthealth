@@ -16,14 +16,17 @@ import uuid
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 import pytest_asyncio
 from sqlalchemy import Boolean, Integer, Text, bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from libs.auth.roles import Role
+from services.knowledge.config import settings as knowledge_settings
 from services.knowledge.repository.models import Generation
 from services.knowledge.scope import Principal, SearchScope, resolve_scope
 from services.knowledge.search import repository
@@ -210,3 +213,148 @@ async def test_explain_shows_the_hnsw_index_with_seqscan_off(filtered_table: Fil
     plan = json.loads(raw) if isinstance(raw, str) else raw
 
     assert "ix_chunks_embedding_hnsw" in set(_index_names(plan))
+
+
+async def _search(
+    table: FilteredTable,
+    scope: SearchScope,
+    *,
+    mode: str,
+    k: int = 10,
+    force: bool = False,
+    allow_fallback: bool = True,
+) -> Any:
+    # `force_hnsw` is a test-only planner nudge; restore the production planner state before the
+    # fallback's exact scan (seqscan and sort back on), or the "exact" re-run would still be
+    # drawn to the HNSW index by the nudge and return the same short answer.
+    exact_settings = (*repository.EXACT_SETTINGS, ("enable_seqscan", "on"), ("enable_sort", "on"))
+    async with table.db.session_factory() as session:
+        async with session.begin():
+            if not force:
+                return await scoped_search(
+                    session,
+                    scope,
+                    table.query,
+                    k,
+                    ef_search=40,
+                    mode=mode,  # type: ignore[arg-type]
+                    allow_fallback=allow_fallback,
+                )
+            await force_hnsw(session)
+            with patch.object(repository, "EXACT_SETTINGS", exact_settings):
+                return await scoped_search(
+                    session,
+                    scope,
+                    table.query,
+                    k,
+                    ef_search=40,
+                    mode=mode,  # type: ignore[arg-type]
+                    allow_fallback=allow_fallback,
+                )
+
+
+@pytest.mark.integration
+async def test_short_ann_result_falls_back_to_exact(
+    filtered_table: FilteredTable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(repository, "ITERATIVE_SCAN_MODE", "off")
+    scope = filtered_table.patient_scope
+
+    short = await _search(filtered_table, scope, mode="ann", force=True, allow_fallback=False)
+    assert len(short.rows) < 10  # the ANN statement alone is short, so the fallback has work to do
+
+    fell_back = await _search(filtered_table, scope, mode="ann", force=True)
+    exact = await _search(filtered_table, scope, mode="exact")
+
+    assert len(fell_back.rows) == 10
+    assert fell_back.fallback_used is True
+    assert exact.fallback_used is False
+    assert _keys(fell_back) == _keys(exact)
+
+
+@pytest.mark.integration
+async def test_exact_mode_matches_brute_force(filtered_table: FilteredTable) -> None:
+    exact = await _search(filtered_table, filtered_table.patient_scope, mode="exact")
+
+    assert exact.mode == "exact"
+    assert _keys(exact) == filtered_table.in_scope_ranking()[:10]
+
+
+@pytest.mark.integration
+async def test_fewer_than_k_matches_returns_all_of_them(filtered_table: FilteredTable) -> None:
+    found = await _search(filtered_table, filtered_table.admin_only_scope, mode="ann", force=True)
+
+    assert len(found.rows) == ADMIN_ROWS
+    assert found.fallback_used is True
+    admin_keys = {key for key, (aud, _, _) in filtered_table.rows.items() if aud == "admin"}
+    assert set(_keys(found)) == admin_keys
+
+
+@pytest.mark.integration
+async def test_results_are_ordered_by_distance(
+    filtered_table: FilteredTable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results = [
+        await _search(filtered_table, filtered_table.patient_scope, mode="exact"),
+        await _search(filtered_table, filtered_table.patient_scope, mode="ann", force=True),
+        await _search(filtered_table, filtered_table.admin_only_scope, mode="ann", force=True),
+    ]
+    monkeypatch.setattr(repository, "ITERATIVE_SCAN_MODE", "off")
+    results.append(await _search(filtered_table, filtered_table.patient_scope, mode="ann", force=True))
+
+    for found in results:
+        distances = [row.distance for row in found.rows]
+        assert distances == sorted(distances)
+
+
+@pytest.mark.integration
+async def test_hnsw_settings_revert_after_the_transaction(
+    filtered_table: FilteredTable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # One physical connection: any setting that outlived its transaction shows up on the next use.
+    engine = create_async_engine(
+        knowledge_settings.database_url,
+        pool_size=1,
+        max_overflow=0,
+        hide_parameters=True,
+        connect_args={"server_settings": {"search_path": f"{filtered_table.db.schema},public"}},
+    )
+    factory = async_sessionmaker(bind=engine, expire_on_commit=False)
+
+    async def show(name: str) -> tuple[int, str]:
+        async with factory() as session:
+            pid = (await session.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+            # A fresh backend knows `hnsw.*` only once pgvector is loaded: touch the type first.
+            await session.execute(text("SELECT CAST('[1]' AS vector)"))
+            value = (await session.execute(text(f"SHOW {name}"))).scalar_one()
+            return pid, value
+
+    try:
+        pid_before, ef_before = await show("hnsw.ef_search")
+        monkeypatch.setattr(repository, "ITERATIVE_SCAN_MODE", "relaxed_order")
+        async with factory() as session:
+            async with session.begin():
+                await scoped_search(
+                    session, filtered_table.patient_scope, filtered_table.query, 10, ef_search=77, mode="ann"
+                )
+                inside = (await session.execute(text("SHOW hnsw.ef_search"))).scalar_one()
+        assert inside == "77"  # the value was in force inside the transaction
+
+        async with factory() as session:
+            async with session.begin():
+                await scoped_search(
+                    session, filtered_table.patient_scope, filtered_table.query, 10, ef_search=77, mode="exact"
+                )
+
+        pid_after, iterative = await show("hnsw.iterative_scan")
+        _, ef_after = await show("hnsw.ef_search")
+        _, indexscan = await show("enable_indexscan")
+        _, bitmapscan = await show("enable_bitmapscan")
+    finally:
+        await engine.dispose()
+
+    assert pid_after == pid_before
+    assert iterative == "off"
+    assert ef_after == ef_before
+    assert indexscan == "on"
+    assert bitmapscan == "on"
