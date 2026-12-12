@@ -80,6 +80,8 @@ def test_dockerfile_carries_the_corpus_and_keeps_one_cmd_and_the_extra() -> None
     assert text.count("\nCMD ") == 1
     assert 'pip install --no-cache-dir ".[knowledge]"' in text
     assert text.index("COPY data/corpus") < text.index("pip install")
+    assert text.count("COPY data/golden ./data/golden") == 1
+    assert text.index("COPY data/corpus") < text.index("COPY data/golden") < text.index("pip install")
 
 
 # --- ingest CLI: arguments and input ---------------------------------------------------------

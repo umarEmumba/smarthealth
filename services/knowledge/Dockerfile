@@ -21,6 +21,8 @@ COPY services/__init__.py ./services/__init__.py
 COPY services/knowledge ./services/knowledge
 # The committed corpus (manifest and PDFs) the ingestion worker reads at /app/data/corpus (05-08).
 COPY data/corpus ./data/corpus
+# The golden query set and the relevance bar the evaluation CLI reads inside the container (06-08, OD-3).
+COPY data/golden ./data/golden
 
 # The `knowledge` extra carries pgvector (pinned in pyproject.toml, approved at the 04-05
 # package-legitimacy gate, D-12); it is declared now and used from Phase 5. The base
