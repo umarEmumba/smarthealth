@@ -7,7 +7,9 @@ corpus makes the `live_eval_store` fixture fail with the ingest instruction.
 from __future__ import annotations
 
 import hashlib
+import json
 
+import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
@@ -120,3 +122,65 @@ async def test_hash_embedder_scores_all_golden_queries(live_eval_store: EvalStor
     report = await _control(live_eval_store, golden_set, HashEmbedder(), "hash")
     assert len(report["queries"]) == 43
     assert report["metrics"]["dense"]["overall"]["n"] == 36
+
+
+async def test_hash_embedder_fails_the_bar(live_eval_store: EvalStore, golden_set) -> None:
+    report = await _control(live_eval_store, golden_set, HashEmbedder(), "hash")
+    assert report["verdict"]["passed"] is False
+    floors = [f for f in report["verdict"]["failures"] if "below the floor" in f]
+    assert len(floors) >= 2
+
+
+async def test_constant_embedder_fails_the_bar(live_eval_store: EvalStore, golden_set) -> None:
+    report = await _control(live_eval_store, golden_set, ConstantEmbedder(), "constant")
+    assert report["verdict"]["passed"] is False
+    floors = [f for f in report["verdict"]["failures"] if "below the floor" in f]
+    assert len(floors) >= 2
+
+
+async def test_baselines_and_diagnostics_are_reported_over_the_same_queries(
+    live_eval_store: EvalStore, golden_set
+) -> None:
+    report = await _control(live_eval_store, golden_set, HashEmbedder(), "hash")
+    for name in ("dense", "bm25", "random", "rrf", "exact"):
+        assert report["metrics"][name]["overall"]["n"] == 36, name
+    overlap = report["ann_vs_exact"]
+    assert 0.0 <= overlap["overlap_at_10_min"] <= overlap["overlap_at_10_mean"] <= 1.0
+    assert overlap["ann_short_results"] >= 0
+    abstain = report["abstain"]
+    assert [row["id"] for row in abstain["oos_top1"]] == [
+        q.id for q in golden_set.queries if q.bucket == "out_of_scope"
+    ]
+    assert abstain["proposed"] is not None
+    assert [point["threshold"] for point in abstain["sweep"]] == [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6]
+    assert set(report["queries"][0]) == {"id", "bucket", "role", "clinic", "ranks", "top1", "abstain"}
+    assert set(report["queries"][0]["ranks"]) == {"dense", "bm25", "random", "rrf", "exact"}
+    assert "live_diagnostic" not in report
+    assert report["store"] == {
+        "document_chunks": live_eval_store.document_chunks,
+        "catalog_chunks": live_eval_store.catalog_chunks,
+    }
+
+
+async def test_report_carries_no_query_text(live_eval_store: EvalStore, golden_set) -> None:
+    report = await _control(live_eval_store, golden_set, HashEmbedder(), "hash")
+    payload = json.dumps(report)
+    for query in golden_set.queries:
+        assert query.query not in payload
+
+
+async def test_golden_pin_is_checked_before_scoring(live_eval_store: EvalStore, golden_set) -> None:
+    tampered = golden_set.model_copy(update={"corpus_manifest_sha256": "0" * 64})
+    embedder = HashEmbedder()
+    with pytest.raises(GoldenPinMismatch):
+        await _run(live_eval_store, tampered, embedder, "hash")
+    assert embedder.calls == 0
+
+
+async def test_random_baseline_is_deterministic(live_eval_store: EvalStore, golden_set) -> None:
+    embedder = HashEmbedder()
+    await replace_embeddings(live_eval_store, embedder.vector)
+    first = await _run(live_eval_store, golden_set, embedder, "hash")
+    second = await _run(live_eval_store, golden_set, embedder, "hash")
+    assert first["metrics"]["random"] == second["metrics"]["random"]
+    assert [q["ranks"]["random"] for q in first["queries"]] == [q["ranks"]["random"] for q in second["queries"]]
