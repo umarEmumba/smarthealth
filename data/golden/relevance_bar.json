@@ -1,0 +1,17 @@
+{
+  "abstain_threshold": 0.55,
+  "calibrated_on": null,
+  "calibration": null,
+  "floors": {
+    "hit_at_3": 0.85,
+    "hit_at_5": 0.9,
+    "mrr": 0.75
+  },
+  "notes": "Floors chosen with about two queries of headroom from the 2026-12-11 research preview on the clean store. The abstain threshold is an operating point fitted on the same 43 queries with only 7 out-of-scope queries, not a generalisation claim. Golden expectations are never edited to meet the bar (D-36). Phase 8 RET-06 reads this file. Plan 06-09 replaces abstain_threshold, calibrated_on and calibration from the real-model run.",
+  "relative": [
+    "dense_mrr_ge_bm25",
+    "dense_hit_at_3_ge_bm25"
+  ],
+  "status": "uncalibrated",
+  "version": 1
+}
