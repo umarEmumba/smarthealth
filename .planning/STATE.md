@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 06
 current_phase_name: Scoped Semantic Search and Relevance
 status: executing
-stopped_at: Completed 06-04-PLAN.md
-last_updated: "2026-12-12T13:57:49.842Z"
+stopped_at: Completed 06-05-PLAN.md
+last_updated: "2026-12-12T14:22:36.475Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 06 execution started
-state_head: 631e76dea4cbdbd1316296fa69594cb8853d2389
+state_head: bddb9e4f4b2f146550fb654a86f8ee096e6659fc
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 31
-  completed_plans: 25
+  completed_plans: 26
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 06 (Scoped Semantic Search and Relevance) — EXECUTING
-Plan: 5 of 10
+Plan: 6 of 10
 Status: Ready to execute
 Last activity: 2026-12-12 — Phase 06 execution started
 
@@ -87,6 +87,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 06 P03 | 12 min | 3 tasks | 10 files |
 | Phase 06 P02 | 6min | 2 tasks | 2 files |
 | Phase 06 P04 | 12min | 2 tasks | 3 files |
+| Phase 06 P05 | 40min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -137,6 +138,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-03: choose_threshold floors with a 1e-9 guard so the abstain threshold is strictly above every out-of-scope top-1 similarity
 - [Phase 06]: 06-02: langchain-core 1.9.4 lives only in the retriever extra (OD-4); owner approved the 13-package tree; static tests keep it out of every image and LangSmith tracing off
 - [Phase 06]: 06-04: RET-02 oracle in test_scope_matrix duplicates the audience table on purpose; scope.py needed no fix
+- [Phase 06]: 06-05: tests force the HNSW path with enable_seqscan and enable_sort off (planner never picks HNSW at 3,000 rows); production never sets them
+- [Phase 06]: 06-05: fallback repairs short ANN results only (A4); unknown roles are unmetered and an unexpected exception is not a search outcome
 
 ### Pending Todos
 
@@ -198,8 +201,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-12T13:57:49.768Z
-Stopped at: Completed 06-04-PLAN.md
+Last session: 2026-12-12T14:22:36.407Z
+Stopped at: Completed 06-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
