@@ -25,6 +25,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
 from services.knowledge.corpus.manifest import CorpusManifest, ManifestDocument
+from services.knowledge.scope import ROLE_AUDIENCES
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GOLDEN_RELATIVE = Path("data/golden/golden_queries_v0.yaml")
@@ -48,16 +49,10 @@ BUCKET_ID_PREFIX: Mapping[str, str] = {
     "filtered": "filt-",
 }
 
-# Phase 5 stand-in (A18): which document audiences each role may be shown. Its keys are exactly
-# the libs.auth.roles.Role values. Phase 6 RET-02 (audience filtering) must confirm or replace
-# this table; until then it is the only definition of "outside the asking role's audience".
-ROLE_AUDIENCES: Mapping[str, frozenset[str]] = {
-    "patient": frozenset({"public"}),
-    "provider": frozenset({"public", "staff"}),
-    "front_desk": frozenset({"public", "staff"}),
-    "admin": frozenset({"public", "staff", "admin"}),
-}
-
+# Confirmed by Phase 6 RET-02 under OD-2: which document audiences each role may be shown. The
+# table (imported above) is defined once, in services.knowledge.scope (its keys are exactly the
+# libs.auth.roles.Role values); it is re-exported here so the golden-set validator and the
+# search scope can never disagree about "outside the asking role's audience".
 # Catalog expectations are public data (D-22): they carry no audience of their own.
 EntityType = Literal["clinic", "department", "provider"]
 
