@@ -81,6 +81,18 @@ class ScopedKnowledgeRetriever(BaseRetriever):
         super().model_post_init(context)
         assert_tracing_off()
 
+    def invoke(self, input: str, config: Any = None, **kwargs: Any) -> list[Document]:
+        # Refused before LangChain configures callbacks: no handler ever sees a sync call.
+        raise NotImplementedError(_ASYNC_ONLY_MESSAGE)
+
+    async def ainvoke(
+        self, input: str, config: Any = None, **kwargs: Any
+    ) -> list[Document]:
+        # Checked before `super().ainvoke` configures callbacks: with tracing on, LangChain
+        # would start its tracer there, ahead of `_aget_relevant_documents`.
+        assert_tracing_off()
+        return await super().ainvoke(input, config, **kwargs)
+
     def _get_relevant_documents(self, query: str, *, run_manager: Any = None) -> list[Document]:
         raise NotImplementedError(_ASYNC_ONLY_MESSAGE)
 
