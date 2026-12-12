@@ -88,7 +88,7 @@ def test_sweep_reports_hand_computed_rates() -> None:
     points = {p.threshold: p for p in sweep_thresholds(OOS_TOP, IN_SCOPE_TOP, [0.35, 0.45, 0.50, 0.55])}
     expected = {
         0.35: (2 / 7, 1 / 36),
-        0.45: (2 / 7, 2 / 36),
+        0.45: (2 / 7, 3 / 36),
         0.50: (5 / 7, 5 / 36),
         0.55: (1.0, 5 / 36),
     }

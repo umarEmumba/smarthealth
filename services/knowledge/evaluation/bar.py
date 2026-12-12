@@ -10,7 +10,8 @@ Pure standard library plus pydantic: no database, HTTP or embedder import.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -100,3 +101,76 @@ def meets_bar(
     if "dense_hit_at_3_ge_bm25" in bar.relative and dense["hit@3"] < bm25["hit@3"]:
         failures.append(f"hit@3 {dense['hit@3']} is below the BM25 baseline {bm25['hit@3']}")
     return BarVerdict(passed=not failures, failures=tuple(failures))
+
+
+@dataclass(frozen=True, slots=True)
+class ThresholdPoint:
+    threshold: float
+    oos_abstain_rate: float
+    false_abstain_rate: float
+    balanced_accuracy: float
+
+
+def _rate(values: Sequence[float], threshold: float) -> float:
+    if not values:
+        return 0.0
+    return sum(1 for value in values if value < threshold) / len(values)
+
+
+def _point(oos_top: Sequence[float], in_scope_top: Sequence[float], threshold: float) -> ThresholdPoint:
+    oos_rate = _rate(oos_top, threshold)
+    false_rate = _rate(in_scope_top, threshold)
+    return ThresholdPoint(
+        threshold=threshold,
+        oos_abstain_rate=round(oos_rate, 4),
+        false_abstain_rate=round(false_rate, 4),
+        balanced_accuracy=round((oos_rate + (1 - false_rate)) / 2, 4),
+    )
+
+
+def sweep_thresholds(
+    oos_top: Sequence[float], in_scope_top: Sequence[float], thresholds: Sequence[float]
+) -> list[ThresholdPoint]:
+    """Rates at each threshold; a query abstains when its top-1 similarity is below it."""
+    return [_point(oos_top, in_scope_top, threshold) for threshold in thresholds]
+
+
+def choose_threshold(oos_top: Sequence[float], in_scope_top: Sequence[float]) -> ThresholdPoint:
+    """Lowest 0.01-grid value strictly above every out-of-scope top-1 similarity (A6).
+
+    The 1e-9 guard keeps a value that sits on the grid (0.29 * 100 is 28.999999999999996) from
+    flooring one step low and landing on, rather than above, the out-of-scope maximum.
+    """
+    if not oos_top:
+        raise ValueError("choose_threshold needs at least one out-of-scope similarity")
+    threshold = round(math.floor(max(oos_top) * 100 + 1e-9) / 100 + 0.01, 2)
+    return _point(oos_top, in_scope_top, threshold)
+
+
+def apply_calibration(
+    bar: RelevanceBar,
+    point: ThresholdPoint,
+    calibrated_on: CalibratedOn,
+    *,
+    oos_count: int,
+    in_scope_count: int,
+) -> RelevanceBar:
+    """Record a calibration: only threshold, calibrated_on and calibration change, never the floors."""
+    data = bar.model_dump()
+    data.update(
+        status="calibrated",
+        abstain_threshold=point.threshold,
+        calibrated_on=calibrated_on.model_dump(),
+        calibration={
+            "oos_abstain_rate": point.oos_abstain_rate,
+            "in_scope_false_abstain_rate": point.false_abstain_rate,
+            "oos_count": oos_count,
+            "in_scope_count": in_scope_count,
+        },
+    )
+    return RelevanceBar.model_validate(data)
+
+
+def write_relevance_bar(bar: RelevanceBar, path: Path = BAR_PATH) -> None:
+    text = json.dumps(bar.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
+    Path(path).write_text(text, encoding="utf-8")
