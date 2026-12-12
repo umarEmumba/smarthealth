@@ -139,7 +139,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
 
   1. `POST /api/knowledge/search` through the gateway returns the top-k chunks with scores and citations (document, plus page or section) and never the embedding vectors. A canary test shows the query text appears in no log line and no span.
-  2. Negative tests across the four roles and two clinics show no result above the caller's role and none from another clinic. A request for another clinic returns 403. Role and clinic predicates run in the same SQL statement as the vector search.
+  2. Negative tests across the four roles and two clinics show no result above the caller's role and none from another clinic. A request for another clinic returns 403. Role and clinic predicates run in the same SQL statement as the vector search. (Owner decision OD-2, amended 2026-12-12, is the one recorded exception to "none from another clinic": a patient token with no clinic claim sees public rows of every clinic. A non-admin token whose clinic claim is present but malformed is refused with 403 before embedding.)
   3. A filtered search returns k results whenever at least k matching chunks exist. An `EXPLAIN` test with sequential scans disabled shows the HNSW index path.
   4. The golden-query set from Phase 5 is scored with hit@1/3/5 and MRR against keyword and random baselines, from a CLI and as a non-skippable pytest. The real model clears the quality bar, a random embedder fails it, and out-of-scope queries fall below a calibrated abstain threshold.
   5. An oversized request body or query is rejected. Search answers 503, not an empty result, when the embedder is down. The same scoped search is callable as a `langchain-core` `BaseRetriever` and returns the same results as the API.
