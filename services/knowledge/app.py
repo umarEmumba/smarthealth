@@ -20,6 +20,7 @@ from typing import AsyncIterator
 from fastapi import FastAPI
 
 from libs.auth.jwks_client import JwksClient
+from libs.body_limit import BodyLimitMiddleware
 from libs.health import build_health_router
 from libs.observability.http_metrics import instrument_http
 from libs.observability.logging import configure_logging
@@ -50,6 +51,10 @@ def create_app() -> FastAPI:
     # None = use the process-default timeout-bounded client; the test harness
     # injects its in-process mesh here (also what the JWKS fetch goes through).
     app.state.internal_http_client = None
+
+    # The gateway buffers whole bodies and has no cap (v1.0 WR-11), so this service is the only
+    # bound on a search body (RET-05, A19). The cap applies app-wide: no other route takes a body.
+    app.add_middleware(BodyLimitMiddleware, max_bytes=lambda: settings.search_max_body_bytes)
 
     # No request/response body capture anywhere (see libs/observability/otel.py).
     setup_tracing(app, service_name="smarthealth-knowledge")
