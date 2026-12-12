@@ -150,7 +150,7 @@ Plans:
 - Use the eval numbers to decide whether hybrid search (RET-09, deferred) is worth a later pass. Record the decision.
 - Size flag: 6 requirements on one code path. If needed, split into "Scoped search API" (RET-01, RET-02, RET-03, RET-05) and "Relevance evaluation and retriever adapter" (RET-04, RET-07).
 
-**Plans**: 7/10 plans executed (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
+**Plans**: 8/10 plans executed (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
 
 Plans:
 **Wave 1**
@@ -167,7 +167,7 @@ Plans:
 - [x] 06-08-PLAN.md — Clean eval store copied read-only from the live store, golden set through production search, baselines and diagnostics, broken embedders fail the bar, evaluation CLI, data/golden in the image (RET-04) (wave 3)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 06-07-PLAN.md — ScopedKnowledgeRetriever (BaseRetriever) equal to the API, tracing refused, query-text canary over all sinks and LangChain callbacks (RET-07, RET-01) (wave 4)
+- [x] 06-07-PLAN.md — ScopedKnowledgeRetriever (BaseRetriever) equal to the API, tracing refused, query-text canary over all sinks and LangChain callbacks (RET-07, RET-01) (wave 4)
 
 **Wave 5** *(blocked on Wave 4 completion)*
 - [ ] 06-09-PLAN.md — Non-skippable real-model gate inside the knowledge container (OD-3), abstain calibration pinned to model and corpus, decision record incl. RET-09 defer (RET-04) (wave 5)
@@ -256,7 +256,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 |-------|-----------|----------------|--------|-----------|
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
-| 6. Scoped Semantic Search and Relevance | v2.0 | 7/10 | In Progress|  |
+| 6. Scoped Semantic Search and Relevance | v2.0 | 8/10 | In Progress|  |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |

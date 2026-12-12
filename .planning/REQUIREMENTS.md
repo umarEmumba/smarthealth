@@ -39,7 +39,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 - [x] **RET-04**: A hand-written golden-query set (paraphrase, exact-term, cross-document, out-of-scope and filtered buckets) is scored with hit@1/3/5 and MRR against keyword and random baselines; it runs from a CLI and as a non-skippable pytest, a random embedder fails the quality bar, and an abstain threshold is calibrated.
 - [x] **RET-05**: Search bounds the request body and query length and answers 503 when the embedder is unavailable, rather than returning empty results.
 - [ ] **RET-06**: Quantified retrieval NFRs are defined with justification and single-sourced (for example search p95 and p99 latency, golden-set hit@k and MRR thresholds, ingest throughput, freshness delay), and each is measured on the real stack and recorded as met or not met, stated plainly like the Part A NFRs.
-- [ ] **RET-07**: Search is also exposed as a `langchain-core` `BaseRetriever` adapter over the same scoped retrieval code, so the Week 5 LangGraph assistant can use it; retrieval itself stays on our own SQL and pgvector code.
+- [x] **RET-07**: Search is also exposed as a `langchain-core` `BaseRetriever` adapter over the same scoped retrieval code, so the Week 5 LangGraph assistant can use it; retrieval itself stays on our own SQL and pgvector code.
 - [ ] **RET-08**: One end-to-end test on the real Compose stack ingests the synthetic corpus and returns a cited, correctly scoped answer through the gateway for a staff user and for a public user.
 
 ### Observability
@@ -100,7 +100,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RET-03 | Phase 6 | Complete |
 | RET-04 | Phase 6 | Complete |
 | RET-05 | Phase 6 | Complete |
-| RET-07 | Phase 6 | Pending |
+| RET-07 | Phase 6 | Complete |
 | FRESH-01 | Phase 7 | Pending |
 | FRESH-02 | Phase 7 | Pending |
 | KOBS-01 | Phase 8 | Pending |
