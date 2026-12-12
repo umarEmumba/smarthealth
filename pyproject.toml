@@ -70,6 +70,16 @@ corpus = [
 embedder = [
     "fastembed==0.9.1",
 ]
+# Phase 6 extra (plan 06-02, OD-4, A7, A8). Verdicts from the 06-02 Task 1 blocking-human
+# legitimacy gate (2026-12-12), recorded verbatim from the owner:
+#   pin=1.9.4 langchain-core=approved langsmith=approved langchain-protocol=approved meteorjson=approved uuid-utils=approved jsonpatch=approved jsonpointer=approved zstandard=approved xxhash=approved requests-toolbelt=approved certifi=approved distro=approved sniffio=approved
+# The approved tree is the 13-package dry-run of langchain-core==1.9.4. Needed only by the
+# RET-07 retriever adapter (06-07); no service image installs it (the Week 5 assistant image will).
+# LangSmith tracing stays OFF: no LANGSMITH_* or LANGCHAIN_* variable anywhere (guarded by
+# tests/libs/test_dependency_extras.py).
+retriever = [
+    "langchain-core==1.9.4",
+]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

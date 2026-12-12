@@ -14,6 +14,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PYPROJECT = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
@@ -39,7 +40,10 @@ FORBIDDEN_IN_BASE = (
     "semchunk",
     "tokenizers",
     "reportlab",
+    "langchain-core",
+    "langsmith",
 )
+TRACING_PREFIXES = ("LANGSMITH_", "LANGCHAIN_")
 
 
 def _package_name(requirement: str) -> str:
@@ -117,3 +121,47 @@ def test_the_new_images_run_as_a_non_root_user(service: str) -> None:
     users = _user_lines(service)
     assert users, f"{service}: no USER line"
     assert users[-1] not in {"root", "0"}, users
+
+
+def test_the_retriever_extra_is_exactly_the_approved_pin() -> None:
+    # langchain-core approved at the 06-02 gate (OD-4); the only home of the dependency tree.
+    assert PYPROJECT["project"]["optional-dependencies"]["retriever"] == ["langchain-core==1.9.4"]
+
+
+def test_no_dockerfile_installs_the_retriever_extra() -> None:
+    # The retriever adapter (RET-07) is host-side in this phase; no service image carries it.
+    offenders = [
+        str(path.relative_to(REPO_ROOT))
+        for path in sorted((REPO_ROOT / "services").glob("*/Dockerfile"))
+        for line in path.read_text().splitlines()
+        if "pip install" in line and "retriever" in line
+    ]
+    assert offenders == []
+
+
+def _environment_keys(environment: object) -> list[str]:
+    if isinstance(environment, dict):
+        return [str(key) for key in environment]
+    if isinstance(environment, list):
+        return [str(item).split("=", 1)[0] for item in environment]
+    return []
+
+
+def test_compose_sets_no_langchain_tracing_variables() -> None:
+    # LangSmith tracing stays off (OD-4, T-6-09): no LANGSMITH_ or LANGCHAIN_ key may be set.
+    compose = yaml.safe_load((REPO_ROOT / "infra" / "docker-compose.yml").read_text())
+    keys: list[str] = []
+    for service in compose.get("services", {}).values():
+        keys.extend(_environment_keys(service.get("environment")))
+    for top_level, value in compose.items():
+        if str(top_level).startswith("x-") and isinstance(value, dict):
+            keys.extend(_environment_keys(value))
+    for env_example in (REPO_ROOT / ".env.example", REPO_ROOT / "infra" / ".env.example"):
+        if env_example.exists():
+            keys.extend(
+                line.split("=", 1)[0].strip()
+                for line in env_example.read_text().splitlines()
+                if "=" in line and not line.lstrip().startswith("#")
+            )
+    assert keys, "no environment keys parsed"
+    assert [key for key in keys if key.startswith(TRACING_PREFIXES)] == []
