@@ -25,6 +25,7 @@ from sqlalchemy import Boolean, Integer, Text, bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.elements import TextClause
 
 from services.knowledge.scope import SearchScope
 
@@ -36,7 +37,21 @@ SCOPE_PREDICATE = (
 )
 """Role audiences, and either every clinic or network-wide rows plus one clinic."""
 
+ITERATIVE_SCAN_MODE = "relaxed_order"
+"""`hnsw.iterative_scan` for the ANN statement (A3). Tests set it to "off" to force a short result."""
+
+EXACT_SETTINGS: tuple[tuple[str, str], ...] = (
+    ("enable_indexscan", "off"),
+    ("enable_bitmapscan", "off"),
+)
+"""Planner settings that turn the same statement into an exact scan (A4); transaction-local only."""
+
+# `relaxed_order` may return rows slightly out of order, so the inner top-k is materialized
+# (an optimization fence) and re-sorted outside. The inner ORDER BY stays the bare
+# `c.embedding <=> CAST(:q AS vector)` expression so the planner can use the HNSW index
+# (research Pitfall 7); the outer sort is by distance, then a stable (document_id, ordinal).
 _SEARCH_SQL = (
+    "WITH hits AS MATERIALIZED ("
     "SELECT c.id, c.document_id, c.ordinal, c.page, c.section, c.text, d.title, "
     "(c.embedding <=> CAST(:q AS vector)) AS distance "
     f"FROM chunks c {ACTIVE_JOIN} "
@@ -44,6 +59,7 @@ _SEARCH_SQL = (
     f"WHERE {SCOPE_PREDICATE} "
     "ORDER BY c.embedding <=> CAST(:q AS vector) "
     "LIMIT :k"
+    ") SELECT * FROM hits ORDER BY distance, document_id, ordinal"
 )
 
 _SEARCH = text(_SEARCH_SQL).bindparams(
@@ -54,8 +70,12 @@ _SEARCH = text(_SEARCH_SQL).bindparams(
     bindparam("k", type_=Integer),
 )
 
-_SET_ITERATIVE_SCAN = text("SELECT set_config('hnsw.iterative_scan', 'relaxed_order', true)")
-_SET_EF_SEARCH = text("SELECT set_config('hnsw.ef_search', :ef, true)")
+_SET_LOCAL = text("SELECT set_config(:name, :value, true)")
+
+
+def search_statement() -> TextClause:
+    """The production search statement (also what the EXPLAIN test runs)."""
+    return _SEARCH
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,26 +111,18 @@ def vector_literal(vector: Sequence[float]) -> str:
     return "[" + ",".join(repr(float(value)) for value in vector) + "]"
 
 
-async def scoped_search(
-    session: AsyncSession,
-    scope: SearchScope,
-    vector: Sequence[float],
-    k: int,
-    *,
-    ef_search: int,
-    mode: Literal["ann", "exact"],
-) -> SearchRows:
-    """Top-k chunks of active generations inside `scope`, nearest first.
+def search_params(scope: SearchScope, vector: Sequence[float], k: int) -> dict[str, object]:
+    """The bound parameters `search_statement()` expects."""
+    return {"q": vector_literal(vector), "k": int(k), **scope_params(scope)}
 
-    Must run inside a transaction: `set_config(..., true)` is transaction-local. `mode` is
-    recorded; the exact-scan path and the short-result fallback arrive in 06-05.
-    """
-    await session.execute(_SET_ITERATIVE_SCAN)
-    await session.execute(_SET_EF_SEARCH, {"ef": str(int(ef_search))})
-    result = await session.execute(
-        _SEARCH, {"q": vector_literal(vector), "k": int(k), **scope_params(scope)}
-    )
-    rows = [
+
+async def _set_local(session: AsyncSession, name: str, value: str) -> None:
+    await session.execute(_SET_LOCAL, {"name": name, "value": value})
+
+
+async def _run(session: AsyncSession, params: dict[str, object]) -> list[ChunkRow]:
+    result = await session.execute(_SEARCH, params)
+    return [
         ChunkRow(
             id=row.id,
             document_id=row.document_id,
@@ -123,14 +135,52 @@ async def scoped_search(
         )
         for row in result
     ]
+
+
+async def scoped_search(
+    session: AsyncSession,
+    scope: SearchScope,
+    vector: Sequence[float],
+    k: int,
+    *,
+    ef_search: int,
+    mode: Literal["ann", "exact"],
+    allow_fallback: bool = True,
+) -> SearchRows:
+    """Top-k chunks of active generations inside `scope`, nearest first.
+
+    Must run inside a transaction: `set_config(..., true)` is transaction-local, so no setting
+    outlives it on a pooled connection (T-6-17). `mode="exact"` disables index scans for the
+    statement and runs it once. `mode="ann"` uses the HNSW index with iterative scans; when it
+    returns fewer than `k` rows and `allow_fallback` is true, the identical statement re-runs
+    in the same transaction as an exact scan (OD-1). If the exact scan is also short, fewer
+    than `k` rows match and that answer is correct (A17).
+    """
+    params = search_params(scope, vector, k)
+    if mode == "exact":
+        for name, value in EXACT_SETTINGS:
+            await _set_local(session, name, value)
+        return SearchRows(rows=await _run(session, params), mode=mode, fallback_used=False)
+
+    await _set_local(session, "hnsw.iterative_scan", ITERATIVE_SCAN_MODE)
+    await _set_local(session, "hnsw.ef_search", str(int(ef_search)))
+    rows = await _run(session, params)
+    if allow_fallback and len(rows) < k:
+        for name, value in EXACT_SETTINGS:
+            await _set_local(session, name, value)
+        return SearchRows(rows=await _run(session, params), mode=mode, fallback_used=True)
     return SearchRows(rows=rows, mode=mode, fallback_used=False)
 
 
 __all__ = [
     "ACTIVE_JOIN",
+    "EXACT_SETTINGS",
+    "ITERATIVE_SCAN_MODE",
     "SCOPE_PREDICATE",
     "ChunkRow",
     "SearchRows",
     "scope_params",
     "scoped_search",
+    "search_params",
+    "search_statement",
 ]
