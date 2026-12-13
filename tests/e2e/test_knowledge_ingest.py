@@ -23,7 +23,7 @@ import os
 import re
 import secrets
 import subprocess
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +35,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 from sqlalchemy.pool import NullPool
 from temporalio.client import Client
+from temporalio.service import RPCError
 from temporalio.api.enums.v1 import WorkflowExecutionStatus
 
 from scripts.seed_corpus_clinics import seed_catalog
@@ -207,9 +208,65 @@ async def _assert_completed(client: Client, workflow_id: str) -> None:
 
 
 async def _ensure_seed(gateway: httpx.AsyncClient) -> dict[str, int]:
-    email, password = unique_email("e2e-corpus-seed"), secrets.token_urlsafe(24)
-    await insert_admin_user(email, password)
+    # A caller that already holds an admin account (SMARTHEALTH_E2E_ADMIN_EMAIL and _PASSWORD, as the
+    # Phase 7 freshness e2e documents) supplies it, so no further account is created in identity_db.
+    email, password = os.environ.get("SMARTHEALTH_E2E_ADMIN_EMAIL"), os.environ.get("SMARTHEALTH_E2E_ADMIN_PASSWORD")
+    if not (email and password):
+        email, password = unique_email("e2e-corpus-seed"), secrets.token_urlsafe(24)
+        await insert_admin_user(email, password)
     return await seed_catalog(gateway, email, password)
+
+
+KNOWLEDGE_SCHEDULE_IDS = ("knowledge-catalog-sync-drain", "knowledge-catalog-sync-full")
+SCHEDULE_QUIET_SECONDS = 300  # a failure bound for an open ingest-corpus run, not an estimate
+
+
+async def _set_schedules_paused(paused: bool, only: tuple[str, ...] = KNOWLEDGE_SCHEDULE_IDS) -> list[str]:
+    """Pause (only those running now) or unpause the named knowledge Schedules that exist; the ids changed."""
+    client = await _temporal()
+    changed: list[str] = []
+    for schedule_id in only:
+        handle = client.get_schedule_handle(schedule_id)
+        try:
+            description = await handle.describe()
+        except RPCError:
+            continue  # Phase 7 is not rolled out on this stack: nothing to pause
+        if paused and not description.schedule.state.paused:
+            await handle.pause(note="phase 5 ingest e2e")
+            changed.append(schedule_id)
+        elif not paused:
+            await handle.unpause(note="phase 5 ingest e2e (done)")
+            changed.append(schedule_id)
+    return changed
+
+
+async def _wait_for_ingest_run_to_close() -> None:
+    """Wait for an open `ingest-corpus` run (a CLI run or a sync round's child) to close."""
+    client = await _temporal()
+    deadline = asyncio.get_running_loop().time() + SCHEDULE_QUIET_SECONDS
+    while True:
+        try:
+            description = await client.get_workflow_handle("ingest-corpus").describe()
+        except RPCError:
+            return  # never started on this stack
+        if description.status is None or description.status.value != WorkflowExecutionStatus.WORKFLOW_EXECUTION_STATUS_RUNNING:
+            return
+        assert asyncio.get_running_loop().time() < deadline, "an ingest-corpus run stayed open"
+        await asyncio.sleep(3)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def knowledge_schedules_paused() -> Iterator[None]:
+    """Phase 7 Schedules start an `ingest-corpus` child every 30 s and 15 min; pause both for this
+    module so a sync round cannot interleave with the CLI runs and snapshots below, wait for any
+    open run to close, and unpause in teardown even when a test failed (T-07-34)."""
+    changed = asyncio.run(_set_schedules_paused(True))
+    try:
+        asyncio.run(_wait_for_ingest_run_to_close())
+        yield
+    finally:
+        if changed:
+            asyncio.run(_set_schedules_paused(False, tuple(changed)))
 
 
 # --- tests -----------------------------------------------------------------------------------
