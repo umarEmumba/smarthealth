@@ -72,7 +72,11 @@ OWNED_TABLES: dict[str, set[str]] = {
     "analytics": {"patients", "appointments", "visits_completed"},
     # Phase 5 (05-06): the chunk store (D-23). Phase 4 left knowledge_db with only
     # alembic_version (D-11).
-    "knowledge": {"generations", "documents", "chunks"},
+    #
+    # Phase 7 (07-01, knowledge_0003): the freshness queue `dirty_sources` and the consumer's
+    # idempotency claims `processed_events` (the shared libs.events.idempotency table, one per
+    # service database). Both live in knowledge_db and are owned by the knowledge service.
+    "knowledge": {"generations", "documents", "chunks", "dirty_sources", "processed_events"},
 }
 
 BASES = {
