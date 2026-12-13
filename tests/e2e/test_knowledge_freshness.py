@@ -672,7 +672,12 @@ def test_deactivated_clinic_leaves_search(admin_token: AdminSession, temporal: s
         )
         assert rows, f"{entity_id} has no active chunk before the deactivation"
         queries[entity_id] = rows[0][:480]
-        assert entity_id in _cited_ids(_search(admin_token, queries[entity_id])), "the control search missed the entity"
+        control_hits = _search(admin_token, queries[entity_id])
+        assert entity_id in _cited_ids(control_hits), (
+            "the control search missed the entity; "
+            f"query_chars={len(queries[entity_id])} hits={len(control_hits)} "
+            f"top3={[(h['citation']['document_id'][:8], round(h['score'], 4)) for h in control_hits[:3]]}"
+        )
     assert active_chunks() >= 3
 
     _api(admin_token, "POST", f"/api/clinics/{entities.clinic_id}/deactivate", 200)
