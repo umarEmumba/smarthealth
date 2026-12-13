@@ -1,0 +1,18 @@
+{
+  "added_bytes": 201326592,
+  "added_limits": {
+    "knowledge-consumer": 201326592
+  },
+  "computed_at": "2026-12-13T17:49:57+00:00",
+  "fallback_above_pct": 87.0,
+  "idle_pct": 76.45,
+  "idle_total_bytes": 6282191831,
+  "input_file": "07-DOCKER-STATS-BEFORE.json",
+  "outcome": "separate-container",
+  "projected_bytes": 6483518423,
+  "projected_pct": 78.9,
+  "rule": "rule: D-08 as amended by owner decision 3 (2026-12-07)",
+  "separate_max_pct": 83.0,
+  "snapshot_captured_at": "2026-12-13T17:49:57+00:00",
+  "vm_total_bytes": 8217665536
+}

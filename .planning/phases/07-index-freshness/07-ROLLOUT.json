@@ -1,0 +1,10 @@
+{
+  "backup_dir": "/Users/emumba/smarthealth-backups/phase7-07-07-20261213T174851Z",
+  "backup_checksum_file": "SHA256SUMS",
+  "archive_path": "/Users/emumba/smarthealth-backups/phase7-07-07-pre-roll-archive.jsonl.gz",
+  "archive_sha256": "417f2fbaae6c4ee566dd8aec6a75776ffc7c704e25285b1217fe9152f1602478",
+  "archive_generations": 3,
+  "archive_chunks": 31822,
+  "head_before": "knowledge_0002",
+  "head_after": "knowledge_0003"
+}
