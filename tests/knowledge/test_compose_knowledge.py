@@ -7,7 +7,9 @@ waits for the embedder (research Pitfall 12), the 3 + 2 pool (D-11), no Patient 
 (D-16), and the client secret mounted only where it belongs (T-04-33). Plan 05-08 adds the
 `knowledge-worker` service (same image, command override): the shared pins are parametrised over
 both services and the worker-only pins (command, startup gate, heartbeat, catalog scope and
-staging timeout) follow.
+staging timeout) follow. Plan 07-06 adds `knowledge-consumer` (the knowledge-index Kafka consumer):
+least privilege (no client secret, no port, no Patient setting) and a 2 + 2 pool inside the
+connection budget; its own pins are at the end of this module.
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ def compose() -> dict[str, Any]:
 
 
 KNOWLEDGE_SERVICES = ("knowledge", "knowledge-worker")
+# Every container on the knowledge image, for the pins that must hold for all of them (07-06).
+ALL_KNOWLEDGE_IMAGE_SERVICES = (*KNOWLEDGE_SERVICES, "knowledge-consumer")
 
 
 @pytest.fixture(scope="module")
@@ -41,18 +45,31 @@ def worker(compose: dict[str, Any]) -> dict[str, Any]:
     return compose["services"]["knowledge-worker"]
 
 
+@pytest.fixture(scope="module")
+def consumer(compose: dict[str, Any]) -> dict[str, Any]:
+    return compose["services"]["knowledge-consumer"]
+
+
+@pytest.fixture(params=ALL_KNOWLEDGE_IMAGE_SERVICES)
+def any_svc(request: pytest.FixtureRequest, compose: dict[str, Any]) -> dict[str, Any]:
+    """Each service on the knowledge image in turn, the consumer included (07-06)."""
+    return compose["services"][request.param]
+
+
 @pytest.fixture(params=KNOWLEDGE_SERVICES)
 def svc(request: pytest.FixtureRequest, compose: dict[str, Any]) -> dict[str, Any]:
     """Each knowledge service in turn, for the pins both share."""
     return compose["services"][request.param]
 
 
-def test_knowledge_has_a_memory_limit_and_no_extra_swap(svc: dict[str, Any]) -> None:
+def test_knowledge_has_a_memory_limit_and_no_extra_swap(any_svc: dict[str, Any]) -> None:
+    svc = any_svc
     assert svc["mem_limit"], "every new container gets a mem_limit (D-08)"
     assert svc["memswap_limit"] == svc["mem_limit"], "swap must not extend the cap"
 
 
-def test_knowledge_publishes_no_port(svc: dict[str, Any]) -> None:
+def test_knowledge_publishes_no_port(any_svc: dict[str, Any]) -> None:
+    svc = any_svc
     assert "ports" not in svc, "reached only through the gateway at /api/knowledge (the worker has no port)"
 
 
@@ -82,11 +99,12 @@ def test_knowledge_sets_no_worker_count_or_multiprocess_directory(svc: dict[str,
     assert not {"WEB_CONCURRENCY", "PROMETHEUS_MULTIPROC_DIR", "GUNICORN_WORKERS"} & set(env)
 
 
-def test_knowledge_environment_names_no_patient_setting(svc: dict[str, Any]) -> None:
-    """D-16: no key or value of the resolved environment mentions the Patient service."""
+def test_knowledge_environment_names_no_patient_setting(any_svc: dict[str, Any]) -> None:
+    """D-16: no key or value of the resolved environment mentions the Patient service
+    (07-06: the consumer is checked too, T-07-22)."""
     offenders = [
         (key, value)
-        for key, value in svc["environment"].items()
+        for key, value in any_svc["environment"].items()
         if "patient" in str(key).lower() or "patient" in str(value).lower()
     ]
     assert offenders == []
@@ -194,3 +212,67 @@ def test_a_default_activities_object_ignores_the_crash_switch(monkeypatch: pytes
     for name in ingest_module.CRASH_POINTS:
         ingest_module._no_crash(name)  # noqa: SLF001
     assert exits == []
+
+
+# --- the knowledge-index consumer only (plan 07-06, FRESH-02, T-07-22, T-07-23) -----------------
+
+
+def test_consumer_runs_the_consumer_module_on_the_knowledge_image(
+    consumer: dict[str, Any], knowledge: dict[str, Any]
+) -> None:
+    assert consumer["command"] == ["python", "-m", "services.knowledge.consumer"]
+    assert consumer["build"] == knowledge["build"], "same Dockerfile as the knowledge API"
+
+
+def test_consumer_pool_is_two_plus_two_inside_the_connection_budget(consumer: dict[str, Any]) -> None:
+    env = consumer["environment"]
+    assert env["DB_POOL_SIZE"] == "2"
+    assert env["DB_MAX_OVERFLOW"] == "2"
+    assert env["KNOWLEDGE_DATABASE_URL"].startswith("postgresql+asyncpg://knowledge_svc:")
+    assert env["KNOWLEDGE_DATABASE_URL"].endswith("@postgres:5432/knowledge_db")
+
+
+def test_consumer_memory_cap_has_no_extra_swap(consumer: dict[str, Any]) -> None:
+    assert consumer["mem_limit"] == "192m", "starting value (A7); 07-07 measures idle use (D-08)"
+    assert consumer["memswap_limit"] == consumer["mem_limit"]
+
+
+def test_consumer_has_no_client_secret_and_no_published_port(consumer: dict[str, Any]) -> None:
+    """T-07-22: it reads Kafka and knowledge_db only, so it holds no token-mint secret."""
+    assert "secrets" not in consumer
+    assert "ports" not in consumer
+    assert "KNOWLEDGE_CLIENT_SECRET_PATH" not in consumer["environment"]
+
+
+def test_consumer_starts_at_latest_like_the_analytics_consumer(consumer: dict[str, Any]) -> None:
+    assert consumer["environment"]["KNOWLEDGE_CONSUMER_START"] == "latest"
+
+
+def test_consumer_waits_for_the_api_kafka_the_registry_and_the_topics(consumer: dict[str, Any]) -> None:
+    depends = consumer["depends_on"]
+    assert set(depends) == {"knowledge", "kafka", "schema-registry", "kafka-init"}
+    for name in ("knowledge", "kafka", "schema-registry"):
+        assert depends[name]["condition"] == "service_healthy"
+    assert depends["kafka-init"]["condition"] == "service_completed_successfully"
+
+
+def test_consumer_heartbeat_healthcheck_and_restart_policy(consumer: dict[str, Any]) -> None:
+    from services.knowledge.config import settings  # noqa: PLC0415
+
+    probe = " ".join(str(part) for part in consumer["healthcheck"]["test"])
+    assert "/tmp/knowledge-consumer.alive" in probe
+    assert settings.consumer_heartbeat_path == "/tmp/knowledge-consumer.alive"
+    assert consumer["restart"] == "unless-stopped"
+
+
+def test_consumer_metrics_port_is_the_scraped_one(consumer: dict[str, Any]) -> None:
+    from services.knowledge.config import settings  # noqa: PLC0415
+
+    assert settings.consumer_metrics_port == 9100
+    assert "KNOWLEDGE_CONSUMER_METRICS_PORT" not in consumer["environment"], "the default is the scraped port"
+
+
+def test_the_budget_comment_names_the_consumer_term() -> None:
+    text = COMPOSE_FILE.read_text()
+    assert "knowledge-consumer, 1 process x (2 + 2)" in text
+    assert text.count("Worst-case connection total: 260 of 297") == 1

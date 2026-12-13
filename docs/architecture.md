@@ -1049,6 +1049,7 @@ evidence and the limits of that claim are in [10.2](#102-delivery-semantics).
 | `visit-consumer` | Kafka consumer, group `visit-downstream`: starts the downstream workflow for `visit.completed` |
 | `analytics` | Read-only analytics API (`/api/analytics`) over `analytics_db` |
 | `analytics-consumer` | Kafka consumer, group `analytics-projection`: maintains the projections |
+| `knowledge-consumer` (Phase 7) | Kafka consumer, group `knowledge-index`: marks providers dirty for the knowledge index |
 | `rabbitmq-init` | One-shot: provisions vhost `smarthealth` and the non-admin broker user `smarthealth_notification` |
 | `notification-celery` | Celery worker (threads pool) that delivers notifications through the fake provider |
 | `notification-consumer` | Kafka consumer, group `notification-trigger`: turns events into sends and reminder workflows |

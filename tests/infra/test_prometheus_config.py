@@ -42,6 +42,7 @@ EXPECTED_JOBS = {
     "smarthealth-analytics-consumer",
     "smarthealth-notification-consumer",
     "smarthealth-notification-celery",
+    "smarthealth-knowledge-consumer",
     "rabbitmq",
 }
 
@@ -136,6 +137,7 @@ def test_the_celery_worker_and_the_kafka_consumers_are_scraped_on_9100(
         "smarthealth-analytics-consumer",
         "smarthealth-notification-consumer",
         "smarthealth-notification-celery",
+        "smarthealth-knowledge-consumer",  # Phase 7 (07-06)
     ):
         service = job.removeprefix("smarthealth-")
         assert scrape_configs[job] == [f"{service}:9100"]

@@ -34,12 +34,13 @@ x-app-env: &app-env
   #   8 DB-using APIs x 2 gunicorn workers x (5 + 5)               = 160
   #   knowledge API, 2 gunicorn workers x (3 + 2)                  =  10
   #   knowledge-worker, 1 process x (3 + 2)                        =   5
+  #   knowledge-consumer, 1 process x (2 + 2)                      =   4
   #   scheduling-worker + visit-worker, 1 process x (5 + 5) each   =  20
   #   visit-consumer + analytics-consumer, 1 process x (2 + 2) each =   8
   #   Temporal (default + visibility stores, observed)             =  40
   #   Debezium, 4 connectors x 2 connections (assumed)             =   8
   #   Grafana, one datasource, maxOpenConns 5                      =   5
-  # Worst-case connection total: 256 of 297 (max_connections 300 minus 3 reserved)
+  # Worst-case connection total: 260 of 297 (max_connections 300 minus 3 reserved)
   # Change a pool value or add a DB-using service and the test fails until this
   # comment states the new total.
   DB_POOL_SIZE: "5"
@@ -824,8 +825,10 @@ services:
   # It never runs migrations (the API owns them), never waits for the embedder, and publishes
   # no port (application metrics 9100 and Temporal SDK metrics 9464 are scraped inside the
   # Compose network). The corpus is baked into the image at /app/data/corpus. Ingestion is
-  # started only by the admin CLI: `docker compose exec knowledge-worker python -m
-  # services.knowledge.ingest_cli`. KNOWLEDGE_CATALOG_SCOPE "all" is D-18 as written (A14):
+  # started by the admin CLI (`docker compose exec knowledge-worker python -m
+  # services.knowledge.ingest_cli`) and by the two knowledge Schedules the worker registers at
+  # start (`knowledge-catalog-sync-drain` every 30 s, `knowledge-catalog-sync-full` every 15 min;
+  # services/knowledge/schedules.py). KNOWLEDGE_CATALOG_SCOPE "all" is D-18 as written (A14):
   # it changes only through an owner waiver recorded against D-18. The catalog-staging
   # start-to-close (A21) is derived from the measured first full run: stage_catalog took
   # 13.03 s (28,614 records), and max(300, 60 x ceil(3 x 13.03 / 60)) = 300 s (heartbeat
@@ -868,6 +871,54 @@ services:
         - python
         - -c
         - "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/knowledge-worker.alive') < 30 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+
+  # Knowledge's change-signal consumer (Phase 7, plan 07-06, FRESH-02): the knowledge-index
+  # group reads smarthealth.provider.events and marks the affected provider dirty in
+  # knowledge_db; the drain Schedule turns those markers into a catalog round. It embeds nothing,
+  # calls no peer service and holds NO client secret and no Patient setting: it reads Kafka and
+  # knowledge_db only (T-07-22). Same image as the knowledge API, command override; it starts
+  # only after the API ran Alembic and after the topics exist. KNOWLEDGE_CONSUMER_START "latest"
+  # is the analytics convention (the scheduled full sync backstops events produced before the
+  # first start). Its Prometheus port (9100) is NOT published. mem_limit 192m is a starting
+  # value (A7): 07-07 measures idle use and applies the D-08 rule. Pool: 1 process x (2 + 2) = 4
+  # connections (connection budget at x-app-env).
+  knowledge-consumer:
+    build:
+      context: ..
+      dockerfile: services/knowledge/Dockerfile
+    command: ["python", "-m", "services.knowledge.consumer"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      # one event at a time: a small pool is enough
+      DB_POOL_SIZE: "2"
+      DB_MAX_OVERFLOW: "2"
+      KNOWLEDGE_DATABASE_URL: postgresql+asyncpg://knowledge_svc:${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}@postgres:5432/knowledge_db
+      KNOWLEDGE_CONSUMER_START: "latest"
+    depends_on:
+      knowledge:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    mem_limit: 192m
+    memswap_limit: 192m
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/knowledge-consumer.alive') < 30 else 1)"
       interval: 10s
       timeout: 5s
       retries: 6
