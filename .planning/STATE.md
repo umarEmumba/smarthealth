@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 06
 current_phase_name: Scoped Semantic Search and Relevance
-status: executing
-stopped_at: Completed 06-09-PLAN.md
-last_updated: "2026-12-13T06:16:11.705Z"
+status: verifying
+stopped_at: Completed 06-10-PLAN.md
+last_updated: "2026-12-13T08:37:20.836Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 06 execution started
-state_head: 9918a678ad23cc7cf0ce0dd51355479ff85d6055
+state_head: 0af36bfd2202da5071d51ef2e68bf8bcb9086304
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 31
-  completed_plans: 30
+  completed_plans: 31
   percent: 33
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 Phase: 06 (Scoped Semantic Search and Relevance) — EXECUTING
 Plan: 10 of 10
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-12 — Phase 06 execution started
 
 Progress: [███░░░░░░░] 33%
@@ -92,6 +92,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 06 P08 | 75min | 3 tasks | 8 files |
 | Phase 06 P07 | 30min | 3 tasks | 3 files |
 | Phase 06 P09 | 3h | 3 tasks | 6 files |
+| Phase 06 P10 | 5h | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -149,6 +150,7 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-07: ScopedKnowledgeRetriever.ainvoke asserts tracing is off before LangChain configures callbacks; invoke refused outright; bounds ValueError raised outside the pydantic except block
 - [Phase 06]: 06-09: RET-09 hybrid stays deferred but flagged for the owner (measured RRF MRR 0.8542 vs dense 0.8003); abstain threshold calibrated at 0.55 (7/7 OOS below, 0.2222 in-scope false abstain)
 - [Phase 06]: 06-09: knowledge image refreshed by overlay after four failed pip builds (network); live diagnostic showed no ANN recall loss on 43 queries, default stays KNOWLEDGE_SEARCH_MODE=ann
+- [Phase 06]: 06-10: Semgrep avoid-sqlalchemy-text findings (12) accepted as false positives; the in-process evaluate.main() structlog pollution is fixed in the test (restore fixture), not in evaluate.py
 
 ### Pending Todos
 
@@ -210,8 +212,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T06:16:11.621Z
-Stopped at: Completed 06-09-PLAN.md
+Last session: 2026-12-13T08:37:20.732Z
+Stopped at: Completed 06-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
