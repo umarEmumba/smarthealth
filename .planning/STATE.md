@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 07
 current_phase_name: Index Freshness
 status: executing
-stopped_at: Completed 07-01-PLAN.md
-last_updated: "2026-12-13T16:47:56.858Z"
+stopped_at: Completed 07-02-PLAN.md
+last_updated: "2026-12-13T17:03:28.080Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 07 execution started
-state_head: c88999a54518f498a8ce0581af1a984059933d24
+state_head: b5599b5948961d410e32725bdac9e17ba1eca16b
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 41
-  completed_plans: 32
+  completed_plans: 33
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 07 (Index Freshness) — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-12-13 — Phase 07 execution started
 
@@ -95,6 +95,7 @@ Progress: [█████░░░░░] 50%
 | Phase 06 P09 | 3h | 3 tasks | 6 files |
 | Phase 06 P10 | 5h | 2 tasks | 3 files |
 | Phase 07 P01 | 12min | 3 tasks | 13 files |
+| Phase 07 P02 | 15min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -155,6 +156,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-10: Semgrep avoid-sqlalchemy-text findings (12) accepted as false positives; the in-process evaluate.main() structlog pollution is fixed in the test (restore fixture), not in evaluate.py
 - [Phase 07]: 07-01: dirty_sources upsert uses last_marked_at = GREATEST(existing, now()) so concurrent out-of-order commits keep ck_dirty_sources_order true
 - [Phase 07]: 07-01: migration tests never migrate the live knowledge_db; knowledge_0003 applied on a scratch schema, live stays at knowledge_0002 until 07-07
+- [Phase 07]: 07-02: temporalio 1.34.0 raises WorkflowAlreadyStartedError directly in the parent for an open child id (no ChildWorkflowError wrapper); is_already_started accepts both shapes, pinned by a probe-workflow test
+- [Phase 07]: 07-02: CatalogSyncWorkflow runs each round as an ingest-corpus child (document_ids []), so the CLI and the sync share one catalog writer; an open run makes the round busy, a failed child fails it with CatalogSyncFailed
 
 ### Pending Todos
 
@@ -221,8 +224,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T16:47:56.774Z
-Stopped at: Completed 07-01-PLAN.md
+Last session: 2026-12-13T17:03:27.984Z
+Stopped at: Completed 07-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
