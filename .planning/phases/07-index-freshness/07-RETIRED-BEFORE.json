@@ -1,0 +1,269 @@
+{
+  "alembic_version": "knowledge_0002",
+  "git_commit": "1e6bfc51e3083d440d7ea93b1f9d4a70ca0500d1",
+  "per_source": [
+    {
+      "chunks": 13974,
+      "generations": 1,
+      "source_id": "clinics",
+      "source_kind": "catalog",
+      "status": "active"
+    },
+    {
+      "chunks": 13318,
+      "generations": 1,
+      "source_id": "clinics",
+      "source_kind": "catalog",
+      "status": "retired"
+    },
+    {
+      "chunks": 9602,
+      "generations": 1,
+      "source_id": "departments",
+      "source_kind": "catalog",
+      "status": "active"
+    },
+    {
+      "chunks": 9190,
+      "generations": 1,
+      "source_id": "departments",
+      "source_kind": "catalog",
+      "status": "retired"
+    },
+    {
+      "chunks": 9691,
+      "generations": 1,
+      "source_id": "providers",
+      "source_kind": "catalog",
+      "status": "active"
+    },
+    {
+      "chunks": 9314,
+      "generations": 1,
+      "source_id": "providers",
+      "source_kind": "catalog",
+      "status": "retired"
+    },
+    {
+      "chunks": 13,
+      "generations": 1,
+      "source_id": "admin-records-access-review",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 13,
+      "generations": 1,
+      "source_id": "admin-records-access-review",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 9,
+      "generations": 1,
+      "source_id": "clinic-a-faq",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 9,
+      "generations": 1,
+      "source_id": "clinic-a-faq",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 28,
+      "generations": 1,
+      "source_id": "clinic-a-policies",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 28,
+      "generations": 1,
+      "source_id": "clinic-a-policies",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 6,
+      "generations": 1,
+      "source_id": "clinic-a-provider-bios",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 6,
+      "generations": 1,
+      "source_id": "clinic-a-provider-bios",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 12,
+      "generations": 1,
+      "source_id": "clinic-b-billing-cancellation-override",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 12,
+      "generations": 1,
+      "source_id": "clinic-b-billing-cancellation-override",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 14,
+      "generations": 1,
+      "source_id": "clinic-b-front-desk-procedures",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 14,
+      "generations": 1,
+      "source_id": "clinic-b-front-desk-procedures",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 16,
+      "generations": 1,
+      "source_id": "clinic-b-policies",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 16,
+      "generations": 1,
+      "source_id": "clinic-b-policies",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 6,
+      "generations": 1,
+      "source_id": "clinic-b-provider-bios",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 6,
+      "generations": 1,
+      "source_id": "clinic-b-provider-bios",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 24,
+      "generations": 1,
+      "source_id": "network-appointment-policy",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 24,
+      "generations": 1,
+      "source_id": "network-appointment-policy",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 17,
+      "generations": 1,
+      "source_id": "network-billing-cancellation-policy",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 17,
+      "generations": 1,
+      "source_id": "network-billing-cancellation-policy",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 13,
+      "generations": 1,
+      "source_id": "network-faq",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 13,
+      "generations": 1,
+      "source_id": "network-faq",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 72,
+      "generations": 1,
+      "source_id": "network-service-catalogue",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 72,
+      "generations": 1,
+      "source_id": "network-service-catalogue",
+      "source_kind": "document",
+      "status": "retired"
+    },
+    {
+      "chunks": 14,
+      "generations": 1,
+      "source_id": "staff-escalation-refund-procedure",
+      "source_kind": "document",
+      "status": "active"
+    },
+    {
+      "chunks": 14,
+      "generations": 1,
+      "source_id": "staff-escalation-refund-procedure",
+      "source_kind": "document",
+      "status": "retired"
+    }
+  ],
+  "purge_dry_run": {
+    "by_source": {
+      "clinics": {
+        "chunks": 13318,
+        "generations": 1
+      },
+      "departments": {
+        "chunks": 9190,
+        "generations": 1
+      },
+      "providers": {
+        "chunks": 9314,
+        "generations": 1
+      }
+    },
+    "chunks": 31822,
+    "generations": 3,
+    "mode": "dry-run"
+  },
+  "read_only": true,
+  "recorded_at": "2026-12-13T17:14:18Z",
+  "totals": {
+    "catalog:active": {
+      "chunks": 33267,
+      "generations": 3
+    },
+    "catalog:retired": {
+      "chunks": 31822,
+      "generations": 3
+    },
+    "document:active": {
+      "chunks": 244,
+      "generations": 13
+    },
+    "document:retired": {
+      "chunks": 244,
+      "generations": 13
+    }
+  }
+}

@@ -1,0 +1,965 @@
+{
+  "command": "docker compose -f infra/docker-compose.yml exec -T knowledge python -m services.knowledge.evaluate --format json --live-diagnostic",
+  "git_commit": "1e6bfc51e3083d440d7ea93b1f9d4a70ca0500d1",
+  "recorded_at": "2026-12-13T17:14:18Z",
+  "result": {
+    "abstain": {
+      "in_scope_false_abstain_rate": 0.2222,
+      "in_scope_top1_min": 0.3253,
+      "oos_below_threshold": true,
+      "oos_top1": [
+        {
+          "id": "oos-001",
+          "top1": 0.5304
+        },
+        {
+          "id": "oos-002",
+          "top1": 0.4775
+        },
+        {
+          "id": "oos-003",
+          "top1": 0.4688
+        },
+        {
+          "id": "oos-004",
+          "top1": 0.3358
+        },
+        {
+          "id": "oos-005",
+          "top1": 0.47
+        },
+        {
+          "id": "oos-006",
+          "top1": 0.2832
+        },
+        {
+          "id": "oos-007",
+          "top1": 0.5447
+        }
+      ],
+      "proposed": {
+        "balanced_accuracy": 0.8889,
+        "false_abstain_rate": 0.2222,
+        "oos_abstain_rate": 1.0,
+        "threshold": 0.55
+      },
+      "sweep": [
+        {
+          "balanced_accuracy": 0.5714,
+          "false_abstain_rate": 0.0,
+          "oos_abstain_rate": 0.1429,
+          "threshold": 0.3
+        },
+        {
+          "balanced_accuracy": 0.629,
+          "false_abstain_rate": 0.0278,
+          "oos_abstain_rate": 0.2857,
+          "threshold": 0.35
+        },
+        {
+          "balanced_accuracy": 0.6151,
+          "false_abstain_rate": 0.0556,
+          "oos_abstain_rate": 0.2857,
+          "threshold": 0.4
+        },
+        {
+          "balanced_accuracy": 0.6012,
+          "false_abstain_rate": 0.0833,
+          "oos_abstain_rate": 0.2857,
+          "threshold": 0.45
+        },
+        {
+          "balanced_accuracy": 0.7877,
+          "false_abstain_rate": 0.1389,
+          "oos_abstain_rate": 0.7143,
+          "threshold": 0.5
+        },
+        {
+          "balanced_accuracy": 0.8889,
+          "false_abstain_rate": 0.2222,
+          "oos_abstain_rate": 1.0,
+          "threshold": 0.55
+        },
+        {
+          "balanced_accuracy": 0.8056,
+          "false_abstain_rate": 0.3889,
+          "oos_abstain_rate": 1.0,
+          "threshold": 0.6
+        }
+      ],
+      "threshold": 0.55
+    },
+    "ann_vs_exact": {
+      "ann_short_results": 0,
+      "overlap_at_10_mean": 1.0,
+      "overlap_at_10_min": 1.0
+    },
+    "bar_sha256": "dce60b0ff99ffbc6740d2a1e7beafc0e1475fa72982145d9ff110964dc4e1629",
+    "bar_status": "calibrated",
+    "corpus_manifest_sha256": "4aa963b95b20b1166157ecfb2d5ad174e147a509d5862fecd3d35fbea81a8864",
+    "ef_search": 40,
+    "embedder": "service",
+    "golden_status": "reviewed",
+    "golden_version": 0,
+    "live_diagnostic": {
+      "ann_short_results": 1,
+      "fallback_needed": 1,
+      "overlap_at_10_mean": 0.4512
+    },
+    "metrics": {
+      "bm25": {
+        "by_bucket": {
+          "cross_document": {
+            "hit@1": 0.5,
+            "hit@3": 0.625,
+            "hit@5": 0.875,
+            "mrr": 0.6326,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@5": 1.0,
+            "mrr": 1.0,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.875,
+            "hit@3": 0.875,
+            "hit@5": 1.0,
+            "mrr": 0.9,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.5,
+            "hit@3": 0.5833,
+            "hit@5": 0.6667,
+            "mrr": 0.5702,
+            "n": 12
+          }
+        },
+        "overall": {
+          "hit@1": 0.6944,
+          "hit@3": 0.75,
+          "hit@5": 0.8611,
+          "mrr": 0.7529,
+          "n": 36
+        }
+      },
+      "dense": {
+        "by_bucket": {
+          "cross_document": {
+            "hit@1": 0.375,
+            "hit@3": 0.75,
+            "hit@5": 1.0,
+            "mrr": 0.625,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 0.75,
+            "hit@3": 0.875,
+            "hit@5": 0.875,
+            "mrr": 0.8264,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.625,
+            "hit@3": 1.0,
+            "hit@5": 1.0,
+            "mrr": 0.8125,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.8333,
+            "hit@3": 0.9167,
+            "hit@5": 1.0,
+            "mrr": 0.8917,
+            "n": 12
+          }
+        },
+        "overall": {
+          "hit@1": 0.6667,
+          "hit@3": 0.8889,
+          "hit@5": 0.9722,
+          "mrr": 0.8003,
+          "n": 36
+        }
+      },
+      "exact": {
+        "by_bucket": {
+          "cross_document": {
+            "hit@1": 0.375,
+            "hit@3": 0.75,
+            "hit@5": 1.0,
+            "mrr": 0.625,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 0.75,
+            "hit@3": 0.875,
+            "hit@5": 0.875,
+            "mrr": 0.8264,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.625,
+            "hit@3": 1.0,
+            "hit@5": 1.0,
+            "mrr": 0.8125,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.8333,
+            "hit@3": 0.9167,
+            "hit@5": 1.0,
+            "mrr": 0.8917,
+            "n": 12
+          }
+        },
+        "overall": {
+          "hit@1": 0.6667,
+          "hit@3": 0.8889,
+          "hit@5": 0.9722,
+          "mrr": 0.8003,
+          "n": 36
+        }
+      },
+      "random": {
+        "by_bucket": {
+          "cross_document": {
+            "hit@1": 0.375,
+            "hit@3": 0.5,
+            "hit@5": 0.5,
+            "mrr": 0.4514,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 0.25,
+            "hit@3": 0.25,
+            "hit@5": 0.5,
+            "mrr": 0.3,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.0,
+            "hit@3": 0.125,
+            "hit@5": 0.25,
+            "mrr": 0.0875,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.0,
+            "hit@3": 0.0,
+            "hit@5": 0.0,
+            "mrr": 0.0238,
+            "n": 12
+          }
+        },
+        "overall": {
+          "hit@1": 0.1389,
+          "hit@3": 0.1944,
+          "hit@5": 0.2778,
+          "mrr": 0.1944,
+          "n": 36
+        }
+      },
+      "rrf": {
+        "by_bucket": {
+          "cross_document": {
+            "hit@1": 0.625,
+            "hit@3": 0.875,
+            "hit@5": 1.0,
+            "mrr": 0.7812,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 1.0,
+            "hit@3": 1.0,
+            "hit@5": 1.0,
+            "mrr": 1.0,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.875,
+            "hit@3": 1.0,
+            "hit@5": 1.0,
+            "mrr": 0.9375,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.5833,
+            "hit@3": 1.0,
+            "hit@5": 1.0,
+            "mrr": 0.75,
+            "n": 12
+          }
+        },
+        "overall": {
+          "hit@1": 0.75,
+          "hit@3": 0.9722,
+          "hit@5": 1.0,
+          "mrr": 0.8542,
+          "n": 36
+        }
+      }
+    },
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "model_revision": "d13954661f83248295ba75c1ed411eef3b7b936e",
+    "queries": [
+      {
+        "abstain": true,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-001",
+        "ranks": {
+          "bm25": null,
+          "dense": 1,
+          "exact": 1,
+          "random": 7,
+          "rrf": 3
+        },
+        "role": "patient",
+        "top1": 0.4488
+      },
+      {
+        "abstain": false,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-002",
+        "ranks": {
+          "bm25": 7,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6171
+      },
+      {
+        "abstain": false,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-003",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.7014
+      },
+      {
+        "abstain": false,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-004",
+        "ranks": {
+          "bm25": 2,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.5918
+      },
+      {
+        "abstain": false,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-005",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.691
+      },
+      {
+        "abstain": true,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-006",
+        "ranks": {
+          "bm25": null,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 3
+        },
+        "role": "patient",
+        "top1": 0.4761
+      },
+      {
+        "abstain": true,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-007",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 7,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.3854
+      },
+      {
+        "abstain": true,
+        "bucket": "paraphrase",
+        "clinic": "clinic-a",
+        "id": "para-008",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 2
+        },
+        "role": "patient",
+        "top1": 0.5063
+      },
+      {
+        "abstain": true,
+        "bucket": "paraphrase",
+        "clinic": "clinic-b",
+        "id": "para-009",
+        "ranks": {
+          "bm25": 1,
+          "dense": 5,
+          "exact": 5,
+          "random": null,
+          "rrf": 2
+        },
+        "role": "patient",
+        "top1": 0.4911
+      },
+      {
+        "abstain": true,
+        "bucket": "paraphrase",
+        "clinic": "clinic-b",
+        "id": "para-010",
+        "ranks": {
+          "bm25": 5,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.5396
+      },
+      {
+        "abstain": false,
+        "bucket": "paraphrase",
+        "clinic": "clinic-a",
+        "id": "para-011",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.5803
+      },
+      {
+        "abstain": false,
+        "bucket": "paraphrase",
+        "clinic": null,
+        "id": "para-012",
+        "ranks": {
+          "bm25": null,
+          "dense": 2,
+          "exact": 2,
+          "random": null,
+          "rrf": 3
+        },
+        "role": "patient",
+        "top1": 0.5598
+      },
+      {
+        "abstain": false,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-001",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 5,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.606
+      },
+      {
+        "abstain": false,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-002",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 5,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6634
+      },
+      {
+        "abstain": true,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-003",
+        "ranks": {
+          "bm25": 1,
+          "dense": 2,
+          "exact": 2,
+          "random": 1,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.3253
+      },
+      {
+        "abstain": false,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-004",
+        "ranks": {
+          "bm25": 1,
+          "dense": 9,
+          "exact": 9,
+          "random": 1,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.5527
+      },
+      {
+        "abstain": false,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-005",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "admin",
+        "top1": 0.594
+      },
+      {
+        "abstain": false,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-006",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6227
+      },
+      {
+        "abstain": false,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-007",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.7018
+      },
+      {
+        "abstain": true,
+        "bucket": "exact_term",
+        "clinic": null,
+        "id": "exact-008",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.5336
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": "clinic-b",
+        "id": "cross-001",
+        "ranks": {
+          "bm25": 1,
+          "dense": 2,
+          "exact": 2,
+          "random": null,
+          "rrf": 2
+        },
+        "role": "patient",
+        "top1": 0.7619
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": null,
+        "id": "cross-002",
+        "ranks": {
+          "bm25": 1,
+          "dense": 2,
+          "exact": 2,
+          "random": 9,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6723
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": null,
+        "id": "cross-003",
+        "ranks": {
+          "bm25": 4,
+          "dense": 4,
+          "exact": 4,
+          "random": 1,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.7015
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": null,
+        "id": "cross-004",
+        "ranks": {
+          "bm25": 2,
+          "dense": 2,
+          "exact": 2,
+          "random": 3,
+          "rrf": 2
+        },
+        "role": "patient",
+        "top1": 0.7262
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": null,
+        "id": "cross-005",
+        "ranks": {
+          "bm25": 9,
+          "dense": 1,
+          "exact": 1,
+          "random": 1,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.5799
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": "clinic-a",
+        "id": "cross-006",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 1,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.7171
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": "clinic-b",
+        "id": "cross-007",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 6,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6953
+      },
+      {
+        "abstain": false,
+        "bucket": "cross_document",
+        "clinic": "clinic-a",
+        "id": "cross-008",
+        "ranks": {
+          "bm25": 5,
+          "dense": 4,
+          "exact": 4,
+          "random": null,
+          "rrf": 4
+        },
+        "role": "patient",
+        "top1": 0.7524
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": null,
+        "id": "oos-001",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.5304
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": null,
+        "id": "oos-002",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.4775
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": "clinic-b",
+        "id": "oos-003",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.4688
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": null,
+        "id": "oos-004",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.3358
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": null,
+        "id": "oos-005",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.47
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": null,
+        "id": "oos-006",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.2832
+      },
+      {
+        "abstain": true,
+        "bucket": "out_of_scope",
+        "clinic": null,
+        "id": "oos-007",
+        "ranks": {
+          "bm25": null,
+          "dense": null,
+          "exact": null,
+          "random": null,
+          "rrf": null
+        },
+        "role": "patient",
+        "top1": 0.5447
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": "clinic-a",
+        "id": "filt-001",
+        "ranks": {
+          "bm25": 1,
+          "dense": 2,
+          "exact": 2,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.7605
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": "clinic-b",
+        "id": "filt-002",
+        "ranks": {
+          "bm25": 5,
+          "dense": 2,
+          "exact": 2,
+          "random": null,
+          "rrf": 2
+        },
+        "role": "patient",
+        "top1": 0.6579
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": "clinic-b",
+        "id": "filt-003",
+        "ranks": {
+          "bm25": 1,
+          "dense": 2,
+          "exact": 2,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "front_desk",
+        "top1": 0.6804
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": "clinic-b",
+        "id": "filt-004",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6753
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": null,
+        "id": "filt-005",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 2,
+          "rrf": 1
+        },
+        "role": "provider",
+        "top1": 0.903
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": null,
+        "id": "filt-006",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "patient",
+        "top1": 0.6922
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": null,
+        "id": "filt-007",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": 5,
+          "rrf": 1
+        },
+        "role": "admin",
+        "top1": 0.7274
+      },
+      {
+        "abstain": false,
+        "bucket": "filtered",
+        "clinic": "clinic-a",
+        "id": "filt-008",
+        "ranks": {
+          "bm25": 1,
+          "dense": 1,
+          "exact": 1,
+          "random": null,
+          "rrf": 1
+        },
+        "role": "front_desk",
+        "top1": 0.7488
+      }
+    ],
+    "search_mode": "ann",
+    "store": {
+      "catalog_chunks": 18,
+      "document_chunks": 244
+    },
+    "verdict": {
+      "failures": [],
+      "passed": true
+    }
+  }
+}
