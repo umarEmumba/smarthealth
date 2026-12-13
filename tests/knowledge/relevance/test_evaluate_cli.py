@@ -7,11 +7,14 @@ needed) against the live `knowledge_db`; it fails, never skips, when the corpus 
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import structlog
 
 from services.knowledge import evaluate
 from services.knowledge.embedder_client import EmbedderUnavailable
@@ -23,6 +26,19 @@ from services.knowledge.search.service import SearchUnavailable
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DOCKERFILE = REPO_ROOT / "services" / "knowledge" / "Dockerfile"
+
+
+@pytest.fixture(autouse=True)
+def _restore_logging_after_in_process_main() -> Iterator[None]:
+    """`evaluate.main()` repoints structlog at the current `sys.stderr`, which is pytest's capture
+    file for this test and closed afterwards. Left in place, every later test in the session that
+    logs through structlog fails with "I/O operation on closed file", so restore it per test."""
+    structlog_config = structlog.get_config()
+    httpx_levels = {name: logging.getLogger(name).level for name in ("httpx", "httpcore")}
+    yield
+    structlog.configure(**structlog_config)
+    for name, level in httpx_levels.items():
+        logging.getLogger(name).setLevel(level)
 
 
 def test_parse_args_defaults() -> None:
@@ -111,6 +127,13 @@ def test_main_returns_the_run_exit_code_and_prints_the_report(
     lines = capsys.readouterr().out.strip().splitlines()
     assert len(lines) == 1
     assert json.loads(lines[0])["verdict"]["passed"] is False
+
+
+def test_in_process_main_leaves_no_structlog_factory_bound_to_a_closed_stream() -> None:
+    """Runs after the in-process `main()` tests above: their redirect must not leak to later tests."""
+    factory = structlog.get_config()["logger_factory"]
+    stream = getattr(factory, "_file", None)
+    assert stream is None or not stream.closed
 
 
 def test_hash_embedder_cli_run_fails_the_bar_with_one_json_line_and_no_query_text() -> None:
