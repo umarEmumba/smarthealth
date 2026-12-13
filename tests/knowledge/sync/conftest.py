@@ -13,12 +13,15 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 import pytest_asyncio
+from sqlalchemy import text
 from temporalio.client import Client
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
 from libs.temporal import start_ingest
 from libs.temporal_policies import KNOWLEDGE_TASK_QUEUE
+from services.knowledge.scope import SearchScope
+from services.knowledge.search.repository import ChunkRow, scoped_search
 from services.knowledge.workflows.contracts import (
     CATALOG_SYNC_WORKFLOW,
     CORPUS_WORKFLOW_ID,
@@ -30,7 +33,14 @@ from services.knowledge.workflows.contracts import (
 )
 from services.knowledge.workflows.ingest import IngestCorpusWorkflow, WORKFLOWS
 from services.knowledge.workflows.sync import SYNC_WORKFLOWS
-from tests.knowledge.ingest.conftest import ActivitiesEnv, activities_env, corpus_copy  # noqa: F401
+from tests.knowledge.ingest.conftest import (  # noqa: F401
+    ActivitiesEnv,
+    _unit_vector,
+    activities_env,
+    corpus_copy,
+)
+
+ADMIN_SCOPE = SearchScope(frozenset({"public", "staff", "admin"}), True, None)
 
 
 @dataclass
@@ -80,3 +90,24 @@ async def seed_catalog(env: SyncEnv, document_ids: list[str] | None = None) -> C
         task_queue=KNOWLEDGE_TASK_QUEUE,
     )
     return await handle.result()
+
+
+async def search_all(env: SyncEnv) -> list[ChunkRow]:
+    """Every active chunk the admin scope can see, through the production scoped search statement:
+    exact mode, k equal to the active chunk count, so a chunk is absent only if the statement
+    excludes it."""
+    sf = env.a.session_factory
+    async with sf() as session:
+        active = (
+            await session.execute(
+                text(
+                    "SELECT count(*) FROM chunks c JOIN generations g ON g.id = c.generation_id "
+                    "WHERE g.status = 'active'"
+                )
+            )
+        ).scalar_one()
+    assert active > 0
+    async with sf() as session, session.begin():
+        found = await scoped_search(session, ADMIN_SCOPE, _unit_vector("sync-probe"), active, ef_search=40, mode="exact")
+    assert len(found.rows) == active
+    return list(found.rows)

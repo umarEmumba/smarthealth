@@ -19,8 +19,8 @@ from services.knowledge.activities.ingest import chunk_records
 from services.knowledge.chunking import load_token_counter, record_fits
 from services.knowledge.records.renderers import render_catalog
 from services.knowledge.workflows.contracts import CORPUS_WORKFLOW_ID, SyncInput
-from tests.knowledge.ingest.conftest import MODEL, FakeCatalog
-from tests.knowledge.sync.conftest import SyncEnv, run_sync, seed_catalog
+from tests.knowledge.ingest.conftest import MODEL, FakeCatalog, snapshot
+from tests.knowledge.sync.conftest import SyncEnv, run_sync, search_all, seed_catalog
 
 pytestmark = pytest.mark.integration
 
@@ -143,3 +143,63 @@ async def test_specialty_edit_is_re_embedded_by_one_full_round(sync_env: SyncEnv
 
     # Documents were neither re-read nor rewritten.
     assert await document_snapshot(sf) == documents_before
+
+
+# --- Task 2: nothing changed, nothing embedded; clinic and department edits are searchable ------
+
+
+async def test_no_change_round_embeds_and_writes_nothing(sync_env: SyncEnv) -> None:
+    sf, embedder = sync_env.a.session_factory, sync_env.a.embedder
+    await seed_catalog(sync_env)
+    first = await run_sync(sync_env, SyncInput("full"))
+    assert first.outcome == "ok" and set(first.statuses.values()) == {"unchanged"}
+
+    embedded, calls = embedder.texts_embedded, len(embedder.calls)
+    chunks, generations = await snapshot(sf, "chunks"), await snapshot(sf, "generations")
+    assert chunks and generations
+
+    second = await run_sync(sync_env, SyncInput("full"))
+
+    assert second.outcome == "ok" and second.embedded == 0
+    assert second.statuses == {"clinics": "unchanged", "departments": "unchanged", "providers": "unchanged"}
+    assert embedder.texts_embedded == embedded and len(embedder.calls) == calls
+    assert await snapshot(sf, "chunks") == chunks
+    assert await snapshot(sf, "generations") == generations
+
+
+async def test_clinic_and_department_detail_edits_are_searchable_after_one_round(sync_env: SyncEnv) -> None:
+    catalog = sync_env.a.catalog
+    old_clinic, old_department = "Alder Grove Clinic", "Podiatry Studio"
+    new_clinic, new_department = "Birch Hollow Centre", "Sleep Laboratory"
+    assert not set(old_clinic.split()) & set(new_clinic.split())
+    assert not set(old_department.split()) & set(new_department.split())
+
+    clinic_id = catalog.add_clinic(old_clinic, "UTC", key="edit-clinic")
+    department_id = catalog.add_department(clinic_id, old_department, key="edit-department")
+    provider_id = catalog.add_provider(department_id, "Dr. Mira Okafor", ["Podiatry"], [(1, "09:00", "12:00")])
+    ours = {clinic_id, department_id, provider_id}
+
+    await run_sync(sync_env, SyncInput("full"))
+    rows = [row for row in await search_all(sync_env) if row.document_id in ours]
+    # Precondition: the old details are what the index holds before the edit.
+    assert any(row.document_id == clinic_id and old_clinic in row.text and old_department in row.text for row in rows)
+    assert any(row.document_id == department_id and old_department in row.text for row in rows)
+
+    next(row for row in catalog.clinics if row["id"] == clinic_id).update(name=new_clinic, timezone="Europe/Berlin")
+    next(row for row in catalog.departments if row["id"] == department_id).update(name=new_department)
+
+    result = await run_sync(sync_env, SyncInput("full"))
+    assert result.outcome == "ok"
+
+    rows = [row for row in await search_all(sync_env) if row.document_id in ours]
+    assert any(
+        row.document_id == clinic_id
+        and new_clinic in row.text
+        and "Europe/Berlin" in row.text
+        and new_department in row.text
+        for row in rows
+    )
+    assert any(row.document_id == department_id and new_department in row.text for row in rows)
+    assert {row.document_id for row in rows} == ours
+    for row in rows:
+        assert old_clinic not in row.text and old_department not in row.text, row.document_id
