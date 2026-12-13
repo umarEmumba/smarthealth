@@ -75,7 +75,7 @@ completed: 2026-12-12
 | hash | 0.1667 | 0.3333 | 0.1519 | 0.7529 | failed, 3 floors plus both relative bars |
 | constant | 0.0 | 0.0278 | 0.0418 | 0.7529 | failed, 3 floors plus both relative bars |
 
-BM25 on the same candidate set reaches hit@3 0.75, hit@5 0.8611, MRR 0.7529, which already shows the keyword baseline sits near the floors; the real-model run in 06-09 decides the verdict for the actual embedder. ANN-vs-exact overlap on the 262-row eval store is 1.0 (the planner uses a sequential scan at this size, so the overlap diagnostic is only informative on the live store, via `--live-diagnostic` in 06-09).
+BM25 on the same candidate set reaches hit@3 0.75, hit@5 0.8611, MRR 0.7529, which already shows the keyword baseline sits near the floors; the real-model run in 06-09 decides the verdict for the actual embedder. ANN-vs-exact overlap on the 262-row eval store was reported as 1.0. **Correction (06-REVIEW CR-01):** that 1.0 was vacuous. The runner ran the exact and "ann" searches in one transaction, and the exact path's transaction-local `enable_indexscan=off` stayed in force, so the "ann" statement was an exact scan and the overlap was 1.0 by construction (the explanation given here, a planner sequential scan, was not the cause; the planner at this size picks the `generation_id` index plus a sort). Fixed: each mode now runs in its own transaction and the ann leg is forced onto HNSW; see `docs/knowledge-retrieval-decisions.md` section 3 for the corrected numbers.
 
 ## Verification
 
@@ -115,7 +115,7 @@ None beyond the plan's threat model. T-6-30 mitigated and proven (snapshot test,
 - 06-09: rebuild the knowledge image (it now carries `data/golden`), then run `python -m services.knowledge.evaluate --format json --live-diagnostic` inside the container. Exit 3 means the embedder container is unreachable or answers with another model; exit 2 means the live store lacks the corpus or the golden pin moved.
 - The report's `abstain.proposed` and `abstain.sweep` are the inputs for `apply_calibration` in 06-09; this plan never writes `relevance_bar.json`.
 - A crashed run can leave an `eval_*` schema behind (the `finally` cannot run on SIGKILL); `DROP SCHEMA eval_xxx CASCADE` is safe to do by hand.
-- The eval store is about 262 rows, so ANN equals a sequential scan there; do not read the overlap of 1.0 as evidence about HNSW recall on the live store.
+- The eval store is about 262 rows, so the graph is close to exact there; do not read the overlap of 1.0 as evidence about HNSW recall on the live store. (Correction, CR-01: the 1.0 originally reported was also an artefact of running both searches in one transaction; fixed, see the decision record.)
 
 ## Self-Check: PASSED
 

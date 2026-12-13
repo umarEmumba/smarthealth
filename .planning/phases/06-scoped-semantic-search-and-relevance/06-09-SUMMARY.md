@@ -41,7 +41,7 @@ key-files:
 key-decisions:
   - "RET-09 hybrid: recommendation stays defer, but the measured RRF gain (MRR +0.054, hit@3 +0.083) is larger than the research preview, so the decision is flagged for the owner"
   - "Calibrated abstain threshold is 0.55 (unchanged from the research default): 7 of 7 out-of-scope below it, 8 of 36 in-scope (0.2222) also below it"
-  - "The live diagnostic did not reproduce the research recall loss (overlap 1.0, no short results); recorded as 'not observed on 43 queries', not as proof the polluted index is sound"
+  - "CORRECTED (06-REVIEW CR-01): the live diagnostic's overlap 1.0 was invalid (exact and ann ran in one transaction with index scans off). The corrected diagnostic reproduces recall loss on the live store: overlap@10 mean about 0.45 with the ann leg forced onto HNSW, 1 short result; see the decision record"
 
 patterns-established:
   - "knowledge image refreshed by overlaying the working tree onto the existing image when the in-container pip install cannot complete"
@@ -71,7 +71,7 @@ completed: 2026-12-13
 | RRF | 0.7500 | 0.9722 | 1.0000 | 0.8542 |
 | random | 0.1389 | 0.1944 | 0.2778 | 0.1944 |
 
-Bar passed (exit 0), ANN-vs-exact overlap 1.0 mean and 1.0 minimum on the eval store, live diagnostic read only: overlap@10 mean 1.0, 0 short results, 0 fallbacks needed. Two runs (before and after calibration) produced identical metrics.
+Bar passed (exit 0). The ANN-vs-exact figures first recorded here (eval store 1.0 and 1.0, live diagnostic overlap@10 mean 1.0, 0 short results, 0 fallbacks) are **invalid** (06-REVIEW CR-01: the ann leg ran with index scans off, so it was an exact scan). After the fix, 2026-12-13: eval store 1.0 and 1.0 with the ann leg on HNSW (262 chunks, weak guard); live diagnostic overlap@10 mean 0.4465 to 0.4488 across three runs with the ann leg forced onto HNSW, 1 short result, 1 fallback needed (0.9465 when the planner chose the plan, single run). The relevance metrics (hit@k, MRR, verdict) do not depend on this diagnostic and are unchanged.
 
 ## Verification
 
@@ -105,7 +105,7 @@ Bar passed (exit 0), ANN-vs-exact overlap 1.0 mean and 1.0 minimum on the eval s
 ## Findings for the owner (no autonomous action taken)
 
 - **RET-09:** the run contradicts the preview's size of the RRF gain (see the decision record, section 2). Recommendation remains "defer" because dense already clears the bar and paraphrase hit@1 regresses (0.8333 to 0.5833), but the decision is explicitly marked for the owner.
-- **Live recall:** the live diagnostic found no ANN recall loss on 43 queries, unlike the research preview (MRR 0.617 versus 0.828). Cause not isolated; the diagnostic does not record whether the HNSW index was used for every scoped statement. The shipped default stays `KNOWLEDGE_SEARCH_MODE=ann`; the decision record tells operators to use `exact` when exact recall matters.
+- **Live recall:** the original claim, no ANN recall loss on 43 queries, was wrong: the diagnostic never exercised HNSW (06-REVIEW CR-01, fixed). The corrected diagnostic reproduces the research preview's loss on the live store (overlap@10 mean about 0.45 with the ann leg forced onto HNSW; 1 short result), so the research finding stands. Which production statements the planner sends through the index is still not recorded. The shipped default stays `KNOWLEDGE_SEARCH_MODE=ann`; the decision record tells operators to use `exact` when exact recall matters.
 - **Abstain:** the 0.55 operating point costs 8 of 36 in-scope queries; it is fitted on the same 43 queries.
 
 ## Known Stubs

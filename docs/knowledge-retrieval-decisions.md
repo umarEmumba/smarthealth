@@ -75,14 +75,36 @@ Clinic"). On that index, preview HNSW search (relaxed, `ef_search` 40) scored MR
 and returned fewer than 10 rows for 2 of 43 queries. For some queries the graph neighbourhood is a closed cluster of
 near-duplicates and the iterative scan stops early.
 
-**Live diagnostic in this run (read only, 43 golden queries, each searched as its own principal):** the production
-statement in `ann` mode without fallback returned the same top 10 as the exact scan for every query
-(`overlap_at_10_mean` 1.0, `ann_short_results` 0, `fallback_needed` 0). The live store still holds 32,066 chunks. This
-does not reproduce the preview's recall loss. I have not isolated why. Candidate explanations, none verified: the shipped
-statement differs from the research probe (per-transaction `relaxed_order`, `ef_search` 40, materialized re-sort, the
-scope predicate per principal); or the planner uses a non-index plan for some of the scoped statements, in which case
-the diagnostic compares an exact scan with itself. The diagnostic does not record the plan. Treat this number as
-"no recall loss observed on these 43 queries", not as proof that the polluted index is sound.
+**Live diagnostic: the first result was invalid, the corrected one shows recall loss (06-REVIEW CR-01, fixed).** The
+diagnostic originally reported `overlap_at_10_mean` 1.0, `ann_short_results` 0 and `fallback_needed` 0 and was recorded
+here as "no recall loss observed". That figure was produced by a bug and is void. The runner ran the exact search and
+then the "ann" search in the same transaction; the exact path turns index scans off with a transaction-local
+`set_config`, the ann path never turns them back on, so the "ann" statement was an exact scan too and the overlap was
+1.0 by construction. The same bug made the eval-store overlap (A27) vacuous. The runner now runs each mode in its own
+transaction and gives the ann leg `enable_seqscan` and `enable_sort` off (transaction-local, diagnostic only; production
+never sets them), because at a few hundred rows the planner otherwise prefers the `generation_id` index plus a sort,
+which is again an exact scan. A regression test (`tests/knowledge/relevance/test_ann_diagnostic.py`) fails on the old
+code and checks the planner state and that the plan uses `ix_chunks_embedding_hnsw` for every ann leg.
+
+Corrected numbers (43 golden queries, 2026-12-13, `ef_search` 40, ANN without fallback versus exact; the live store now
+holds 33,267 active catalog chunks and 244 active document chunks, and 31,822 retired catalog chunks that HNSW still
+indexes):
+
+| Measurement | overlap@10 mean | short results | fallback needed |
+|---|---|---|---|
+| Eval store, ann leg forced onto HNSW (262 chunks) | 1.0 (min 1.0) | 0 | n/a |
+| Live store, transactions split, planner's own plan (single run, plan not recorded) | 0.9465 | 0 | 0 |
+| Live store, ann leg forced onto HNSW (three runs) | 0.4465, 0.4488, 0.4488 | 1 | 1 |
+
+So the research preview's recall loss is reproduced on the live store when the query goes through the HNSW graph: only
+about 45 percent of the exact top 10 comes back on average, and one query returns a short result that the fallback
+would repair. The first and third rows differ because the planner does not always pick the index for a scoped statement
+on the live store; which statements it picks is not recorded, so how much of production traffic sees the 0.45 figure is
+not measured. The eval-store row is now a real HNSW measurement but at 262 chunks the graph is close to exact, so it is a
+weak guard and says nothing about the live store. The live figure is not gated by any test. No default was changed:
+`KNOWLEDGE_SEARCH_MODE` stays `ann`, `relevance_bar.json`, the golden set and the calibrated threshold are untouched.
+The decision to keep `ann` as the default, or to switch to `exact`, deserves the owner's re-evaluation in the light of
+these numbers.
 
 **Resolution taken (OD-1).**
 
@@ -97,9 +119,9 @@ the diagnostic compares an exact scan with itself. The diagnostic does not recor
 **The shipped default is `KNOWLEDGE_SEARCH_MODE=ann`.** On the live store a search therefore returns k rows through the
 HNSW graph whenever the graph yields k rows. The fallback repairs short answers only. A full answer can still have the
 lower recall the research measured on the polluted index (06-05, A4). The relevance gate does not cover this, because it
-runs on the clean eval store, where the graph and an exact scan agree (ANN-vs-exact overlap@10 mean 1.0 and minimum 1.0,
-which is expected at 262 rows because the planner uses a sequential scan at that size; it says nothing about HNSW
-recall). An operator who needs exact recall on the live store, for example for a mentor demo, sets
+runs on the clean eval store, where the graph and an exact scan agree (ANN-vs-exact overlap@10 mean 1.0 and minimum 1.0
+with the ann leg forced onto HNSW; at 262 rows the graph is close to exact, so this says nothing about HNSW recall on
+the live store, where the corrected diagnostic above measured about 0.45). An operator who needs exact recall on the live store, for example for a mentor demo, sets
 `KNOWLEDGE_SEARCH_MODE=exact`; exact scans measured 18 to 102 ms at 32k rows (preview) against 2 to 70 ms for ANN.
 
 **Options not taken (owner options for a later pass):** re-ingest the corpus with a corpus-clinics-only catalog scope
@@ -248,6 +270,6 @@ The bar floors were chosen before the run (A5) and were not changed, and the gol
 | A24 | golden role and clinic | the token claims of a `Principal`, never a requested clinic |
 | A25 | random baseline seed and RRF | seed 20261211, RRF k 60, evaluation only |
 | A26 | CLI exit codes | 0 passed, 1 bar failed, 2 store or pin, 3 embedder |
-| A27 | ANN vs exact on the eval store | mean overlap at least 0.95, minimum at least 0.8; run 1.0 and 1.0 |
+| A27 | ANN vs exact on the eval store | mean overlap at least 0.95, minimum at least 0.8; run 1.0 and 1.0 (valid only after the CR-01 fix: before it the ann leg was an exact scan; at 262 chunks it is a weak guard) |
 | A28 | image rebuilds | one image at a time (see the build note in the 06-09 summary) |
 | A29, A30 | baseline and Semgrep configuration | owned by 06-10 |

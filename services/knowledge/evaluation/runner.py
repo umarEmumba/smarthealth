@@ -46,17 +46,20 @@ from services.knowledge.evaluation.metrics import (
 from services.knowledge.evaluation.relevance import RankedItem
 from services.knowledge.evaluation.store import EvalStore
 from services.knowledge.golden import GoldenQuery, GoldenSet
-from services.knowledge.scope import Principal, resolve_scope
+from services.knowledge.scope import Principal, SearchScope, resolve_scope
 from services.knowledge.search.models import SearchRequest
 from services.knowledge.search.repository import (
     ACTIVE_JOIN,
     SCOPE_PREDICATE,
+    SearchRows,
     scope_params,
     scoped_search,
 )
 from services.knowledge.search.service import QueryEmbedder, SearchService
 
 DIM = 384
+INDEX_PROBE_SETTINGS: tuple[tuple[str, str], ...] = (("enable_seqscan", "off"), ("enable_sort", "off"))
+"""Planner settings that leave the HNSW index as the only ordered path for the ANN diagnostic leg."""
 SWEEP_THRESHOLDS: tuple[float, ...] = tuple(round(0.30 + 0.05 * step, 2) for step in range(7))
 """0.30 to 0.60 in 0.05 steps."""
 
@@ -170,6 +173,38 @@ def _key(item: RankedItem) -> tuple[str, str]:
     return (item.document_id, item.ordinal)
 
 
+async def _exact_and_ann(
+    session_factory: Callable[[], AsyncSession],
+    scope: SearchScope,
+    vector: Sequence[float],
+    ef_search: int,
+) -> tuple[SearchRows, SearchRows]:
+    """The exact search and the ANN-without-fallback search, each in its OWN transaction.
+
+    `scoped_search(mode="exact")` turns index scans off with a transaction-local `set_config`
+    that lasts until the transaction ends, and the ann path never turns them back on. Running
+    both in one transaction therefore made the "ann" statement an exact scan too, and the
+    ANN-vs-exact overlap was 1.0 by construction (06-REVIEW CR-01). Separate transactions give
+    the ann statement the planner state production has.
+
+    The ann leg also makes the HNSW index its only ordered path (`enable_seqscan` and
+    `enable_sort` off, transaction-local). At a few hundred chunks the planner otherwise prefers
+    the `generation_id` index plus a top-N sort, which is an exact scan, so the overlap would
+    again say nothing about the index. Production never sets these; this is a measuring probe.
+    """
+    async with session_factory() as session:
+        async with session.begin():
+            exact = await scoped_search(session, scope, vector, RANK_DEPTH, ef_search=ef_search, mode="exact")
+    async with session_factory() as session:
+        async with session.begin():
+            for name, value in INDEX_PROBE_SETTINGS:
+                await session.execute(text("SELECT set_config(:name, :value, true)"), {"name": name, "value": value})
+            ann = await scoped_search(
+                session, scope, vector, RANK_DEPTH, ef_search=ef_search, mode="ann", allow_fallback=False
+            )
+    return exact, ann
+
+
 async def run_evaluation(
     store: EvalStore,
     golden: GoldenSet,
@@ -222,12 +257,7 @@ async def run_evaluation(
         async with store.session_factory() as session:
             async with session.begin():
                 candidates = await candidates_for(session, scope)
-                exact_rows = await scoped_search(
-                    session, scope, vector, RANK_DEPTH, ef_search=ef_search, mode="exact"
-                )
-                ann_rows = await scoped_search(
-                    session, scope, vector, RANK_DEPTH, ef_search=ef_search, mode="ann", allow_fallback=False
-                )
+        exact_rows, ann_rows = await _exact_and_ann(store.session_factory, scope, vector, ef_search)
         exact = [_item(row) for row in exact_rows.rows]
         ann = [_item(row) for row in ann_rows.rows]
         keyword = bm25.rank(query.query, candidates)
@@ -330,12 +360,7 @@ async def _live_diagnostic(
     for query in queries:
         scope = resolve_scope(principal_for(query, store.clinic_ids), None)
         vector = await embedder.embed_query(query.query)
-        async with session_factory() as session:
-            async with session.begin():
-                exact = await scoped_search(session, scope, vector, RANK_DEPTH, ef_search=ef_search, mode="exact")
-                ann = await scoped_search(
-                    session, scope, vector, RANK_DEPTH, ef_search=ef_search, mode="ann", allow_fallback=False
-                )
+        exact, ann = await _exact_and_ann(session_factory, scope, vector, ef_search)
         exact_keys = {(row.document_id, row.ordinal) for row in exact.rows}
         ann_keys = {(row.document_id, row.ordinal) for row in ann.rows}
         overlaps.append(len(exact_keys & ann_keys) / len(exact_keys) if exact_keys else 1.0)
