@@ -79,6 +79,8 @@ travels in the details."""
 INVALID_SYNC_INPUT_TYPE = "InvalidSyncInput"
 SYNC_DEBOUNCE_DEFAULT_S = 20
 SYNC_MAX_WAIT_DEFAULT_S = 120
+ACT_SYNC_BEGIN = "knowledge.sync_begin"
+ACT_SYNC_FINISH = "knowledge.sync_finish"
 
 
 def document_workflow_id(document_id: str) -> str:
@@ -169,6 +171,14 @@ EMBED_ACTIVITY: dict = {
 # input (A21), so no constant of the workflow's own decides how long full-scope staging may run.
 CATALOG_STAGE_ACTIVITY: dict = {
     "heartbeat_timeout": timedelta(seconds=120),
+    "retry_policy": _retry(),
+}
+
+
+# A sync bookkeeping activity touches only the dirty-queue table: short, and retried like the rest.
+SYNC_ACTIVITY: dict = {
+    "start_to_close_timeout": timedelta(seconds=30),
+    "schedule_to_close_timeout": timedelta(minutes=5),
     "retry_policy": _retry(),
 }
 
@@ -352,6 +362,34 @@ class SyncResult:
     error_type: str | None = None
 
 
+@dataclass
+class BeginInput:
+    mode: str
+    debounce_seconds: int = SYNC_DEBOUNCE_DEFAULT_S
+    max_wait_seconds: int = SYNC_MAX_WAIT_DEFAULT_S
+
+
+@dataclass
+class BeginResult:
+    t0: str  # ISO-8601 with offset, read from the database clock before the round starts
+    due: int
+    backlog: int
+    oldest_age_seconds: float
+
+
+@dataclass
+class FinishInput:
+    mode: str
+    outcome: str
+    t0: str
+    embedded: int = 0
+
+
+@dataclass
+class FinishResult:
+    cleared: int
+
+
 def catalog_only_input(stage_timeout_seconds: int) -> IngestCorpusInput:
     """The corpus run a sync round and `--catalog-only` start: no document, the catalog only."""
     return IngestCorpusInput(
@@ -372,6 +410,8 @@ __all__ = [
     "ACT_RETIRE_SOURCE",
     "ACT_STAGE_CATALOG",
     "ACT_STAGE_DOCUMENT",
+    "ACT_SYNC_BEGIN",
+    "ACT_SYNC_FINISH",
     "CATALOG_ENTITY_TYPES",
     "CATALOG_STAGE_ACTIVITY",
     "CATALOG_STAGE_TIMEOUT_DEFAULT_S",
@@ -391,6 +431,7 @@ __all__ = [
     "RECORD_SLICE",
     "RUN_FAILED_TYPE",
     "STATUSES",
+    "SYNC_ACTIVITY",
     "SYNC_DEBOUNCE_DEFAULT_S",
     "SYNC_FAILED_TYPE",
     "SYNC_MAX_WAIT_DEFAULT_S",
@@ -400,6 +441,8 @@ __all__ = [
     "ActivateInput",
     "ActivateResult",
     "AuditInput",
+    "BeginInput",
+    "BeginResult",
     "CatalogRef",
     "CatalogStageInput",
     "CatalogStageResult",
@@ -409,6 +452,8 @@ __all__ = [
     "EmbedInput",
     "EmbedResult",
     "FailedRecordRef",
+    "FinishInput",
+    "FinishResult",
     "IngestCorpusInput",
     "PrepareResult",
     "RunPlan",

@@ -20,6 +20,7 @@ from temporalio.worker import Worker
 
 from libs.temporal import start_ingest
 from libs.temporal_policies import KNOWLEDGE_TASK_QUEUE
+from services.knowledge.activities.sync import SyncActivities
 from services.knowledge.scope import SearchScope
 from services.knowledge.search.repository import ChunkRow, scoped_search
 from services.knowledge.workflows.contracts import (
@@ -58,7 +59,10 @@ async def sync_env(temporal_env: WorkflowEnvironment, activities_env: Activities
         temporal_env.client,
         task_queue=KNOWLEDGE_TASK_QUEUE,
         workflows=[*WORKFLOWS, *SYNC_WORKFLOWS],
-        activities=activities_env.activities.all(),
+        activities=[
+            *activities_env.activities.all(),
+            *SyncActivities(activities_env.session_factory).all(),
+        ],
         activity_executor=activities_env.pool,
         max_concurrent_activities=2,
     ):
