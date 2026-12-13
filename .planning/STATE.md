@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 07
 current_phase_name: Index Freshness
 status: executing
-stopped_at: Completed 07-05-PLAN.md
-last_updated: "2026-12-13T17:35:14.156Z"
+stopped_at: Completed 07-06-PLAN.md
+last_updated: "2026-12-13T17:47:18.442Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 07 execution started
-state_head: f31d774e3ea20465ab6fa8f0c5e58ec30ebf9f46
+state_head: 351be37b9ed826edb2b90a1d90b73e1ee219acb3
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 41
-  completed_plans: 36
+  completed_plans: 37
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 07 (Index Freshness) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-12-13 — Phase 07 execution started
 
@@ -99,6 +99,7 @@ Progress: [█████░░░░░] 50%
 | Phase 07 P03 | 12 min | 3 tasks | 10 files |
 | Phase 07 P04 | 14min | 2 tasks | 8 files |
 | Phase 07 P05 | 22min | 3 tasks | 7 files |
+| Phase 07 P06 | 45 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -166,6 +167,8 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-04: async tests drive EventConsumer._handle_message/close via asyncio.to_thread; dashboard guarded by a dedicated STALE_CLAIMS test
 - [Phase 07]: 07-05: finish counts the round outcome after the clear (no double count on activity retry); idle is counted in begin because the workflow returns right after it
 - [Phase 07]: 07-05: clear rule pinned by reading t0 from the begin activity result in history and asserting last_marked_at > t0 for a mid-round marker
+- [Phase 07]: 07-06: ensure_schedules runs right after the Temporal connection, before the Worker; RPCError exits 1. Schedules created from settings are never updated by the worker; a changed interval needs a one-time update or delete-and-restart.
+- [Phase 07]: 07-06: knowledge-consumer holds no client secret, no port, pool 2+2, mem 192m (A7 pending 07-07 measurement); connection budget 260 of 297.
 
 ### Pending Todos
 
@@ -232,8 +235,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T17:35:14.067Z
-Stopped at: Completed 07-05-PLAN.md
+Last session: 2026-12-13T17:47:18.347Z
+Stopped at: Completed 07-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
