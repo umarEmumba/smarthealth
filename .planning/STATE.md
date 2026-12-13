@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 07
 current_phase_name: Index Freshness
 status: executing
-stopped_at: Completed 07-07-PLAN.md
-last_updated: "2026-12-13T17:57:28.994Z"
+stopped_at: Completed 07-08-PLAN.md
+last_updated: "2026-12-13T18:16:16.533Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 07 execution started
-state_head: 4e3268f1ff57bbe610c70458618f3b898f5f3d04
+state_head: 986e4b633d559e115e920aa17d3fe4813860e876
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 41
-  completed_plans: 38
+  completed_plans: 39
   percent: 50
 ---
 
@@ -101,6 +101,7 @@ Progress: [█████░░░░░] 50%
 | Phase 07 P05 | 22min | 3 tasks | 7 files |
 | Phase 07 P06 | 45 min | 2 tasks | 10 files |
 | Phase 07 P07 | 25min | 2 tasks | 7 files |
+| Phase 07 P08 | 15min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -172,6 +173,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-06: knowledge-consumer holds no client secret, no port, pool 2+2, mem 192m (A7 pending 07-07 measurement); connection budget 260 of 297.
 - [Phase 07]: 07-07: no mem_limit change; consumer idle 86.8 MiB of 192 (45.2 percent), worker peak 234.2 MiB of 384 across three full rounds; rollout used --no-deps. FRESH-02 live tracer produced directly (Debezium down, OD-7-3), cleared in 59 s
 - [Phase 07]: 07-07: first change-bearing live activation already pruned all 3 retired catalog generations (31,822 chunks, keep-0); pre-roll archive restorable; 07-08 purge now finds nothing, owner go/no-go to be revisited
+- [Phase 07]: 07-08: owner chose skip-purge (2026-12-13, umar.hanif@emumba.com); retired catalog already 0 via keep-0 at 07-07; no purge, VACUUM, REINDEX or restore run; AFTER recall@10 0.6312 all rows / 0.7075 active-only (BEFORE 0.4987 / 0.7275), live overlap 0.614 (BEFORE 0.4512); gateway 200-search must-have unmet (admin token route denied)
 
 ### Pending Todos
 
@@ -238,8 +240,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T17:57:28.898Z
-Stopped at: Completed 07-07-PLAN.md
+Last session: 2026-12-13T18:16:16.450Z
+Stopped at: Completed 07-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
