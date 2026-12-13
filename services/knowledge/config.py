@@ -97,7 +97,8 @@ class KnowledgeSettings(PlatformSettings):
     )
     # A3: hnsw.ef_search, applied transaction-locally with relaxed_order iterative scans.
     hnsw_ef_search: int = Field(default=40, ge=1, le=1000, validation_alias="KNOWLEDGE_HNSW_EF_SEARCH")
-    # A6: advisory abstain threshold on the top-1 cosine similarity (06-09 recalibrates it).
+    # A6: advisory abstain threshold on the top-1 cosine similarity. Calibrated by plan 06-09 on the
+    # real model; it must equal data/golden/relevance_bar.json (tests/knowledge/relevance/test_bar_pins.py).
     abstain_threshold: float = Field(default=0.55, ge=0, le=1, validation_alias="KNOWLEDGE_ABSTAIN_THRESHOLD")
 
     @model_validator(mode="after")

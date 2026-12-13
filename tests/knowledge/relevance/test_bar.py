@@ -45,7 +45,7 @@ def test_committed_bar_file_validates_and_pins_the_floors() -> None:
     bar = load_relevance_bar(BAR_PATH)
     assert (bar.floors.hit_at_3, bar.floors.hit_at_5, bar.floors.mrr) == (0.85, 0.90, 0.75)
     assert sorted(bar.relative) == ["dense_hit_at_3_ge_bm25", "dense_mrr_ge_bm25"]
-    assert bar.status == "uncalibrated"
+    assert bar.status == "calibrated"  # recalibrated by plan 06-09; test_bar_pins.py pins the record
 
 
 def test_real_model_preview_numbers_pass_the_bar() -> None:
@@ -101,6 +101,8 @@ def test_sweep_reports_hand_computed_rates() -> None:
 def test_schema_rejects_calibrated_without_calibration_record() -> None:
     data = json.loads(BAR_PATH.read_text(encoding="utf-8"))
     data["status"] = "calibrated"
+    data["calibrated_on"] = None  # the committed bar is calibrated (06-09); drop the record
+    data["calibration"] = None
     with pytest.raises(ValidationError):
         RelevanceBar.model_validate(data)
 

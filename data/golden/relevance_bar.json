@@ -1,17 +1,27 @@
 {
   "abstain_threshold": 0.55,
-  "calibrated_on": null,
-  "calibration": null,
+  "calibrated_on": {
+    "corpus_manifest_sha256": "4aa963b95b20b1166157ecfb2d5ad174e147a509d5862fecd3d35fbea81a8864",
+    "golden_version": 0,
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "d13954661f83248295ba75c1ed411eef3b7b936e"
+  },
+  "calibration": {
+    "in_scope_count": 36,
+    "in_scope_false_abstain_rate": 0.2222,
+    "oos_abstain_rate": 1.0,
+    "oos_count": 7
+  },
   "floors": {
     "hit_at_3": 0.85,
     "hit_at_5": 0.9,
     "mrr": 0.75
   },
-  "notes": "Floors chosen with about two queries of headroom from the 2026-12-11 research preview on the clean store. The abstain threshold is an operating point fitted on the same 43 queries with only 7 out-of-scope queries, not a generalisation claim. Golden expectations are never edited to meet the bar (D-36). Phase 8 RET-06 reads this file. Plan 06-09 replaces abstain_threshold, calibrated_on and calibration from the real-model run.",
+  "notes": "Floors chosen with about two queries of headroom from the 2026-12-11 research preview on the clean store. The abstain threshold is an operating point fitted on the same 43 queries with only 7 out-of-scope queries, not a generalisation claim. Golden expectations are never edited to meet the bar (D-36). Phase 8 RET-06 reads this file. Plan 06-09 calibrated abstain_threshold, calibrated_on and calibration from the real-model run (2026-12-13); a model, manifest or golden version change invalidates it (tests/knowledge/relevance/test_bar_pins.py).",
   "relative": [
     "dense_mrr_ge_bm25",
     "dense_hit_at_3_ge_bm25"
   ],
-  "status": "uncalibrated",
+  "status": "calibrated",
   "version": 1
 }

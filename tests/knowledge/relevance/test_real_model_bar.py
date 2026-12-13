@@ -158,3 +158,13 @@ def test_output_carries_no_query_text(real_report: dict[str, Any]) -> None:
     raw = "\n".join(_RAW_STDOUT)
     leaked = [query.id for query in load_golden().queries if query.query in raw]
     assert not leaked, f"golden query text found in the CLI output for ids {leaked}"
+
+
+def test_out_of_scope_falls_below_the_calibrated_threshold(real_report: dict[str, Any]) -> None:
+    bar = load_relevance_bar()
+    assert bar.calibration is not None, "the bar is not calibrated"
+    abstain = real_report["abstain"]
+    assert real_report["bar_status"] == "calibrated"
+    assert abstain["threshold"] == bar.abstain_threshold
+    assert abstain["oos_below_threshold"] is True, abstain["oos_top1"]
+    assert abs(abstain["in_scope_false_abstain_rate"] - bar.calibration.in_scope_false_abstain_rate) < 1e-9
