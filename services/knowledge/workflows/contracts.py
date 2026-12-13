@@ -68,6 +68,19 @@ RUN_FAILED_TYPE = "IngestRunFailed"
 """The parent workflow's own failure type; not an activity error and not in ERROR_TYPES."""
 
 
+# --- catalog sync (Phase 7, 07-02, FRESH-01) -------------------------------------------------
+
+CATALOG_SYNC_WORKFLOW = "CatalogSyncWorkflow"
+SYNC_MODES: tuple[str, ...] = ("drain", "full")
+SYNC_OUTCOMES: tuple[str, ...] = ("ok", "idle", "busy", "failed")
+SYNC_FAILED_TYPE = "CatalogSyncFailed"
+"""The sync workflow's own failure type: a child ingestion run failed; the child's error type
+travels in the details."""
+INVALID_SYNC_INPUT_TYPE = "InvalidSyncInput"
+SYNC_DEBOUNCE_DEFAULT_S = 20
+SYNC_MAX_WAIT_DEFAULT_S = 120
+
+
 def document_workflow_id(document_id: str) -> str:
     return f"ingest-document-{document_id}"
 
@@ -320,6 +333,35 @@ class AuditInput:
     counts: dict[str, int]
 
 
+@dataclass
+class SyncInput:
+    mode: str
+    stage_timeout_seconds: int = CATALOG_STAGE_TIMEOUT_DEFAULT_S
+    debounce_seconds: int = SYNC_DEBOUNCE_DEFAULT_S
+    max_wait_seconds: int = SYNC_MAX_WAIT_DEFAULT_S
+
+
+@dataclass
+class SyncResult:
+    mode: str
+    outcome: str
+    embedded: int = 0
+    due: int = 0
+    cleared: int = 0
+    statuses: dict[str, str] = field(default_factory=dict)  # catalog source id -> round status
+    error_type: str | None = None
+
+
+def catalog_only_input(stage_timeout_seconds: int) -> IngestCorpusInput:
+    """The corpus run a sync round and `--catalog-only` start: no document, the catalog only."""
+    return IngestCorpusInput(
+        document_ids=[],
+        include_catalog=True,
+        include_image_only=False,
+        catalog_stage_timeout_seconds=stage_timeout_seconds,
+    )
+
+
 __all__ = [
     "ACT_ACTIVATE_GENERATION",
     "ACT_AUDIT_RUN",
@@ -333,6 +375,7 @@ __all__ = [
     "CATALOG_ENTITY_TYPES",
     "CATALOG_STAGE_ACTIVITY",
     "CATALOG_STAGE_TIMEOUT_DEFAULT_S",
+    "CATALOG_SYNC_WORKFLOW",
     "CORPUS_WORKFLOW_ID",
     "EMBED_ACTIVITY",
     "EMBED_BATCHES_PER_CALL",
@@ -341,12 +384,18 @@ __all__ = [
     "HEARTBEAT_PHASES",
     "INGEST_ACTIVITY",
     "INGEST_NON_RETRYABLE",
+    "INVALID_SYNC_INPUT_TYPE",
+    "PATIENT_SHAPED_TEXT",
     "RECORD_ERROR_TYPES",
     "RECORD_FAILURE_SAMPLE",
-    "PATIENT_SHAPED_TEXT",
     "RECORD_SLICE",
     "RUN_FAILED_TYPE",
     "STATUSES",
+    "SYNC_DEBOUNCE_DEFAULT_S",
+    "SYNC_FAILED_TYPE",
+    "SYNC_MAX_WAIT_DEFAULT_S",
+    "SYNC_MODES",
+    "SYNC_OUTCOMES",
     "UNSAFE_FIELD",
     "ActivateInput",
     "ActivateResult",
@@ -366,6 +415,9 @@ __all__ = [
     "StageDocumentInput",
     "StageResult",
     "StatusInput",
+    "SyncInput",
+    "SyncResult",
+    "catalog_only_input",
     "catalog_workflow_id",
     "document_workflow_id",
     "error_type_of",
