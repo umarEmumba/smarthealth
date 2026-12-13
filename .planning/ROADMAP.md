@@ -194,11 +194,32 @@ Plans:
 - No deep research is needed. Reuse the v1.0 shared consumer base: `claim_event` in the same transaction as the effect, the DLQ conventions and start-offset pinning. Register the new topic and consumer group in the event catalog.
 - If time runs short, FRESH-02 is the easiest item to defer, because the sync alone also catches schedule changes, only later. Moving it out of v2.0 needs the owner's decision.
 
-**Plans**: TBD
+**Plans**: 10 plans (owner checkpoints: OD-7-1 retention policy in 07-03, live purge go/no-go in 07-08)
 
 Plans:
+**Wave 1**
+- [ ] 07-01-PLAN.md — knowledge-index consumer handler (claim plus per-provider dirty marker in one transaction), knowledge_0003 (processed_events, dirty_sources, chunks autovacuum), dirty-queue repository, consumer process, catalog group and DLQ topic registration (FRESH-02) (wave 1)
+- [ ] 07-02-PLAN.md — CatalogSyncWorkflow full round through the Phase 5 pipeline under the ingest-corpus id (one writer, busy is a skip), no-change and deactivation proofs at the search statement, CLI --catalog-only (FRESH-01) (wave 1)
+- [ ] 07-03-PLAN.md — Owner decision OD-7-1, zero retired generations for catalog sources, purge tool and recall script, live BEFORE records (FRESH-01) (wave 1)
 
-- [ ] TBD (run /gsd-plan-phase 7 to break down)
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 07-04-PLAN.md — Poison, invalid, transient and ignored paths through the real consumer base; "not consumed" doc claims removed and guarded (FRESH-02) (wave 2)
+- [ ] 07-05-PLAN.md — Drain mode: begin/finish with database-clock t0, debounce and max wait, burst of N events costs one round and one embed, failed and busy rounds keep markers, sync metrics (FRESH-02, FRESH-01) (wave 2)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 07-06-PLAN.md — Drain and full Schedules registered by the worker with pinned inputs and a single-sourced delay promise; knowledge-consumer in Compose (budget 260/297) and Prometheus (FRESH-01, FRESH-02) (wave 3)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 07-07-PLAN.md — Live rollout (backup, D-08 projection, DLQ topic, migration head, Schedules, consumer), produced-event tracer within 120 s, worker memory over three full rounds (FRESH-01, FRESH-02) (wave 4)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 07-08-PLAN.md — Owner go/no-go, then backup and purge of retired catalog generations with VACUUM and REINDEX CONCURRENTLY, AFTER diagnostics (FRESH-01) (wave 5)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 07-09-PLAN.md — Live freshness e2e through the gateway (event path within the promise, replay, burst, scheduled path, deactivation, DLQ on per-test topics), Phase 5 e2e Schedule pause, Phase 7 decision record (FRESH-01, FRESH-02) (wave 6)
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 07-10-PLAN.md — Regression against the Phase 6 baseline, Semgrep, atlas-code-reviewer-agent gate (incl. the Phase 6 CR-01 fix) (wave 7)
 
 ### Phase 8: Retrieval Observability and Measured NFRs
 
@@ -257,6 +278,6 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
-| 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
+| 7. Index Freshness | v2.0 | 0/10 | Planned | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |

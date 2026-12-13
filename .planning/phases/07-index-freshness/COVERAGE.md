@@ -1,0 +1,1 @@
+No external API integration: Phase 7 re-reads internal Phase 4 catalog export routes and consumes the platform's own provider.schedule_changed Kafka topic; no third-party API or SDK surface is wrapped.
