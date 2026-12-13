@@ -22,7 +22,11 @@ from pydantic import Field, field_validator, model_validator
 
 from libs.config import PlatformSettings
 from libs.embedding import SUPPORTED_MODELS
-from services.knowledge.workflows.contracts import CATALOG_STAGE_TIMEOUT_DEFAULT_S
+from services.knowledge.workflows.contracts import (
+    CATALOG_STAGE_TIMEOUT_DEFAULT_S,
+    SYNC_DEBOUNCE_DEFAULT_S,
+    SYNC_MAX_WAIT_DEFAULT_S,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -116,6 +120,30 @@ class KnowledgeSettings(PlatformSettings):
     consumer_start: Literal["latest", "earliest"] = Field(
         default="earliest", validation_alias="KNOWLEDGE_CONSUMER_START"
     )
+
+    # --- freshness schedules (Phase 7, 07-06; A1 / OD-7-5) ---
+    # The drain Schedule ticks every `sync_drain_interval_seconds`; the full Schedule re-walks every
+    # `sync_full_interval_seconds` and backstops anything the events missed. Debounce and max wait
+    # are passed to every round (SyncInput). An existing Schedule is never updated by
+    # `ensure_schedules` (services/knowledge/schedules.py documents the one-time update).
+    sync_drain_interval_seconds: int = Field(
+        default=30, ge=10, le=300, validation_alias="KNOWLEDGE_SYNC_DRAIN_INTERVAL_SECONDS"
+    )
+    sync_full_interval_seconds: int = Field(
+        default=900, ge=60, le=86400, validation_alias="KNOWLEDGE_SYNC_FULL_INTERVAL_SECONDS"
+    )
+    sync_debounce_seconds: int = Field(
+        default=SYNC_DEBOUNCE_DEFAULT_S, ge=0, le=600, validation_alias="KNOWLEDGE_SYNC_DEBOUNCE_SECONDS"
+    )
+    sync_max_wait_seconds: int = Field(
+        default=SYNC_MAX_WAIT_DEFAULT_S, ge=1, le=3600, validation_alias="KNOWLEDGE_SYNC_MAX_WAIT_SECONDS"
+    )
+
+    @model_validator(mode="after")
+    def _debounce_within_max_wait(self) -> "KnowledgeSettings":
+        if self.sync_debounce_seconds > self.sync_max_wait_seconds:
+            raise ValueError("sync_debounce_seconds must not exceed sync_max_wait_seconds")
+        return self
 
     @model_validator(mode="after")
     def _k_default_within_k_max(self) -> "KnowledgeSettings":

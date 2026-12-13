@@ -6,6 +6,7 @@ argument, input and output shaping are all pure.
 
 from __future__ import annotations
 
+import ast
 import logging
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from temporalio.exceptions import ActivityError, ApplicationError
 
 from services.knowledge import ingest_cli, worker
 from services.knowledge.activities.ingest import build_parse_pool
+from services.knowledge.activities.sync import SyncActivities
 from services.knowledge.config import settings
 from services.knowledge.workflows.contracts import (
     CATALOG_ENTITY_TYPES,
@@ -28,6 +30,7 @@ from services.knowledge.workflows.contracts import (
     catalog_only_input,
 )
 from services.knowledge.workflows.ingest import WORKFLOWS
+from services.knowledge.workflows.sync import SYNC_WORKFLOWS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCKERFILE = REPO_ROOT / "services" / "knowledge" / "Dockerfile"
@@ -47,13 +50,80 @@ def test_worker_kwargs_pool_is_the_executor_and_the_concurrency_cap() -> None:
         pool.shutdown(wait=False)
 
 
-def test_worker_registers_the_three_ingestion_workflows() -> None:
+def test_worker_registers_the_ingestion_and_the_sync_workflows() -> None:
+    """07-06: IngestCorpus, IngestDocument, IngestCatalog and CatalogSync on one worker."""
     pool = build_parse_pool(1)
     try:
-        assert worker.worker_kwargs(pool, settings)["workflows"] == WORKFLOWS
+        registered = worker.worker_kwargs(pool, settings)["workflows"]
     finally:
         pool.shutdown(wait=False)
+    assert registered == [*WORKFLOWS, *SYNC_WORKFLOWS]
     assert len(WORKFLOWS) == 3
+    assert len(registered) == 4
+    assert {w.__name__ for w in registered} == {
+        "IngestCorpusWorkflow",
+        "IngestDocumentWorkflow",
+        "IngestCatalogWorkflow",
+        "CatalogSyncWorkflow",
+    }
+
+
+def test_worker_activity_list_includes_the_sync_activities() -> None:
+    """The names the workflows schedule must exist in the list `main` hands to Worker."""
+    import temporalio.activity as temporal_activity
+
+    sync_names = {
+        temporal_activity._Definition.must_from_callable(fn).name  # type: ignore[attr-defined]
+        for fn in SyncActivities(lambda: None).all()
+    }
+    assert {"knowledge.sync_begin", "knowledge.sync_finish"} <= sync_names
+    assert worker.build_sync_activities.__name__ == "build_sync_activities"
+
+
+def _call_names_in_order(function: ast.AsyncFunctionDef) -> list[str]:
+    calls: list[tuple[int, int, str]] = []
+    for node in ast.walk(function):
+        if isinstance(node, ast.Call):
+            func = node.func
+            name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+            calls.append((node.lineno, node.col_offset, name))
+    return [name for _, _, name in sorted(calls)]
+
+
+def test_main_ensures_the_schedules_before_constructing_the_worker() -> None:
+    tree = ast.parse(Path(worker.__file__).read_text())
+    main = next(n for n in ast.walk(tree) if isinstance(n, ast.AsyncFunctionDef) and n.name == "main")
+    order = _call_names_in_order(main)
+    assert "ensure_schedules" in order and "Worker" in order
+    assert order.index("ensure_schedules") < order.index("Worker")
+    # and after the connection
+    assert order.index("_connect_with_retry") < order.index("ensure_schedules")
+
+
+def test_a_failed_schedule_registration_exits_one() -> None:
+    """worker.main returns 1 when ensure_schedules raises an RPCError (only the class is logged)."""
+    import asyncio
+
+    from temporalio.service import RPCError, RPCStatusCode
+
+    async def fake_connect() -> object:
+        return object()
+
+    async def failing(_client: object) -> list[str]:
+        raise RPCError("nope", RPCStatusCode.UNAVAILABLE, b"")
+
+    class _Pool:
+        def shutdown(self, wait: bool = True) -> None:  # pragma: no cover - never reached
+            raise AssertionError("pool must not be built after a failed registration")
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(worker, "configure_logging", lambda: None)
+        mp.setattr(worker, "configure_tracer_provider", lambda *_: None)
+        mp.setattr(worker, "start_worker_metrics_server", lambda: None)
+        mp.setattr(worker, "_connect_with_retry", fake_connect)
+        mp.setattr(worker, "ensure_schedules", failing)
+        mp.setattr(worker, "build_parse_pool", lambda *_: _Pool())
+        assert asyncio.run(worker.main()) == 1
 
 
 def test_quiet_third_party_loggers_sets_warning_or_higher() -> None:

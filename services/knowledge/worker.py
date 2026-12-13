@@ -2,10 +2,14 @@
 
 A separate process from the Knowledge API (same image, command override in Compose). It polls
 `knowledge-tq`, runs the three ingestion workflows (`IngestCorpusWorkflow`,
-`IngestDocumentWorkflow`, `IngestCatalogWorkflow`) with `IngestActivities`, and nothing else:
-there are no Schedules (ingestion is started by the admin CLI only, D-31) and it never runs
-database migrations (the API container owns them) and never waits for the embedder (an embed
-call that cannot be served is a retryable activity failure, not a start-up condition).
+`IngestDocumentWorkflow`, `IngestCatalogWorkflow`) with `IngestActivities` and, since Phase 7
+(plan 07-06), `CatalogSyncWorkflow` with `SyncActivities`. Ingestion is started by the admin CLI
+and by two Temporal Schedules (`knowledge-catalog-sync-drain` and `knowledge-catalog-sync-full`,
+see `services/knowledge/schedules.py`) that `main` ensures right after the connection and before
+polling; a failed registration exits 1. The CLI and every scheduled round share the
+`ingest-corpus` workflow id, so they never write at the same time. The worker never runs database
+migrations (the API container owns them) and never waits for the embedder (an embed call that
+cannot be served is a retryable activity failure, not a start-up condition).
 
 Start-up: logging (third-party PDF and HTTP loggers pinned to WARNING so a library can never
 echo document content, T-05-34), then an EAGER Temporal connection retried every 2 s for up to
@@ -38,6 +42,7 @@ from pathlib import Path
 from typing import Any
 
 from temporalio.client import Client
+from temporalio.service import RPCError
 from temporalio.worker import Worker
 
 from libs.audit.mongo_indexes import ensure_audit_indexes
@@ -55,11 +60,14 @@ from services.knowledge.activities.ingest import (
     IngestActivities,
     build_parse_pool,
 )
+from services.knowledge.activities.sync import SyncActivities
 from services.knowledge.catalog_client import build_catalog_client
 from services.knowledge.chunking.tokens import load_token_counter
 from services.knowledge.config import settings
 from services.knowledge.embedder_client import build_embedder_client
+from services.knowledge.schedules import ensure_schedules
 from services.knowledge.workflows.ingest import WORKFLOWS
+from services.knowledge.workflows.sync import SYNC_WORKFLOWS
 
 log = get_logger(__name__)
 
@@ -89,7 +97,7 @@ def worker_kwargs(pool: ThreadPoolExecutor, settings_: Any) -> dict[str, Any]:
     """
     return {
         "task_queue": KNOWLEDGE_TASK_QUEUE,
-        "workflows": WORKFLOWS,
+        "workflows": [*WORKFLOWS, *SYNC_WORKFLOWS],
         "activity_executor": pool,
         "max_concurrent_activities": settings_.parse_workers,
         "graceful_shutdown_timeout": GRACEFUL_SHUTDOWN,
@@ -114,6 +122,12 @@ def build_activities(pool: ThreadPoolExecutor) -> IngestActivities:
         mongo=get_mongo_client(),
         embed_batch_size=settings.embed_batch_size,
     )
+
+
+def build_sync_activities() -> SyncActivities:
+    """The sync activities share the ingest activities' knowledge_db session factory settings:
+    they read and clear the dirty queue only and call no peer, no embedder and no Mongo."""
+    return SyncActivities(get_session_factory(settings.database_url))
 
 
 async def _connect_with_retry() -> Client:
@@ -162,6 +176,15 @@ async def main() -> int:
     except Exception:  # noqa: BLE001 - logged above
         return 1
 
+    # 07-06: register the drain and full Schedules before polling. An RPC failure is a failed
+    # start (the orchestrator restarts the process); only the error class is logged.
+    try:
+        created = await ensure_schedules(client)
+    except RPCError as exc:
+        log.error("worker.schedules_failed", error=type(exc).__name__)
+        return 1
+    log.info("worker.schedules_ensured", created=len(created))
+
     pool = build_parse_pool(settings.parse_workers)
     try:
         try:
@@ -171,10 +194,11 @@ async def main() -> int:
             log.error("worker.client_secret_unavailable")
             return 1
         await ensure_audit_indexes(get_mongo_client())
+        all_activities = [*activities.all(), *build_sync_activities().all()]
 
         heartbeat = asyncio.create_task(_heartbeat(stop))
         try:
-            async with Worker(client, activities=activities.all(), **worker_kwargs(pool, settings)):
+            async with Worker(client, activities=all_activities, **worker_kwargs(pool, settings)):
                 log.info(
                     "worker.started",
                     task_queue=KNOWLEDGE_TASK_QUEUE,
