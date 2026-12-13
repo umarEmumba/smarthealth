@@ -370,6 +370,11 @@ STALE_CLAIMS = (
     r"retried and never dead-lettered",
     r"the message is never dead-lettered",
     r"an outage delays an event and never drops it",
+    # Plan 07-04 (FRESH-02): the knowledge service's `knowledge-index` group consumes
+    # `provider.schedule_changed` since Phase 7; only Scheduling still does not.
+    r"published but not consumed",
+    r"schedule_changed[^.]{0,120}(?:nothing|nobody) consumes",
+    r"nobody \(published, not consumed",
 )
 
 STALE_DOCS = ("README.md", "architecture.md", "architecture.html")
@@ -497,6 +502,15 @@ def test_every_document_is_free_of_the_claims_phase3_made_false(name: str) -> No
     for claim in STALE_CLAIMS:
         assert not re.search(claim, text), f"{name} still claims {claim!r}"
     assert "sweeper picks it up" not in text and "lets the sweeper find" not in text
+
+
+def test_the_dashboard_does_not_claim_the_provider_event_is_unconsumed() -> None:
+    """Plan 07-04: the dashboard is not in `documents()`, so the 07-04 patterns are checked here."""
+    dashboard = REPO_ROOT / "docs" / "architecture-dashboard.html"
+    text = re.sub(r"\s+", " ", dashboard.read_text(encoding="utf-8").lower())
+    for claim in STALE_CLAIMS[-3:]:
+        assert not re.search(claim, text), f"architecture-dashboard.html still claims {claim!r}"
+    assert "knowledge-index" in text
 
 
 # --------------------------------------------------------------------------- plan 03-26: gap closure

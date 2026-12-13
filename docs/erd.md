@@ -147,7 +147,7 @@ starts one `ScheduleChangeWorkflow` per event → acknowledges (`delivered_at`) 
 and flags appointments in `scheduling_db`. Partial index `ix_schedule_change_events_pending (created_at, id)
 WHERE delivered_at IS NULL` serves the feed; delivered rows are never purged. Phase 3 also publishes each of
 these changes as a `provider.schedule_changed` event through the `outbox` below (`provider_0003`), one event per
-feed row, with the feed row's id as `change_event_id`; nothing consumes the event, and the pull feed is unchanged.
+feed row, with the feed row's id as `change_event_id`; Scheduling does not consume the event and the pull feed is unchanged; the knowledge service's `knowledge-index` group consumes it as a change signal for the search index (ids only; content is re-read from the export routes).
 
 `outbox` (`provider_0003`, Phase 3) is the same table in each producing service's own database: the row is
 inserted by the service in the transaction that changes its state and is never updated or deleted, the primary

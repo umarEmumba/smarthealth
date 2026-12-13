@@ -327,7 +327,9 @@ def test_phase3_honesty_items_present(html: str) -> None:
         "accept latency crept up",
         "deferred",
         "provider.schedule_changed",
-        "published but not consumed",
+        # Plan 07-04: the old "published but not consumed" claim is retired (STALE_CLAIMS).
+        "does not consume",
+        "knowledge-index",
         "paused",
         "accepted for now",
         "ten D-07 event types",

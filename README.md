@@ -555,8 +555,7 @@ Phase 2.1 (mentor review remediation) — what is interim, what is open:
   schedule-affecting change as a row in `schedule_change_events` in the same transaction; a
   Schedule polls it (default every 15 s), starts one workflow per event and acknowledges after the
   start (delivered rows are never purged). The reconcilers run every 60 s. Phase 3 also publishes the
-  change as `provider.schedule_changed`, which nothing consumes; the poller Schedule is kept paused (user
-  decision). Waiting waitlist entries of a deactivated provider are not cleaned up.
+  change as `provider.schedule_changed`. Scheduling does not consume it (the pull feed and the paused poller Schedule are unchanged, a user decision); the knowledge service's `knowledge-index` group consumes it as a change signal for the search index (ids only; content is re-read from the export routes). Waiting waitlist entries of a deactivated provider are not cleaned up.
 - **Schedule-change gap at the second pass.** A slot still `held` by an in-flight booking is
   skipped in pass 1 and re-checked after the hold TTL; if the hold reaper has not freed it by
   then, no third pass follows and the stale slot stays bookable until the next change event or a
@@ -613,8 +612,7 @@ Phase 3 (event backbone, notifications, analytics, observability) — what is ho
   retention. Metric definitions: UTC days; cancellation rate = cancelled / booked in the window; wait = check-in
   to visit start; an empty denominator is no data.
 - **"Every state change" means the ten event types.** Billing transitions, waitlist changes, a visit moving to
-  in-progress and reconciler or hold-reaper actions are not evented. `provider.schedule_changed` is published but
-  not consumed, and the schedule-change poller stays paused (user decision). Audit-via-outbox is deferred.
+  in-progress and reconciler or hold-reaper actions are not evented. `provider.schedule_changed` is not consumed by Scheduling (the schedule-change poller stays paused, a user decision); the knowledge service's `knowledge-index` group consumes it as a change signal for the search index. Audit-via-outbox is deferred.
 - **Operations.** Replication slots retain WAL while Connect is down (`max_slot_wal_keep_size=2GB`); a heartbeat
   action query keeps quiet databases confirming WAL; the outbox and every topic are insert-only or unbounded
   (nothing prunes them). Kafka, Schema Registry and Connect have no authentication on the dev network
