@@ -3,18 +3,18 @@ gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 07
-current_phase_name: index-freshness
+current_phase_name: Index Freshness
 status: executing
-stopped_at: Phase 06 complete, ready to plan Phase 7
-last_updated: "2026-12-13T16:29:11.163Z"
+stopped_at: Completed 07-01-PLAN.md
+last_updated: "2026-12-13T16:47:56.858Z"
 last_activity: 2026-12-13
-last_activity_desc: Phase 06 complete, transitioned to Phase 7
-state_head: 5293a18efeec6ea165a008154979b1a32d557fff
+last_activity_desc: Phase 07 execution started
+state_head: c88999a54518f498a8ce0581af1a984059933d24
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 41
-  completed_plans: 31
+  completed_plans: 32
   percent: 50
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 06 — Scoped Semantic Search and Relevance
+**Current focus:** Phase 07 — Index Freshness
 
 ## Current Position
 
-Phase: 07 (index-freshness) — READY TO EXECUTE
-Plan: Not started
+Phase: 07 (Index Freshness) — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-12-13 — Phase 06 complete, transitioned to Phase 7
+Last activity: 2026-12-13 — Phase 07 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -94,6 +94,7 @@ Progress: [█████░░░░░] 50%
 | Phase 06 P07 | 30min | 3 tasks | 3 files |
 | Phase 06 P09 | 3h | 3 tasks | 6 files |
 | Phase 06 P10 | 5h | 2 tasks | 3 files |
+| Phase 07 P01 | 12min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -152,6 +153,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-09: RET-09 hybrid stays deferred but flagged for the owner (measured RRF MRR 0.8542 vs dense 0.8003); abstain threshold calibrated at 0.55 (7/7 OOS below, 0.2222 in-scope false abstain)
 - [Phase 06]: 06-09: knowledge image refreshed by overlay after four failed pip builds (network); live diagnostic showed no ANN recall loss on 43 queries, default stays KNOWLEDGE_SEARCH_MODE=ann
 - [Phase 06]: 06-10: Semgrep avoid-sqlalchemy-text findings (12) accepted as false positives; the in-process evaluate.main() structlog pollution is fixed in the test (restore fixture), not in evaluate.py
+- [Phase 07]: 07-01: dirty_sources upsert uses last_marked_at = GREATEST(existing, now()) so concurrent out-of-order commits keep ck_dirty_sources_order true
+- [Phase 07]: 07-01: migration tests never migrate the live knowledge_db; knowledge_0003 applied on a scratch schema, live stays at knowledge_0002 until 07-07
 
 ### Pending Todos
 
@@ -218,8 +221,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T08:37:20.732Z
-Stopped at: Phase 06 complete, ready to plan Phase 7
+Last session: 2026-12-13T16:47:56.774Z
+Stopped at: Completed 07-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
