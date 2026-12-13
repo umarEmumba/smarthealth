@@ -1,0 +1,130 @@
+{
+  "semgrep": {
+    "status": "Findings recorded",
+    "command": "semgrep --config p/python --metrics=off --json --quiet services/knowledge libs/body_limit.py services/embedder/app.py tests/knowledge/relevance tests/knowledge/search tests/knowledge/test_scope.py tests/knowledge/test_worker_config.py tests/libs/test_dependency_extras.py (semgrep 1.178.0; 55 Python files scanned, 12 findings, 0 errors); plus semgrep --config p/dockerfile --metrics=off over services/knowledge/Dockerfile (1 file scanned, 0 findings, 0 errors). All 12 p/python findings are the audit rule avoid-sqlalchemy-text on constant SQL with bound parameters, dispositioned as accepted false positives. Raw JSON kept outside the repository.",
+    "files_scanned": 56,
+    "findings": [
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/runner.py",
+        "line": 90,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 135,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 141,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 147,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 162,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 166,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 186,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 216,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 229,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 230,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 238,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/search/repository.py",
+        "line": 65,
+        "semgrep_severity": "ERROR",
+        "disposition": "accepted: false positive",
+        "reason": "The SQL text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. The only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. No request data reaches the SQL text; the atlas-code-reviewer-agent independently verified this."
+      }
+    ],
+    "recorded_at": "2026-12-13T08:36:40+00:00"
+  },
+  "code_review": {
+    "agent": "atlas-code-reviewer-agent",
+    "verdict": "APPROVED",
+    "files_reviewed": 45,
+    "findings": [],
+    "audit_posture": "Scoped search enforces scope exclusively from the verified JWT (role and clinic claim) via resolve_scope() called before any embed or SQL; non-admin requests for a foreign clinic are 403 with a fixed body before embedding (search service.py:102, scope.py:84); a malformed clinic claim fails closed for non-admin (scope.py:65, pure tests in tests/knowledge/test_scope.py and gateway matrix in tests/knowledge/search/test_scope_matrix.py); the active-generation join plus audience and clinic predicates are enforced in the one scoped SQL statement with bound parameters only (repository.py:53-71, query vector CAST(:q AS vector) from a float-only vector_literal). Query-text PHI surface is bounded: the FastAPI 422 handler strips input echo (app.py:46), the 403/413/503 bodies are fixed strings with Retry-After on 503, the service logs only role/k/count/mode/outcome/duration/error-class-name (service.py:221), spans carry only the fixed attribute set (service.py:80; test_filtered_hnsw.py ALLOWED_SPAN_KEYS), metrics labels are constrained to STAGES/OUTCOMES/ROLES (metrics.py), and a canary over structlog/stdout/stderr/caplog/spans/metrics/response is asserted on 200/401/403/413/422/503 and retriever paths with positive controls (test_query_canary.py). The BodyLimitMiddleware applies an 8 KiB cap app-wide with the Retry-After bounded 503 for declared and streamed oversize (libs/body_limit.py), k \u2264 20, query \u2264 500 chars, a single 2 s embed attempt. The evaluation CLI operates on an isolated eval_<hex> schema copied from the live store, inserts and updates only into that schema with hide_parameters=True engines, drops with CASCADE in a finally on success and failure, and replace_embeddings refuses any non-eval_ prefix (store.py:179-217, 220-239). The report carries ids/buckets/ranks/scores only (runner.py:255-265; test_broken_embedders.test_report_carries_no_query_text) and the CLI redirects library stdout to stderr before run. Authentication is unchanged (get_current_user with JWKS verification, denylist check, no weakening). The langchain-core extra stays out of every service image (static test_dependency_extras.py:131-139) and out of the API import graph (subprocess test_retriever_adapter.py:229-249); the retriever adapter refuses construction and ainvoke when any LANGSMITH_/LANGCHAIN_ tracing variable is truthy (retriever.py:64-67, 82, 93, 102), is async-only, rewrites pydantic bounds errors to a fixed ValueError with no __cause__/__context__, and emits no handler-visible query on the default callback manager. The knowledge Dockerfile runs as non-root uid 10001, carries no secrets, and copies data/golden before pip install with one CMD. Secrets are referenced through client_secret_path only. No new unreviewed dependency: the retriever extra is pinned to the approved langchain-core==1.9.4.",
+    "coverage_note": "Read in full: services/knowledge/api/search.py, services/knowledge/app.py, services/knowledge/config.py, services/knowledge/embedder_client.py, services/knowledge/scope.py, services/knowledge/retriever.py, services/knowledge/golden.py, services/knowledge/search/__init__.py, services/knowledge/search/metrics.py, services/knowledge/search/models.py, services/knowledge/search/repository.py, services/knowledge/search/service.py, services/knowledge/evaluate.py, services/knowledge/evaluation/__init__.py, services/knowledge/evaluation/bar.py, services/knowledge/evaluation/baselines.py, services/knowledge/evaluation/metrics.py, services/knowledge/evaluation/relevance.py, services/knowledge/evaluation/runner.py, services/knowledge/evaluation/store.py, libs/body_limit.py, libs/auth/current_user.py, libs/db/postgres.py, services/embedder/app.py, services/knowledge/Dockerfile, pyproject.toml, data/golden/relevance_bar.json, docs/knowledge-retrieval-decisions.md, tests/libs/test_dependency_extras.py, tests/knowledge/test_scope.py, tests/knowledge/test_worker_config.py, tests/knowledge/search/conftest.py, tests/knowledge/search/test_query_canary.py, tests/knowledge/search/test_scope_matrix.py, tests/knowledge/search/test_search_api.py, tests/knowledge/search/test_search_bounds.py, tests/knowledge/search/test_filtered_hnsw.py, tests/knowledge/search/test_retriever_adapter.py, tests/knowledge/search/test_embed_query.py, tests/knowledge/relevance/conftest.py, tests/knowledge/relevance/test_bar.py, tests/knowledge/relevance/test_bar_pins.py, tests/knowledge/relevance/test_baselines.py, tests/knowledge/relevance/test_broken_embedders.py, tests/knowledge/relevance/test_evaluate_cli.py, tests/knowledge/relevance/test_metrics.py, tests/knowledge/relevance/test_real_model_bar.py. Spot-checked: Phase 6 plan threat registers T-6-01 to T-6-38 and T-6-SC in .planning/phases/06-scoped-semantic-search-and-relevance/06-0{1-9}-PLAN.md, data/golden/golden_queries_v0.yaml header. Did not read in full: the two empty tests/knowledge/{search,relevance}/__init__.py marker files. Run through the read-only CLI (claude -p --agent atlas-code-reviewer-agent, Read plus read-only git/grep/cat/ls/wc tools only, Write and Edit disallowed) because this executor had no Agent tool.",
+    "reviewed_diff": "git diff 4e40c549^..HEAD over services, libs, tests, data/golden, docs, pyproject.toml, scripts at HEAD 267ded9 (before the 0051c8d test-only fix)",
+    "recorded_at": "2026-12-13T08:36:40+00:00"
+  },
+  "regression": {
+    "baseline": ".planning/phases/05-corpus-and-ingestion/05-TEST-FINAL.txt",
+    "current": ".planning/phases/06-scoped-semantic-search-and-relevance/06-TEST-FINAL.txt",
+    "compare_exit": 0,
+    "non_e2e": "15 failed, 3035 passed (baseline 15 failed, 2748 passed): the same 15 pre-existing failures, 0 new",
+    "e2e": "33 failed, 21 errors, 53 passed: ids identical to the baseline, 0 new",
+    "test_hygiene_fix": {
+      "fix_commit": "0051c8d",
+      "files": [
+        "tests/knowledge/relevance/test_evaluate_cli.py"
+      ],
+      "summary": "The first full non-e2e run showed 519 new failures (194 failed, 340 errors) from one cause: in-process evaluate.main() tests left structlog bound to pytest's closed capture stderr. Fixed with an autouse restore fixture and a guard test; the re-run is clean. A test-only change, not a code review finding."
+    }
+  }
+}
