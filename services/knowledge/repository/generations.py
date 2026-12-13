@@ -23,6 +23,29 @@ Carry-over note (for Phase 8): carrying a row is an `UPDATE generation_id`, whic
 changes the row's `xmin` and, because the HNSW index is on the same row, adds one
 index entry per carried row (not a HOT update). Write counts on a partial change are
 therefore carried rows plus staged rows, never zero.
+
+Retention (D-25, amended for catalog sources by owner decision OD-7-1, b-and-c, taken by
+the project owner on 2026-12-13): a document source keeps its active generation and its
+most recent retired one (`RETIRED_KEEP["document"] = 1`); a catalog source keeps its
+active generation only (`RETIRED_KEEP["catalog"] = 0`). HNSW indexes retired rows although
+search never returns them, and retired catalog twins roughly halved recall on the live
+store (0.49 with them, 0.79 active-only, research Q4), so catalog twins are not kept.
+
+Recovery after the keep-0 rule, stated exactly:
+- Active catalog content is always recoverable by a catalog-only re-sync
+  (`python -m services.knowledge.ingest_cli --catalog-only`, or a run of the
+  `knowledge-catalog-sync-full` Schedule), because the catalog is derived from the
+  owners' exports; a re-ingest of the right content restores the same hashes and texts
+  without any retired generation.
+- Retired catalog generations that existed before the rollout are recoverable from the
+  07-07 pre-roll archive with `python -m services.knowledge.maintenance
+  restore-purged-catalog --archive PATH --apply`, which skips any generation still present.
+- A catalog generation superseded after the rollout is deleted in the transaction that
+  activates its successor and is not recoverable: its content was the owners' data at the
+  previous round and no export still serves it.
+- The rule is not reversible by configuration, on purpose (a knob would let the recall
+  regression return silently). Reverse it by setting `RETIRED_KEEP["catalog"]` back to 1
+  in this module and rebuilding the worker image; that affects later activations only.
 """
 
 from __future__ import annotations
@@ -48,6 +71,9 @@ EMBEDDING_DIMENSION = 384
 
 ChunkKey = tuple[str, str]
 """(document_id, ordinal): the unit of identity inside one source."""
+
+RETIRED_KEEP: dict[str, int] = {"document": 1, "catalog": 0}
+"""Retired generations kept per source kind after an activation or a retirement (OD-7-1)."""
 
 ACTIVE_CHUNKS_SQL = (
     "SELECT count(*) FROM chunks c JOIN generations g ON g.id = c.generation_id "
@@ -533,7 +559,7 @@ async def record_document_status(
 async def retire_source(session_factory: SessionFactory, source: SourceRef) -> bool:
     """Retire the source's active generation and mark it deleted; True when anything changed.
 
-    A leftover building generation is removed too. Retired rows stay for retention (D-25).
+    A leftover building generation is removed too. Retired rows stay per `RETIRED_KEEP` (D-25, OD-7-1).
     """
     async with session_factory() as session, session.begin():
         retired = await session.execute(
@@ -567,31 +593,33 @@ async def retire_source(session_factory: SessionFactory, source: SourceRef) -> b
         return flipped or (status_result.rowcount or 0) > 0
 
 
-async def prune_retired(session: AsyncSession, source: SourceRef) -> int:
-    """Delete retired generations beyond the most recent one (D-25); returns the count.
+async def prune_retired(session: AsyncSession, source: SourceRef, *, keep: int | None = None) -> int:
+    """Delete retired generations beyond the `keep` most recent; returns the count.
 
-    Keeps the active generation and the retired one with the latest `activated_at`
-    (then `created_at`). Idempotent: a second call deletes nothing. Chunks cascade.
+    `keep=None` applies `RETIRED_KEEP[source.kind]` (documents 1, catalog 0). Keep 0
+    deletes every retired generation of the source; keep 1 keeps the one with the latest
+    `activated_at` (then `created_at`), the D-25 ordering. Idempotent: a second call
+    deletes nothing. Chunks cascade. Only retired rows of this one source are touched.
     """
-    keep = (
-        select(Generation.id)
-        .where(
-            Generation.source_kind == source.kind,
-            Generation.source_id == source.source_id,
-            Generation.status == "retired",
+    if keep is None:
+        keep = RETIRED_KEEP[source.kind]
+    if keep < 0 or keep > 1:
+        raise ValueError("keep must be 0 or 1")
+    condition = [
+        Generation.source_kind == source.kind,
+        Generation.source_id == source.source_id,
+        Generation.status == "retired",
+    ]
+    if keep == 1:
+        newest = (
+            select(Generation.id)
+            .where(*condition)
+            .order_by(Generation.activated_at.desc().nulls_last(), Generation.created_at.desc())
+            .limit(1)
+            .scalar_subquery()
         )
-        .order_by(Generation.activated_at.desc().nulls_last(), Generation.created_at.desc())
-        .limit(1)
-        .scalar_subquery()
-    )
-    result = await session.execute(
-        delete(Generation).where(
-            Generation.source_kind == source.kind,
-            Generation.source_id == source.source_id,
-            Generation.status == "retired",
-            Generation.id != keep,
-        )
-    )
+        condition.append(Generation.id != newest)
+    result = await session.execute(delete(Generation).where(*condition))
     return result.rowcount or 0
 
 

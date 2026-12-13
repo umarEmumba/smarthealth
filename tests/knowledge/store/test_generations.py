@@ -464,6 +464,122 @@ async def test_retention_keeps_active_and_latest_retired(knowledge_schema: Knowl
         assert await prune_retired(session, source) == 0  # idempotent (D-25)
 
 
+async def _catalog_versions(db: KnowledgeTestDB, source: SourceRef, count: int) -> None:
+    for version in range(count):
+        chunks = [rec_chunk(f"prov-{i}", 1, f"provider {i} v{version}") for i in range(2)]
+        await ingest_once(db, source, chunks, meta("Providers", f"v{version}"), by_unit=True)
+
+
+async def test_catalog_activation_keeps_no_retired_generation(knowledge_schema: KnowledgeTestDB) -> None:
+    db = knowledge_schema
+    source = SourceRef("catalog", "providers")
+    await _catalog_versions(db, source, 4)
+    counts = await rows(
+        db,
+        "SELECT status, count(*) FROM generations WHERE source_kind = 'catalog' AND source_id = 'providers' "
+        "GROUP BY status",
+    )
+    assert dict(counts) == {"active": 1}
+    assert await rows(
+        db,
+        "SELECT count(*) FROM chunks c JOIN generations g ON g.id = c.generation_id WHERE g.status <> 'active'",
+    ) == [(0,)]
+    assert repo.RETIRED_KEEP == {"document": 1, "catalog": 0}
+
+
+async def test_document_retention_is_unchanged(knowledge_schema: KnowledgeTestDB) -> None:
+    db = knowledge_schema
+    doc = SourceRef("document", "doc-a")
+    catalog = SourceRef("catalog", "providers")
+    for version in range(3):
+        await ingest_once(db, doc, [doc_chunk("doc-a", 0, f"body v{version}")], meta("Doc", f"v{version}"))
+    await _catalog_versions(db, catalog, 3)
+    by_kind = await rows(
+        db, "SELECT source_kind, status, count(*) FROM generations GROUP BY source_kind, status ORDER BY 1, 2"
+    )
+    assert by_kind == [("catalog", "active", 1), ("document", "active", 1), ("document", "retired", 1)]
+
+
+async def test_prune_keep_zero_is_idempotent(knowledge_schema: KnowledgeTestDB) -> None:
+    db = knowledge_schema
+    source = SourceRef("catalog", "providers")
+    await _catalog_versions(db, source, 3)
+    async with db.session_factory() as session, session.begin():
+        assert await prune_retired(session, source) == 0
+        assert await prune_retired(session, source) == 0
+
+
+async def test_explicit_keep_overrides_the_rule(knowledge_schema: KnowledgeTestDB) -> None:
+    db = knowledge_schema
+    source = SourceRef("catalog", "providers")
+    await _catalog_versions(db, source, 2)
+    # Put the active generation back to retired by hand so a retired row exists, then add a second.
+    async with db.session_factory() as session, session.begin():
+        await session.execute(text("UPDATE generations SET status = 'retired'"))
+        await session.execute(
+            text(
+                "INSERT INTO generations (source_kind, source_id, status, activated_at) VALUES "
+                "('catalog', 'providers', 'retired', now() - interval '1 hour')"
+            )
+        )
+    async with db.session_factory() as session, session.begin():
+        assert await prune_retired(session, source, keep=1) == 1
+    assert await rows(db, "SELECT count(*) FROM generations WHERE status = 'retired'") == [(1,)]
+    async with db.session_factory() as session, session.begin():
+        assert await prune_retired(session, source, keep=1) == 0
+        assert await prune_retired(session, source) == 1  # the rule (keep 0) removes the last one
+    assert await rows(db, "SELECT count(*) FROM generations") == [(0,)]
+
+
+async def test_a_catalog_activation_never_touches_another_source(knowledge_schema: KnowledgeTestDB) -> None:
+    db = knowledge_schema
+    doc = SourceRef("document", "doc-a")
+    clinics = SourceRef("catalog", "clinics")
+    providers = SourceRef("catalog", "providers")
+    for version in range(2):
+        await ingest_once(db, doc, [doc_chunk("doc-a", 0, f"body v{version}")], meta("Doc", f"v{version}"))
+    await ingest_once(db, clinics, [rec_chunk("clinic-1", 1, "clinic one")], meta("Clinics", "c"), by_unit=True)
+    await _catalog_versions(db, providers, 1)
+
+    others = (
+        "SELECT g.id::text, g.xmin::text, c.id::text, c.xmin::text FROM generations g "
+        "JOIN chunks c ON c.generation_id = g.id WHERE g.source_id <> 'providers' ORDER BY g.id, c.id"
+    )
+    before = await rows(db, others)
+    assert before
+    await _catalog_versions_from(db, providers, start=1, count=3)
+    assert await rows(db, others) == before
+    doc_status = dict(await rows(db, "SELECT status, count(*) FROM generations WHERE source_id = 'doc-a' GROUP BY 1"))
+    assert doc_status == {"active": 1, "retired": 1}
+
+
+async def _catalog_versions_from(db: KnowledgeTestDB, source: SourceRef, *, start: int, count: int) -> None:
+    for version in range(start, start + count):
+        chunks = [rec_chunk(f"prov-{i}", 1, f"provider {i} v{version}") for i in range(2)]
+        await ingest_once(db, source, chunks, meta("Providers", f"v{version}"), by_unit=True)
+
+
+async def test_catalog_rollback_is_a_reingest(knowledge_schema: KnowledgeTestDB) -> None:
+    db = knowledge_schema
+    source = SourceRef("catalog", "providers")
+    good = [rec_chunk(f"prov-{i}", 1, f"provider {i} good") for i in range(3)]
+    bad = [rec_chunk(f"prov-{i}", 1, f"provider {i} BAD") for i in range(3)]
+    active_sql = (
+        "SELECT c.document_id, c.ordinal, c.content_hash, c.text FROM chunks c JOIN generations g "
+        "ON g.id = c.generation_id WHERE g.status = 'active' AND g.source_id = 'providers' "
+        "ORDER BY c.document_id, c.ordinal"
+    )
+    await ingest_once(db, source, good, meta("Providers", "good"), by_unit=True)
+    after_first = await rows(db, active_sql)
+    await ingest_once(db, source, bad, meta("Providers", "bad"), by_unit=True)  # prunes the good generation
+    assert await rows(db, active_sql) != after_first
+    assert await rows(db, "SELECT count(*) FROM generations WHERE status = 'retired'") == [(0,)]
+
+    await ingest_once(db, source, good, meta("Providers", "good"), by_unit=True)
+    assert await rows(db, active_sql) == after_first
+    assert await rows(db, "SELECT count(*) FROM generations WHERE status = 'retired'") == [(0,)]
+
+
 async def test_record_document_status_writes_only_when_it_differs(knowledge_schema: KnowledgeTestDB) -> None:
     db = knowledge_schema
     source = SourceRef("document", "doc-a")
