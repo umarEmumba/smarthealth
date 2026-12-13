@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 06
-current_phase_name: Scoped Semantic Search and Relevance
-status: verifying
-stopped_at: Completed 06-10-PLAN.md
-last_updated: "2026-12-13T08:37:20.836Z"
-last_activity: 2026-12-12
-last_activity_desc: Phase 06 execution started
-state_head: 0af36bfd2202da5071d51ef2e68bf8bcb9086304
+current_phase: 7
+current_phase_name: Index Freshness
+status: planning
+stopped_at: Phase 06 complete, ready to plan Phase 7
+last_updated: "2026-12-13T10:37:46.180Z"
+last_activity: 2026-12-13
+last_activity_desc: Phase 06 complete, transitioned to Phase 7
+state_head: 02dc4994dbda27cd107e952c4829aecf67098955
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 31
   completed_plans: 31
-  percent: 33
+  percent: 50
 ---
 
 # Project State
@@ -29,12 +29,12 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 ## Current Position
 
-Phase: 06 (Scoped Semantic Search and Relevance) — EXECUTING
-Plan: 10 of 10
-Status: Phase complete — ready for verification
-Last activity: 2026-12-12 — Phase 06 execution started
+Phase: 7 — Index Freshness
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-12-13 — Phase 06 complete, transitioned to Phase 7
 
-Progress: [███░░░░░░░] 33%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -51,6 +51,7 @@ Progress: [███░░░░░░░] 33%
 |-------|-------|-------|----------|
 | 04 | 11 | - | - |
 | 5 | 10 | - | - |
+| 06 | 10 | - | - |
 
 **Recent Trend:**
 
@@ -159,6 +160,13 @@ v2.0:
 - Owner decision only if time runs short: FRESH-02 (schedule-change consumer, Phase 7) is the easiest item to defer. Moving it out of v2.0 needs the owner's approval.
 - Phases 5 and 6 carry split proposals in ROADMAP.md, to use if planning shows they do not fit their share of the week.
 
+Phase 6 open follow-ups (phase complete 2026-12-13; items below are tracked, not blocking):
+
+- HNSW recall on the live store (RET-03 limitation): corrected diagnostic (CR-01 fix, 9c0aef3) shows overlap@10 about 0.45 when the ANN leg is forced onto HNSW and 0.9465 on the planner's own plan (single run). Likely cause, unproven: about 31.8k retired chunks still in the index. Owner kept `KNOWLEDGE_SEARCH_MODE=ann` as default (UAT test 1). Still to do: record which plan the planner picks per scoped statement and add a test gate for live recall; consider `exact` mode or index maintenance.
+- Phase 6 review warnings, unfixed (06-REVIEW.md): WR-01 evaluate CLI exits 1 instead of 2 on DB/OS/input errors; WR-02 eval_ schema cleanup can leak and nothing sweeps orphans; WR-03 failure-path schema drop untested and a test hardcodes 13 documents; WR-04 the search embedder httpx.AsyncClient is never closed (matters for the Week 5 assistant). Info items also in 06-REVIEW.md.
+- 06-SECURITY-GATE.json (APPROVED, 0 findings) predates the CR-01 fix; re-run the review gate and Semgrep before release.
+- RET-09 (RRF fusion) stays deferred; measured gain is larger than the research preview (MRR +0.054, hit@3 +0.083) but paraphrase hit@1 regresses 0.8333 to 0.5833. Owner decision.
+
 Carried from v1.0 (open follow-ups, condensed; full wording in the git history of this file at 14a691e):
 
 - Dev Postgres `max_connections` is still 300 (not raised). Relevant to KNW-05's connection budget.
@@ -181,8 +189,6 @@ Carried from v1.0 (open follow-ups, condensed; full wording in the git history o
 - [Phase 4]: Memory is the binding constraint: about 1.7 GiB free of the 7.65 GiB Docker VM (27 containers use about 5.9 GiB). Measure with `docker stats` before and after the new containers.
 - [Phase 4]: The Postgres image swap is blocking and must run on the existing volume (never the bookworm tag, never `docker compose down -v`). The connection budget is 241 of 297 now and about 275 after the change; the test and the Compose comment change together.
 - [Phase 4]: Embedding model quality and cost are unmeasured on the target machine (research sample: 20 queries, 22 chunks). The Phase 4 benchmark and the Phase 6 golden set are the real judges.
-- [Phase 6]: Filtered HNSW behaviour at this corpus size is unverified (iterative scan settings, possible materialized re-sort).
-- [Phase 6]: The gateway still has no request-body cap (v1.0 WR-11), so RET-05 must bound the body and query length in the knowledge service itself.
 - [Phase 5, carried from v1.0]: temporalio 1.34.0 SDK runs against the auto-setup 1.29.7 server in Compose; there is still no official compatibility matrix.
 - [Carried from v1.0]: Known test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class in subprocess tests, and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway`.
 - [Carried from v1.0]: The live `visit-downstream` DLQ holds poison records for deleted test visits. Never run `scripts/replay_dlq.py --apply` without `--event-id` or `--error-type`.
@@ -213,7 +219,7 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 ## Session Continuity
 
 Last session: 2026-12-13T08:37:20.732Z
-Stopped at: Completed 06-10-PLAN.md
+Stopped at: Phase 06 complete, ready to plan Phase 7
 Resume file: None
 
 ## Operator Next Steps

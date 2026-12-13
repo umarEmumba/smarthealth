@@ -42,7 +42,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 
 - [x] **Phase 4: Knowledge Foundation** - pgvector image swap and `knowledge_db`, authenticated `knowledge` service skeleton, benchmarked local embedder, guarded catalog export routes, existing suite still green (completed 2026-12-08)
 - [x] **Phase 5: Corpus and Ingestion** - Seeded synthetic clinic PDFs with hard cases, structure-aware parsing and chunking, operational catalog records, idempotent Temporal ingestion with generation swap, PHI canary, golden-query set v0 (completed 2026-12-11)
-- [ ] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter
+- [x] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter (completed 2026-12-13)
 - [ ] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
 - [ ] **Phase 8: Retrieval Observability and Measured NFRs** - Retrieval metrics and traces, provisioned Grafana dashboard, retrieval NFRs defined and measured on the real stack, real-stack end-to-end test
 - [ ] **Phase 9: Part B Documentation and Decision Record** - Architecture docs, README and ERD, decision record, Architecture & Decision dashboard and re-embed runbook, Part B PRD with feature traceability
@@ -150,7 +150,7 @@ Plans:
 - Use the eval numbers to decide whether hybrid search (RET-09, deferred) is worth a later pass. Record the decision.
 - Size flag: 6 requirements on one code path. If needed, split into "Scoped search API" (RET-01, RET-02, RET-03, RET-05) and "Relevance evaluation and retriever adapter" (RET-04, RET-07).
 
-**Plans**: 10/10 plans executed (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
+**Plans**: 10/10 plans complete (the size-flag split boundary is preserved: 06-01, 06-04, 06-05, 06-06 are "Scoped search API" RET-01/02/03/05; 06-02, 06-03, 06-07, 06-08, 06-09 are "Relevance evaluation and retriever adapter" RET-04/07; 06-10 is the phase gate)
 
 Plans:
 **Wave 1**
@@ -256,7 +256,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 |-------|-----------|----------------|--------|-----------|
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
-| 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | In Progress|  |
+| 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
 | 7. Index Freshness | v2.0 | 0/TBD | Not started | - |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |
