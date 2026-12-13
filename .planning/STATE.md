@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 06
 current_phase_name: Scoped Semantic Search and Relevance
 status: executing
-stopped_at: Completed 06-07-PLAN.md
-last_updated: "2026-12-12T20:30:47.511Z"
+stopped_at: Completed 06-09-PLAN.md
+last_updated: "2026-12-13T06:16:11.705Z"
 last_activity: 2026-12-12
 last_activity_desc: Phase 06 execution started
-state_head: 6481e345aef06f2c47029431e5e327261fb832c8
+state_head: 9918a678ad23cc7cf0ce0dd51355479ff85d6055
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 31
-  completed_plans: 29
+  completed_plans: 30
   percent: 33
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 06 (Scoped Semantic Search and Relevance) — EXECUTING
-Plan: 9 of 10
+Plan: 10 of 10
 Status: Ready to execute
 Last activity: 2026-12-12 — Phase 06 execution started
 
@@ -91,6 +91,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 06 P06 | 20min | 2 tasks | 4 files |
 | Phase 06 P08 | 75min | 3 tasks | 8 files |
 | Phase 06 P07 | 30min | 3 tasks | 3 files |
+| Phase 06 P09 | 3h | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -146,6 +147,8 @@ Recent decisions affecting current work:
 - [Phase 06]: 06-06: body cap applies app-wide on the knowledge service via shared libs/body_limit.BodyLimitMiddleware (max_bytes callable); 422 handler returns loc, msg, type only
 - [Phase 06]: 06-08: eval store copies 13 manifest documents plus the corpus clinics' catalog chunks into a throwaway eval_<hex> schema; run_evaluation gained optional model_revision and corpus_root keywords; CLI exits 0/1/2/3
 - [Phase 06]: 06-07: ScopedKnowledgeRetriever.ainvoke asserts tracing is off before LangChain configures callbacks; invoke refused outright; bounds ValueError raised outside the pydantic except block
+- [Phase 06]: 06-09: RET-09 hybrid stays deferred but flagged for the owner (measured RRF MRR 0.8542 vs dense 0.8003); abstain threshold calibrated at 0.55 (7/7 OOS below, 0.2222 in-scope false abstain)
+- [Phase 06]: 06-09: knowledge image refreshed by overlay after four failed pip builds (network); live diagnostic showed no ANN recall loss on 43 queries, default stays KNOWLEDGE_SEARCH_MODE=ann
 
 ### Pending Todos
 
@@ -207,8 +210,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-12T20:30:47.436Z
-Stopped at: Completed 06-07-PLAN.md
+Last session: 2026-12-13T06:16:11.621Z
+Stopped at: Completed 06-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
