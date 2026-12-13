@@ -1,0 +1,66 @@
+{
+  "rounds": [
+    {
+      "run_id": "01a2708b-152b-7801-aab1-e2e1d3e141f9",
+      "workflow_id": "knowledge-catalog-sync-full-run-2026-12-13T17:54:52Z",
+      "outcome": "ok",
+      "duration_seconds": 11.6,
+      "peak_mib": 233.9,
+      "limit_mib": 384,
+      "samples": 6,
+      "embedded": 0,
+      "oom_killed_after": false,
+      "restarts_after": 0
+    },
+    {
+      "run_id": "01a2708b-562e-749a-ac01-e6b11a70e3fb",
+      "workflow_id": "knowledge-catalog-sync-full-run-2026-12-13T17:55:09Z",
+      "outcome": "ok",
+      "duration_seconds": 10.6,
+      "peak_mib": 234.2,
+      "limit_mib": 384,
+      "samples": 5,
+      "embedded": 0,
+      "oom_killed_after": false,
+      "restarts_after": 0
+    },
+    {
+      "run_id": "01a2708b-8dfd-7be6-b29c-e6d6d6e65836",
+      "workflow_id": "knowledge-catalog-sync-full-run-2026-12-13T17:55:23Z",
+      "outcome": "ok",
+      "duration_seconds": 11.1,
+      "peak_mib": 231.8,
+      "limit_mib": 384,
+      "samples": 6,
+      "embedded": 0,
+      "oom_killed_after": false,
+      "restarts_after": 0
+    }
+  ],
+  "oom_killed": false,
+  "restarts_before": 0,
+  "restarts_after": 0,
+  "tracer_seconds": 59,
+  "tracer": {
+    "event_id": "5d3d9295-d2c3-4728-9a3c-9ffdf434980b",
+    "provider_id": "000221a1-c514-4f21-9dc3-44724d4446dd",
+    "claim_seconds": 1,
+    "marker_seen_seconds": 1,
+    "cleared_seconds": 59,
+    "promise_seconds": 120,
+    "drain_run": "knowledge-catalog-sync-drain-run-2026-12-13T17:53:30Z",
+    "drain_outcome": "ok",
+    "drain_round_seconds": 33.8,
+    "drain_embedded": 1649,
+    "note": "event produced directly; the Provider-outbox-to-Kafka leg is unverified on this stack (OD-7-3)"
+  },
+  "worker_cgroup_peak_mib_since_start": 249.0,
+  "worker_cgroup_peak_note": "memory.peak since container start; covers the 1649-chunk drain round and the three full rounds",
+  "rounds_note": "the three triggered full rounds found no changed content (embedded 0); the heaviest round on this container is the tracer drain round (1649 chunks embedded), covered by the cgroup peak",
+  "consumer_idle_mib": 86.8,
+  "consumer_limit_mib": 192,
+  "consumer_idle_pct": 45.2,
+  "consumer_oom_killed": false,
+  "consumer_restarts": 0,
+  "worker_limit_mib": 384
+}
