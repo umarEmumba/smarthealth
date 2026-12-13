@@ -52,7 +52,11 @@
   "archive_path": null,
   "backup_note": "No new backup, manifest or archive: nothing was deleted. Rollback for the 07-07 prune remains the 07-07 backup (/Users/emumba/smarthealth-backups/phase7-07-07-20261213T174851Z) and the pre-roll archive (/Users/emumba/smarthealth-backups/phase7-07-07-pre-roll-archive.jsonl.gz, SHA-256 417f2fba...2478), both recorded in 07-ROLLOUT.json.",
   "restore_check": null,
-  "search_smoke_status": null,
-  "search_smoke_note": "Not performed. A 200 search needs an admin login; the only route in the repository (tests/conftest.py insert_admin_user) inserts a persistent admin account into identity_db, and the permission system denied that action. Evidence gathered instead: gateway /health 200; unauthenticated POST /api/knowledge/search 401 (route reachable and auth enforced); the live diagnostic (07-DIAGNOSTIC-AFTER.json) ran its searches against the knowledge service (log lines outcome served, mode ann); that is the service, not the gateway. Owner decision needed on how to obtain a token.",
+  "search_smoke_status": "passed",
+  "search_smoke_status_code": 200,
+  "search_smoke_result_count": 5,
+  "search_smoke_note": "Completed in plan 07-09 on 2026-12-13 at about 18:23Z: a gateway POST /api/knowledge/search (k 5) with an admin token answered 200 and returned 5 results (the count only is recorded; no result content). The token came from ONE throwaway admin account that the owner authorized for plan 07-09 and that was deleted at the end of that plan (see 07-09-SUMMARY.md). Same check re-run as the first test of tests/e2e/test_knowledge_freshness.py.",
+  "search_smoke_history": "Plan 07-08 could not perform this: it needed an admin login, the only route (tests/conftest.py insert_admin_user) inserts an admin account into identity_db, and the permission system denied that action then. 07-08 observed only gateway /health 200 and an unauthenticated search 401.",
+  "search_smoke_recorded_by": "07-09",
   "recorded_at": "2026-12-13"
 }
