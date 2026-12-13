@@ -1,4 +1,5 @@
-"""Knowledge's ORM models: generations, documents and chunks (D-23, A19, A23, A26c).
+"""Knowledge's ORM models: generations, documents, chunks (D-23, A19, A23, A26c) and the
+freshness tables `dirty_sources` and `processed_events` (FRESH-02, knowledge_0003).
 
 `knowledge_db` holds the chunk store. A `generation` is one versioned snapshot of one
 source (a corpus document, or one catalog entity type); at most one is `active` and at
@@ -29,6 +30,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    PrimaryKeyConstraint,
     SmallInteger,
     Text,
     UniqueConstraint,
@@ -153,3 +155,42 @@ class Chunk(KnowledgeBase):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(384), nullable=True)
+
+
+class DirtySource(KnowledgeBase):
+    """One marker per (source type, source id) that a change signal touched (FRESH-02).
+
+    A burst of events for one provider is one row with a rising `event_count`. The row
+    holds a source type and an id only: no payload text, no patient or appointment data.
+    """
+
+    __tablename__ = "dirty_sources"
+    __table_args__ = (
+        PrimaryKeyConstraint("source_type", "source_id", name="pk_dirty_sources"),
+        CheckConstraint("source_type IN ('provider_availability')", name="ck_dirty_sources_source_type"),
+        CheckConstraint("event_count >= 1", name="ck_dirty_sources_event_count"),
+        CheckConstraint("first_marked_at <= last_marked_at", name="ck_dirty_sources_order"),
+    )
+
+    source_type: Mapped[str] = mapped_column(Text, nullable=False)
+    source_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    first_marked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=sql_text("now()")
+    )
+    last_marked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=sql_text("now()")
+    )
+    event_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql_text("1"))
+
+
+class ProcessedEvent(KnowledgeBase):
+    """Same-transaction idempotency claims (`libs.events.idempotency.processed_events_table_ddl`)."""
+
+    __tablename__ = "processed_events"
+    __table_args__ = (PrimaryKeyConstraint("event_id", "consumer", name="processed_events_pkey"),)
+
+    event_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), nullable=False)
+    consumer: Mapped[str] = mapped_column(Text, nullable=False)
+    processed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=sql_text("now()")
+    )
