@@ -25,6 +25,7 @@ from services.knowledge.workflows.contracts import (
     CorpusResult,
     DocumentResult,
     FailedRecordRef,
+    catalog_only_input,
 )
 from services.knowledge.workflows.ingest import WORKFLOWS
 
@@ -124,6 +125,24 @@ def test_build_input_image_only_flag() -> None:
 def test_build_input_sets_the_catalog_stage_timeout_from_settings() -> None:
     inp = ingest_cli.build_input(ingest_cli.parse_args([]))
     assert inp.catalog_stage_timeout_seconds == settings.catalog_stage_timeout_seconds
+
+
+def test_parse_args_catalog_only_flag() -> None:
+    assert ingest_cli.parse_args([]).catalog_only is False
+    assert ingest_cli.parse_args(["--catalog-only"]).catalog_only is True
+
+
+def test_build_input_catalog_only_is_the_sync_round_input() -> None:
+    inp = ingest_cli.build_input(ingest_cli.parse_args(["--catalog-only"]))
+    assert inp == catalog_only_input(settings.catalog_stage_timeout_seconds)
+    assert inp.document_ids == [] and inp.include_catalog is True and inp.include_image_only is False
+    assert inp.catalog_stage_timeout_seconds == settings.catalog_stage_timeout_seconds
+
+
+def test_catalog_only_with_document_exits_2() -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        ingest_cli.parse_args(["--catalog-only", "--document", "network-faq"])
+    assert excinfo.value.code == 2
 
 
 # --- ingest CLI: output ---------------------------------------------------------------------

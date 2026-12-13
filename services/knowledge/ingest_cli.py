@@ -1,6 +1,7 @@
 """Admin CLI that starts one ingestion run and reports it (plan 05-08, D-31).
 
     python -m services.knowledge.ingest_cli [--document ID]... [--catalog] [--include-image-only]
+    python -m services.knowledge.ingest_cli --catalog-only
 
 The only trigger for ingestion (no HTTP upload route exists). It runs inside the
 knowledge-worker container (or anywhere with access to Temporal), starts
@@ -42,6 +43,7 @@ from services.knowledge.workflows.contracts import (
     RUN_FAILED_TYPE,
     CorpusResult,
     IngestCorpusInput,
+    catalog_only_input,
     error_type_of,
 )
 from services.knowledge.workflows.ingest import IngestCorpusWorkflow
@@ -57,12 +59,18 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         prog="python -m services.knowledge.ingest_cli",
         description="Start one knowledge ingestion run and print its result as JSON.",
     )
-    parser.add_argument(
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument(
         "--document",
         action="append",
         default=None,
         metavar="ID",
         help="ingest only this manifest document id (repeatable); without it the whole corpus runs",
+    )
+    scope.add_argument(
+        "--catalog-only",
+        action="store_true",
+        help="run the catalog only (no document is read), the same round the scheduled sync runs",
     )
     parser.add_argument(
         "--catalog",
@@ -79,7 +87,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def build_input(args: argparse.Namespace) -> IngestCorpusInput:
     """No `--document`: a full run with the catalog. With `--document`: those documents, and the
-    catalog only with `--catalog`. The catalog-staging timeout always comes from the settings (A21)."""
+    catalog only with `--catalog`. `--catalog-only`: the catalog and no document (the scheduled sync's
+    round). The catalog-staging timeout always comes from the settings (A21)."""
+    if args.catalog_only:
+        return catalog_only_input(settings.catalog_stage_timeout_seconds)
     documents = list(args.document) if args.document else None
     return IngestCorpusInput(
         document_ids=documents,
