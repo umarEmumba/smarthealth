@@ -29,7 +29,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 ### Freshness (Part B: "when operational data is updated, it should be chunked, embedded and become searchable")
 
 - [ ] **FRESH-01**: A scheduled catalog sync re-renders clinic, department and provider records, compares content hashes, re-embeds only what changed, and removes or hides entities that were deactivated.
-- [ ] **FRESH-02**: A `knowledge-consumer` handles `provider.schedule_changed` events idempotently (processed-event claim in the same transaction, dead-letter topic for poison messages), so a change to an availability template reaches the search index within a documented delay without one embed call per event.
+- [x] **FRESH-02**: A `knowledge-consumer` handles `provider.schedule_changed` events idempotently (processed-event claim in the same transaction, dead-letter topic for poison messages), so a change to an availability template reaches the search index within a documented delay without one embed call per event.
 
 ### Retrieval
 
@@ -102,7 +102,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RET-05 | Phase 6 | Complete |
 | RET-07 | Phase 6 | Complete |
 | FRESH-01 | Phase 7 | Pending |
-| FRESH-02 | Phase 7 | Pending |
+| FRESH-02 | Phase 7 | Complete |
 | KOBS-01 | Phase 8 | Pending |
 | KOBS-02 | Phase 8 | Pending |
 | RET-06 | Phase 8 | Pending |
