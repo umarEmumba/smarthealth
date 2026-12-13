@@ -563,8 +563,9 @@ sequenceDiagram
   missing department, clinic or timezone is a non-retryable error that fails the workflow visibly.
 
 Phase 3 also publishes each of these changes to Kafka as `provider.schedule_changed` (through Provider's own
-`outbox`, one event per feed row), but **nothing consumes it**: Scheduling keeps pulling the feed, and the
-poller Schedule is kept paused on the live Temporal server by the user's decision (section 10.9).
+`outbox`, one event per feed row). **Scheduling does not consume it**: it keeps pulling the feed, and the
+poller Schedule is kept paused on the live Temporal server by the user's decision (section 10.9). Since Phase 7
+the knowledge service's `knowledge-index` consumer group reads it as a change signal for the search index.
 
 ## 4f. Reconcilers (Phase 2.1)
 
@@ -812,7 +813,7 @@ Phase 2.1 — what is interim and what is open:
   in the outbox; Phase 3 built the outbox but deferred that follow-up (section 10.9).
 - **Polled, not event-driven.** Schedule changes (default 15 s) and reconciliation (60 s) are polled.
   Delivered `schedule_change_events` rows are never purged. Waiting waitlist entries of a deactivated
-  provider are not cleaned up. Phase 3 also publishes them as `provider.schedule_changed`, which nothing consumes.
+  provider are not cleaned up. Phase 3 also publishes them as `provider.schedule_changed`, which Scheduling does not consume (since Phase 7 the knowledge service's `knowledge-index` group does, as a change signal).
 - **Held at pass 2.** A slot still `held` when the schedule-change second pass runs is skipped and gets no
   third pass; if the reaper frees it later, the stale slot stays bookable until the next change event or a
   re-run of the idempotent apply. A flagged appointment stays `confirmed` and keeps its slot until staff act.
@@ -923,7 +924,7 @@ Infrastructure ports bind to 127.0.0.1; the gateway is the only port on all inte
 | Billing (D-10) | Deterministic simulated pre-check behind a service boundary | Reproducible failure tests; a real gateway can replace the stub |
 | Visit completion (D-16, changed by Phase 3 D-03) | Commit the transition and a `visit.completed` outbox row, then a consumer starts the downstream workflow; the sweeper is retired | The transition never waits on billing or analytics; the outbox replaces commit-then-start plus a recovery sweeper (10.8) |
 | Audit after a committed step (Phase 2.1, S3) | Non-fatal: log `audit.write_failed`, keep the outcome; moving audit into the outbox is deferred | The transition is already durable in `appointment_status_history`; failing the request or the workflow after the commit would corrupt the caller's view. Cost: an audit entry can be lost if Mongo is down at that instant |
-| Schedule-change delivery (Phase 2.1, M2) | Provider table pulled by a polling Schedule, not pushed | A push is lost if Scheduling or Temporal is down when the change happens; the pending-until-acknowledged table has no such window. Phase 3 also publishes the change as `provider.schedule_changed` (nothing consumes it). Cost: up to one poll interval of delay |
+| Schedule-change delivery (Phase 2.1, M2) | Provider table pulled by a polling Schedule, not pushed | A push is lost if Scheduling or Temporal is down when the change happens; the pending-until-acknowledged table has no such window. Phase 3 also publishes the change as `provider.schedule_changed` (Scheduling does not consume it; since Phase 7 the knowledge service's `knowledge-index` group does). Cost: up to one poll interval of delay |
 | Stale-slot detection (Phase 2.1, M2) | Set difference against the re-expanded current templates, not tracking which template made which slot | Idempotent, needs no slot-to-template link and reuses the tested generator, so the candidate set cannot drift from what generation produces |
 | Stuck-state recovery (Phase 2.1, S4) | Temporal Schedule per service running one idempotent reconciler workflow (overlap SKIP, batch cap, conditional updates) | Same pattern as the hold reaper and the starter, observable in the Temporal UI; re-derives outcomes from the database instead of guessing. Cost: polling, and no fairness beyond oldest first |
 | Check-in window (Phase 2.1, M1) | Opens 60 minutes before the slot, closes at slot end; no-show grace 30 minutes; all by the database clock and configurable | Judging with `now()` in the locking `SELECT` removes clock skew between services and makes the decision atomic with the transition |
@@ -1000,9 +1001,9 @@ partition and default retention.
 | `smarthealth.appointment.events` | appointment id | Scheduling, `scheduling-outbox` | `notification-trigger`, `analytics-projection` |
 | `smarthealth.visit.events` | visit id | Visit, `visit-outbox` | `visit-downstream`, `notification-trigger`, `analytics-projection` |
 | `smarthealth.patient.events` | patient id | Patient, `patient-outbox` | `analytics-projection` |
-| `smarthealth.provider.events` | provider id | Provider, `provider-outbox` | nobody (published, not consumed; see 10.9) |
+| `smarthealth.provider.events` | provider id | Provider, `provider-outbox` | `knowledge-index` (Phase 7: a change signal for the knowledge search index; Scheduling still pulls the 2.1 feed, see 10.9) |
 | `smarthealth.cdcprobe.events` | test aggregate | tests only | nobody (used to prove the CDC path without touching real topics) |
-| `smarthealth.dlq.visit-downstream`, `smarthealth.dlq.notification-trigger`, `smarthealth.dlq.analytics-projection` | original key | the consumer group of the same name, for poison messages | operators |
+| `smarthealth.dlq.visit-downstream`, `smarthealth.dlq.notification-trigger`, `smarthealth.dlq.analytics-projection`, `smarthealth.dlq.knowledge-index` | original key | the consumer group of the same name, for poison messages | operators |
 
 **Event set (D-07), ten types, one Schema Registry subject each** (the Avro record name,
 `com.smarthealth.events.<PascalName>`, compatibility BACKWARD): `appointment.booked`,
@@ -1041,7 +1042,7 @@ evidence and the limits of that claim are in [10.2](#102-delivery-semantics).
 
 | Compose service | Phase 3 role |
 |---|---|
-| `kafka-init` | One-shot: creates the eight topics with explicit partitions and retention |
+| `kafka-init` | One-shot: creates the nine topics with explicit partitions and retention |
 | `schema-init` | One-shot: registers the ten subjects and sets BACKWARD (`python -m libs.events.register`); the only registry writer |
 | `connect` | Kafka Connect with Debezium (`quay.io/debezium/connect:3.7.1.Final`); no host port, REST API reachable only on the Compose network |
 | `connect-init` | One-shot: registers the four connectors by name and polls connector **and task** state until RUNNING |
@@ -1086,7 +1087,7 @@ only for a database effect, so the consumers use the form that fits their effect
 
 | Effect | Idempotency mechanism | Where |
 |---|---|---|
-| A database write | `processed_events (event_id, consumer)` claimed with `INSERT ... ON CONFLICT DO NOTHING` in the **same transaction** as the upsert; a rolled-back effect rolls the claim back | `analytics-projection` |
+| A database write | `processed_events (event_id, consumer)` claimed with `INSERT ... ON CONFLICT DO NOTHING` in the **same transaction** as the upsert; a rolled-back effect rolls the claim back | `analytics-projection`, `knowledge-index` |
 | A Temporal workflow start | Deterministic workflow id (`visit-completed-<visit id>`, `reminder-<appointment id>`, `followup-<visit id>`) with `REJECT_DUPLICATE` | `visit-downstream`, `notification-trigger` |
 | A Celery send | Unique dedupe key at the delivery log and at the provider's idempotency store | `notification-trigger` |
 
@@ -1129,6 +1130,7 @@ for as long as the outage lasts. That is the price of never blocking a partition
 | `visit-downstream` | Automatic: the visit reconciler's lost-trigger pass restarts the visit after `VISIT_RECONCILE_GRACE_MINUTES` and within `VISIT_LOST_TRIGGER_MAX_AGE_HOURS` (24 h), unless `VISIT_LOST_TRIGGER_RESTART_ENABLED` is false; older visits are counted in a warning and recovered with the backfill (4f, 10.4). By hand: `scripts/backfill_visit_completed_events.py --apply` (its `stale_queued` / `restarted` path) or `scripts/replay_dlq.py --group visit-downstream` |
 | `analytics-projection` | `scripts/replay_dlq.py --group analytics-projection`, or `services.analytics.rebuild` (10.6) |
 | `notification-trigger` | `scripts/replay_dlq.py --group notification-trigger` |
+| `knowledge-index` | `scripts/replay_dlq.py --group knowledge-index`; the next full catalog sync also catches a lost marker, because Kafka is only a change signal here |
 
 `scripts/replay_dlq.py` is a dry run by default (it reads and prints coordinates, the error type and the event id,
 never a key or a payload). `--apply` re-produces each selected record's original key, value and original headers
@@ -1498,7 +1500,7 @@ each stays because events do not subsume it:
 | Pending-booking starter (`scheduling-pending-starter`) | Stays | It recovers a workflow start lost *after the accept commit*. The accept path writes no outbox row (the NFR-03 accept path must not gain work), so no event exists for a pending appointment |
 | Scheduling reconciler (`scheduling-reconciler`) | Stays | It resolves stuck `pending` bookings whose workflow is gone, stuck waitlist entries and the time-driven no-show sweep; none is triggered by an event (the sweep itself *emits* `appointment.no_show`) |
 | Visit reconciler (`visit-reconciler`) | Stays, and gained the lost-trigger pass (4f) | It settles visits whose workflow *started* but whose billing or appointment marker never landed (the trigger event cannot fix an already-started run), and since plan 03-22 it restarts a completed visit whose `visit.completed` was dead-lettered or dropped, which is the recovery route the retired sweeper used to provide |
-| Schedule-change poller (`scheduling-schedule-change-poller`) | Stays **paused** on the live Temporal server (user decision) | `provider.schedule_changed` is published but nothing consumes it (10.9); the pull feed and its workflows still exist |
+| Schedule-change poller (`scheduling-schedule-change-poller`) | Stays **paused** on the live Temporal server (user decision) | `provider.schedule_changed` is not consumed by Scheduling (10.9; the `knowledge-index` group reads it since Phase 7); the pull feed and its workflows still exist |
 | Notification stub activities | Stay, as intent records | See 10.5 |
 | Temporal `auto-setup` | Stays, **non-production** | A local-dev convenience; production uses `temporalio/server` with a schema job |
 
@@ -1573,7 +1575,8 @@ each stays because events do not subsume it:
 - **S3 audit-via-outbox is deferred.** Post-commit audit writes to Mongo remain best effort and can be lost if
   Mongo is down at that instant; moving them into the outbox is the natural fix and was deferred (accepted),
   because it must not widen the booking accept path.
-- **`provider.schedule_changed` is published but not consumed.** Scheduling does not consume it, and the
+- **`provider.schedule_changed` is not consumed by Scheduling.** Since Phase 7 the knowledge service's
+  `knowledge-index` group consumes it as a change signal only. Scheduling does not consume it, and the
   schedule-change poller Schedule stays paused on the live Temporal server (user decision); the pull feed in
   4e is unchanged.
 - **Scope of "every state change".** Only the ten D-07 event types are evented. Billing transitions, waitlist

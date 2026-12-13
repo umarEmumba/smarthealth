@@ -321,7 +321,12 @@ def test_arguments_are_validated(capsys: pytest.CaptureFixture[str]) -> None:
         with pytest.raises(SystemExit) as exc_info:
             replay_dlq.main(argv)
         assert exc_info.value.code == 2, argv
-    assert set(DLQ_TOPICS) == {"visit-downstream", "notification-trigger", "analytics-projection"}
+    assert set(DLQ_TOPICS) == {
+        "visit-downstream",
+        "notification-trigger",
+        "analytics-projection",
+        "knowledge-index",
+    }
     capsys.readouterr()
 
 

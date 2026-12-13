@@ -82,7 +82,12 @@ AGGREGATE_TOPICS: dict[str, str] = {
 CDC_PROBE_TOPIC: Final = AGGREGATE_TOPICS["cdcprobe"]
 
 # One dead-letter topic per consumer group (D-08, EVENT-05).
-CONSUMER_GROUPS: Final = ("visit-downstream", "notification-trigger", "analytics-projection")
+CONSUMER_GROUPS: Final = (
+    "visit-downstream",
+    "notification-trigger",
+    "analytics-projection",
+    "knowledge-index",
+)
 DLQ_TOPICS: dict[str, str] = {group: f"smarthealth.dlq.{group}" for group in CONSUMER_GROUPS}
 
 

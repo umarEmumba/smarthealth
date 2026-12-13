@@ -186,3 +186,41 @@ def test_handler_never_imports_the_embedder_or_temporal() -> None:
     forbidden = ("services.knowledge.embedder_client", "services.knowledge.catalog_client", "temporalio")
     offenders = [m for m in imported if any(m == f or m.startswith(f + ".") for f in forbidden)]
     assert offenders == []
+
+
+# --------------------------------------------------------------------------- process wiring (Task 2)
+
+
+def test_build_consumer_subscribes_to_the_provider_topic_only() -> None:
+    built = consumer.build_consumer(metrics_port=None, heartbeat_path=None)
+    try:
+        assert built.group_id == "knowledge-index"
+        assert built.topics == ["smarthealth.provider.events"]
+        assert built.dlq_topic == "smarthealth.dlq.knowledge-index"
+        assert set(built._handlers) == {"provider.schedule_changed"}
+    finally:
+        built.close()
+
+
+def test_the_group_and_its_dlq_topic_are_catalogued() -> None:
+    from libs.events.catalog import CONSUMER_GROUPS, DLQ_TOPICS
+
+    assert "knowledge-index" in CONSUMER_GROUPS
+    assert DLQ_TOPICS["knowledge-index"] == "smarthealth.dlq.knowledge-index"
+
+
+def test_consumer_settings_defaults_and_validation(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pydantic import ValidationError
+
+    from services.knowledge.config import KnowledgeSettings
+
+    defaults = KnowledgeSettings()
+    assert defaults.consumer_metrics_port == 9100
+    assert defaults.consumer_heartbeat_path == "/tmp/knowledge-consumer.alive"
+    assert defaults.consumer_start == "earliest"
+
+    monkeypatch.setenv("KNOWLEDGE_CONSUMER_START", "latest")
+    assert KnowledgeSettings().consumer_start == "latest"
+    monkeypatch.setenv("KNOWLEDGE_CONSUMER_START", "middle")
+    with pytest.raises(ValidationError):
+        KnowledgeSettings()

@@ -101,6 +101,22 @@ class KnowledgeSettings(PlatformSettings):
     # real model; it must equal data/golden/relevance_bar.json (tests/knowledge/relevance/test_bar_pins.py).
     abstain_threshold: float = Field(default=0.55, ge=0, le=1, validation_alias="KNOWLEDGE_ABSTAIN_THRESHOLD")
 
+    # --- freshness (Phase 7, 07-01) ---
+    # knowledge-index consumer: its Prometheus port (internal to the Compose network, never
+    # published), the heartbeat file the Compose healthcheck reads, and where a NEW group starts
+    # reading (`auto.offset.reset`). Code default `earliest`; Compose sets `latest` with
+    # pin_start_offsets (the analytics convention, D-13); the scheduled full sync backstops
+    # events produced before the first start.
+    consumer_metrics_port: int = Field(
+        default=9100, ge=1024, le=65535, validation_alias="KNOWLEDGE_CONSUMER_METRICS_PORT"
+    )
+    consumer_heartbeat_path: str = Field(
+        default="/tmp/knowledge-consumer.alive", validation_alias="KNOWLEDGE_CONSUMER_HEARTBEAT_PATH"
+    )
+    consumer_start: Literal["latest", "earliest"] = Field(
+        default="earliest", validation_alias="KNOWLEDGE_CONSUMER_START"
+    )
+
     @model_validator(mode="after")
     def _k_default_within_k_max(self) -> "KnowledgeSettings":
         if self.search_k_default > self.search_k_max:

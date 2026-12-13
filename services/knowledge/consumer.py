@@ -19,23 +19,40 @@ literal `other`) and an error class name: never a payload value.
 
 from __future__ import annotations
 
+import asyncio
+import sys
 import uuid
 from collections.abc import Callable
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from libs.db.postgres import get_session_factory
 from libs.events import classify
-from libs.events.catalog import EventType
+from libs.events.catalog import DLQ_TOPICS, EventType, topic_for
 from libs.events.consumer import (
+    EventConsumer,
     EventEnvelope,
     NonRetryableEventError,
     TransientEventError,
 )
 from libs.events.idempotency import claim_event
-from libs.observability.logging import get_logger
+from libs.events.registry import warm_up
+from libs.events.start_offsets import pin_start_offsets
+from libs.observability.logging import configure_logging, get_logger
+from libs.observability.otel import configure_tracer_provider
 from services.knowledge.config import settings
 from services.knowledge.repository.dirty import PROVIDER_AVAILABILITY, mark_dirty
+
+__all__ = [
+    "CONSUMER_NAME",
+    "GROUP_ID",
+    "HANDLED_EVENT_TYPES",
+    "KNOWN_CHANGE_TYPES",
+    "build_consumer",
+    "handle_event",
+    "main",
+]
 
 log = get_logger(__name__)
 
@@ -102,3 +119,45 @@ async def handle_event(
             event_type=envelope.event_type,
             change_type=_loggable_change_type(envelope),
         )
+
+
+def build_consumer(**overrides: Any) -> EventConsumer:
+    """The knowledge-index consumer: group `knowledge-index`, the provider topic only,
+    DLQ `smarthealth.dlq.knowledge-index`, a handler for `provider.schedule_changed` only."""
+    topics = sorted({topic_for(event_type) for event_type in HANDLED_EVENT_TYPES})
+    kwargs: dict[str, Any] = {
+        "group_id": GROUP_ID,
+        "topics": topics,
+        "handlers": {event_type: handle_event for event_type in HANDLED_EVENT_TYPES},
+        "dlq_topic": DLQ_TOPICS[GROUP_ID],
+        "heartbeat_path": settings.consumer_heartbeat_path,
+        "metrics_port": settings.consumer_metrics_port,
+        # Where a NEW group starts (D-13); a committed offset always wins.
+        "consumer_overrides": {"auto.offset.reset": settings.consumer_start},
+    }
+    kwargs.update(overrides)
+    return EventConsumer(**kwargs)
+
+
+def main() -> int:
+    configure_logging()
+    configure_tracer_provider(SERVICE_NAME)
+    # Resolve the event schema ids once, retried while the registry starts; a registry that
+    # never comes up exits non-zero and the orchestrator restarts the container.
+    asyncio.run(warm_up(HANDLED_EVENT_TYPES))
+    topics = sorted({topic_for(event_type) for event_type in HANDLED_EVENT_TYPES})
+    pinned = pin_start_offsets(GROUP_ID, topics, settings.consumer_start)
+    consumer = build_consumer()
+    log.info(
+        "consumer.started",
+        group=GROUP_ID,
+        start=settings.consumer_start,
+        pinned_partitions=len(pinned),
+    )
+    consumer.run()  # returns on SIGTERM/SIGINT after closing cleanly
+    log.info("consumer.stopped", group=GROUP_ID)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

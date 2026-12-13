@@ -28,6 +28,7 @@ TOPICS=(
   smarthealth.dlq.visit-downstream
   smarthealth.dlq.notification-trigger
   smarthealth.dlq.analytics-projection
+  smarthealth.dlq.knowledge-index
 )
 
 for topic in "${TOPICS[@]}"; do
