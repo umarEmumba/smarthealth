@@ -1,0 +1,58 @@
+{
+  "decision": "skip-purge",
+  "decision_detail": "Owner answered 'Skip purge, record AFTER state' at Task 0 (07-03 option b-and-c). The read-only dry run found 0 retired catalog generations and 0 chunks because the keep-0 retention rule pruned them during the 07-07 rollout. Nothing was deleted, vacuumed or reindexed in this plan.",
+  "decided_by": "umar.hanif@emumba.com",
+  "decided_on": "2026-12-13",
+  "go": false,
+  "dry_run": {
+    "by_source": {},
+    "chunks": 0,
+    "generations": 0,
+    "mode": "dry-run"
+  },
+  "result": null,
+  "pruned_by": "keep-0 rule at the 07-07 tracer drain round (each catalog activation logged pruned: 2); pre-rollout rows are held in the 07-07 pre-roll archive (07-ROLLOUT.json)",
+  "active_before": {
+    "source": "07-RETIRED-BEFORE.json (recorded 2026-12-13T17:14:18Z, alembic knowledge_0002)",
+    "catalog": {
+      "clinics": {"generations": 1, "chunks": 13974},
+      "departments": {"generations": 1, "chunks": 9602},
+      "providers": {"generations": 1, "chunks": 9691}
+    },
+    "catalog_total": {"generations": 3, "chunks": 33267},
+    "document_total": {"generations": 13, "chunks": 244}
+  },
+  "active_after": {
+    "source": "SELECT over generations and chunks, 2026-12-13 (alembic knowledge_0003)",
+    "catalog": {
+      "clinics": {"generations": 1, "chunks": 14693},
+      "departments": {"generations": 1, "chunks": 10066},
+      "providers": {"generations": 1, "chunks": 10157}
+    },
+    "catalog_total": {"generations": 3, "chunks": 34916},
+    "document_total": {"generations": 13, "chunks": 244}
+  },
+  "active_counts_note": "Active document counts are identical. Active catalog counts rose by 719 (clinics), 464 (departments) and 466 (providers) chunks because the 07-07 tracer drain round re-ingested all three catalog sources after live Provider and Organization data had changed (07-07 finding 2). This is a new active generation per source, not a purge effect.",
+  "retired_after": {
+    "catalog": {"generations": 0, "chunks": 0},
+    "document": {"generations": 13, "chunks": 244}
+  },
+  "index_valid": true,
+  "index_detail": {
+    "name": "ix_chunks_embedding_hnsw",
+    "indisvalid": true,
+    "indisready": true,
+    "size": "77 MB",
+    "chunks_n_dead_tup": 0,
+    "chunks_last_autovacuum": "2026-12-13 17:56:25+00",
+    "reindex_run": false
+  },
+  "backup_dir": null,
+  "manifest_path": null,
+  "archive_path": null,
+  "backup_note": "No new backup, manifest or archive: nothing was deleted. Rollback for the 07-07 prune remains the 07-07 backup (/Users/emumba/smarthealth-backups/phase7-07-07-20261213T174851Z) and the pre-roll archive (/Users/emumba/smarthealth-backups/phase7-07-07-pre-roll-archive.jsonl.gz, SHA-256 417f2fba...2478), both recorded in 07-ROLLOUT.json.",
+  "restore_check": null,
+  "search_smoke_status": null,
+  "search_smoke_note": "Not performed. A 200 search needs an admin login; the only route in the repository (tests/conftest.py insert_admin_user) inserts a persistent admin account into identity_db, and the permission system denied that action. Evidence gathered instead: gateway /health 200; unauthenticated POST /api/knowledge/search 401 (route reachable and auth enforced); the live diagnostic (07-DIAGNOSTIC-AFTER.json) ran its searches against the knowledge service (log lines outcome served, mode ann); that is the service, not the gateway. Owner decision needed on how to obtain a token.",
+  "recorded_at": "2026-12-13"
+}

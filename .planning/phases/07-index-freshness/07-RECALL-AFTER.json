@@ -1,0 +1,23 @@
+{
+  "by_kind": {
+    "catalog": {
+      "queries": 40,
+      "recall_active_only": 0.6975,
+      "recall_all_rows": 0.745
+    },
+    "document": {
+      "queries": 40,
+      "recall_active_only": 0.7175,
+      "recall_all_rows": 0.5175
+    }
+  },
+  "command": "python scripts/hnsw_retired_recall.py",
+  "git_commit": "45a7298276422004d7407f16b9d22d97ebdab91f",
+  "k": 10,
+  "queries": 80,
+  "recall_active_only": 0.7075,
+  "recall_all_rows": 0.6312,
+  "recorded_at": "2026-12-13T18:14:21Z",
+  "rows_active": 35160,
+  "rows_all": 35404
+}
