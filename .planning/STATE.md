@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 07
 current_phase_name: Index Freshness
 status: executing
-stopped_at: Completed 07-08-PLAN.md
-last_updated: "2026-12-13T18:16:16.533Z"
+stopped_at: Completed 07-09-PLAN.md
+last_updated: "2026-12-13T18:47:13.392Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 07 execution started
-state_head: 986e4b633d559e115e920aa17d3fe4813860e876
+state_head: 13774c0ae776a9f0876a24b91b307257a5d12094
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 41
-  completed_plans: 39
+  completed_plans: 40
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 07 (Index Freshness) — EXECUTING
-Plan: 9 of 10
+Plan: 10 of 10
 Status: Ready to execute
 Last activity: 2026-12-13 — Phase 07 execution started
 
@@ -102,6 +102,7 @@ Progress: [█████░░░░░] 50%
 | Phase 07 P06 | 45 min | 2 tasks | 10 files |
 | Phase 07 P07 | 25min | 2 tasks | 7 files |
 | Phase 07 P08 | 15min | 1 tasks | 3 files |
+| Phase 07 P09 | 35min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -174,6 +175,9 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-07: no mem_limit change; consumer idle 86.8 MiB of 192 (45.2 percent), worker peak 234.2 MiB of 384 across three full rounds; rollout used --no-deps. FRESH-02 live tracer produced directly (Debezium down, OD-7-3), cleared in 59 s
 - [Phase 07]: 07-07: first change-bearing live activation already pruned all 3 retired catalog generations (31,822 chunks, keep-0); pre-roll archive restorable; 07-08 purge now finds nothing, owner go/no-go to be revisited
 - [Phase 07]: 07-08: owner chose skip-purge (2026-12-13, umar.hanif@emumba.com); retired catalog already 0 via keep-0 at 07-07; no purge, VACUUM, REINDEX or restore run; AFTER recall@10 0.6312 all rows / 0.7075 active-only (BEFORE 0.4987 / 0.7275), live overlap 0.614 (BEFORE 0.4512); gateway 200-search must-have unmet (admin token route denied)
+- [Phase 07]: 07-09: live e2e through the gateway: event path 54.4 s and 51.7 s (promise 120 s), replay no-op, burst one marker event_count 10, scheduled path round 54.8 to 79.4 s after trigger (900 s wait unmeasured), DLQ on per-test topics; wave gate 10 passed; Provider-outbox-to-Kafka leg still unverified (OD-7-3)
+- [Phase 07]: 07-09: partial queries (name only, name+department+clinic) abstained and missed a freshly indexed provider on the live stack; e2e queries with the whole rendered record and asserts on returned text; cause unproven (ANN recall vs embedding), relates to the Phase 6 HNSW recall follow-up
+- [Phase 07]: 07-09: OD-7-2 to OD-7-8 recorded in the decision record and PROJECT.md as Pending owner acceptance (planner resolutions, no owner answer on record); OD-7-1 owner answer b-and-c; one throwaway admin account created and deleted under owner authorization (2026-12-13)
 
 ### Pending Todos
 
@@ -240,8 +244,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T18:16:16.450Z
-Stopped at: Completed 07-08-PLAN.md
+Last session: 2026-12-13T18:47:13.299Z
+Stopped at: Completed 07-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
