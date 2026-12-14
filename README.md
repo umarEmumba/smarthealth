@@ -1,4 +1,4 @@
-# SmartHealth — Intelligent Healthcare Operations Platform (Part A)
+# SmartHealth — Intelligent Healthcare Operations Platform (Part A and Part B)
 
 MediNova's foundational healthcare-operations backend: a distributed platform for
 patient/provider management, appointment scheduling, visit workflows, billing
@@ -20,11 +20,25 @@ timers, a fake provider), the visit downstream work (the visit sweeper is retire
 projections served at `/api/analytics`; Prometheus metrics from every process, Grafana dashboards provisioned
 from files, and one connected trace per booking across HTTP, Temporal, Kafka and Celery.
 
+**Part B (Week 4) adds the knowledge service**, the retrieval foundation for the Week 5 assistant. It indexes
+a synthetic document corpus and a text rendering of the live clinic, department, provider and availability
+catalog into pgvector (`knowledge_db`), and answers `POST /api/knowledge/search` with cited passages scoped by
+the caller's role and clinic in one SQL statement. Ingestion and catalog sync run as Temporal workflows
+(`knowledge-worker`), the embedding model runs in its own memory-capped `embedder` container, and a Kafka
+consumer (`knowledge-consumer`) turns `provider.schedule_changed` events into re-sync markers. Only retrieval is
+built: the assistant itself (LangGraph, an LLM provider, streaming) is Week 5 and **not built**. Two of the four
+measured Part B requirements are **not met** (KNFR-02 retrieval quality on the live index and KNFR-04 freshness
+cadence); see [Known limitations](#known-limitations) and `docs/knowledge-nfr.md`.
+
 - Architecture & decision record (open directly from disk, no server needed):
   `docs/architecture-dashboard.html`
-- Service breakdown and flows: `docs/architecture.md` (Mermaid) / `docs/architecture.html`
-- Per-service schemas: `docs/erd.md` / `docs/erd.html`
+- Service breakdown and flows: `docs/architecture.md` (Mermaid) / `docs/architecture.html`; Part B is
+  `docs/architecture.md` section 11
+- Per-service schemas: `docs/erd.md` / `docs/erd.html` (`knowledge_db` included)
 - Non-functional requirements and the load test: `docs/nfr.md`, `loadtest/README.md`
+- Part B: requirements and traceability `docs/part-b-prd.md`, decision record
+  `docs/knowledge-retrieval-decisions.md`, measured requirements `docs/knowledge-nfr.md`, re-embed and rollback
+  runbook `docs/knowledge-runbook.md`
 - Planning context: `.planning/PROJECT.md`
 
 ## What exists today
@@ -41,7 +55,12 @@ from files, and one connected trace per booking across HTTP, Temporal, Kafka and
 | Event backbone (Phase 3) | Outbox tables in Scheduling, Visit, Provider and Patient; Debezium Connect (`connect`, four connectors, `quay.io/debezium/connect:3.7.1.Final`); Kafka (KRaft) and Schema Registry with ten Avro subjects; topics `smarthealth.appointment.events`, `smarthealth.visit.events`, `smarthealth.patient.events`, `smarthealth.provider.events` and three dead-letter topics. One-shot jobs `kafka-init`, `schema-init`, `connect-init` |
 | Consumers and background work (Phase 3) | `visit-consumer` (group `visit-downstream`), `notification-consumer` (group `notification-trigger`) with `notification-celery` (Celery on RabbitMQ 4.3, a fake provider) and `notification-temporal-worker` (reminders, follow-ups), `analytics-consumer` (group `analytics-projection`); `rabbitmq-init` provisions the broker vhost and user |
 | Analytics (Phase 3) | `analytics` service and its own `analytics_db`: five operational metrics (total patients, appointments over time, completed visits, cancellation rate, average wait) behind `GET /api/analytics/summary` and `/timeseries`, also in Grafana |
-| Jaeger, Prometheus, Grafana (Phase 3) | One connected trace per booking (57 spans over 12 services measured); Prometheus scrapes 20 targets (APIs, workers, consumers, Celery, RabbitMQ); four Grafana dashboards provisioned from files (booking/NFR, events, notifications, operations) |
+| Jaeger, Prometheus, Grafana (Phase 3, Part B) | One connected trace per booking (57 spans over 12 services measured); Prometheus scrapes the APIs, workers, consumers, Celery, RabbitMQ and the Part B services (the target list is `infra/prometheus.yml`; no count is stated here because it changes); five Grafana dashboards provisioned from files: `smarthealth-booking-nfr`, `smarthealth-events`, `smarthealth-notifications`, `smarthealth-operations` and, for Part B, `smarthealth-knowledge-retrieval` |
+| Knowledge API (Part B) | `knowledge` service behind the gateway prefix `/api/knowledge`: `POST /search` (role- and clinic-scoped cited passages, an advisory `abstain` flag, no vectors returned) and `GET /status`; `knowledge_db` with `vector(384)` columns and an HNSW cosine index; migrations `knowledge_0001_baseline` to `knowledge_0003_freshness` (see `docs/erd.md`) |
+| Embedder (Part B) | A separate `embedder` container (768 MiB limit, no host port) serving `POST /embed`; the ONNX build of `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions) is baked into the image at a pinned revision, so it downloads nothing at runtime |
+| Ingestion (Part B) | `knowledge-worker` runs Temporal workflows on `knowledge-tq`: parse, chunk and embed the synthetic corpus PDFs and render the Organization and Provider catalog (clinics, departments, providers, availability templates; no Patient client exists). Each source gets a new generation that is activated in one transaction. Started with `python -m services.knowledge.ingest_cli` (see [Part B: ingest and test](#part-b-ingest-and-test)) |
+| Freshness (Part B) | Two Temporal Schedules (`knowledge-catalog-sync-drain` and `knowledge-catalog-sync-full`) re-sync the catalog, and `knowledge-consumer` (group `knowledge-index`) marks a provider dirty on each `provider.schedule_changed` event. The Debezium leg from the Provider outbox to Kafka is **unverified** |
+| Part B observability | Prometheus jobs for the knowledge API, worker, consumer and embedder, and the Grafana dashboard `smarthealth-knowledge-retrieval`; search spans carry counts and outcomes, never the query text |
 | k6 load test, NFR targets (Phase 2.1) | `loadtest/` (k6, pinned image) and `docs/nfr.md`: the `smoke` profile passed every threshold in three runs on the Phase 3 stack; the full profiles were run on 2026-11-26: `contention` passed (NFR-07 met) while `sustained` and `burst` crossed their thresholds on a saturated laptop, so NFR-01 to NFR-05 are measured and **not met on the local stack** (see [Known limitations](#known-limitations)) |
 
 This README describes what the repository contains; it does not claim the platform
@@ -97,6 +116,14 @@ is production-hardened. Known gaps are listed under [Known limitations](#known-l
         --> visit-consumer (visit-downstream) · notification-consumer (notification-trigger) · analytics-consumer (analytics-projection)
      notification-consumer --> RabbitMQ --> notification-celery (fake provider)   and   --> Temporal reminders
      analytics-consumer --> analytics_db --> analytics (/api/analytics) and Grafana (SELECT-only role)
+
+   Knowledge (Part B): one more database, one more consumer group and a separate embedder container
+     /api/knowledge/search, /api/knowledge/status --> knowledge (FastAPI) --> embedder (POST /embed, no host port)
+                                                                       \--> knowledge_db (pgvector; one scoped SQL statement)
+     knowledge-worker (Temporal, knowledge-tq): ingestion and catalog sync --> embedder --> knowledge_db
+        reads Organization and Provider /internal/catalog export routes with service tokens (no Patient client)
+     knowledge-consumer (group knowledge-index): provider.schedule_changed --> dirty_sources marker
+        --> the drain Schedule re-syncs that provider's catalog entries
 
    Shared infrastructure (not service databases):
      MongoDB  audit_log   - every service and worker appends audit records (ids only, never PHI)
@@ -320,6 +347,40 @@ The profiles need the gateway rate limits raised and a seeded world; follow
 has passed on the Phase 3 stack. The other three were run on 2026-11-26: `contention` passed; `sustained`
 and `burst` crossed every threshold (see `docs/nfr.md`).
 
+### Part B: ingest and test
+
+Ingestion has one trigger, an admin CLI (there is no upload route). It runs inside the `knowledge-worker`
+container, starts the `ingest-corpus` workflow, waits for it and prints one JSON object (ids, statuses and
+counts only):
+
+```bash
+docker compose -f infra/docker-compose.yml exec knowledge-worker python -m services.knowledge.ingest_cli
+docker compose -f infra/docker-compose.yml exec knowledge-worker python -m services.knowledge.ingest_cli --catalog-only
+```
+
+With no flag a full run ingests the corpus and the catalog. `--document ID` (repeatable) limits it to manifest
+documents, `--catalog` adds the catalog to such a run, `--catalog-only` runs only the catalog round the Schedules
+run, and `--include-image-only` includes the image-only fixture documents. Exit codes: 0 completed, 1 the run
+failed, 2 bad arguments, 3 a run is already in progress, 4 Temporal unreachable. Re-embedding after a model
+change and rolling back are in `docs/knowledge-runbook.md`; no live re-embed has been run.
+
+```bash
+# Documentation tests (they read files and import small modules; no stack needed)
+.venv/bin/python -m pytest tests/docs -q
+# Part B unit and integration suites: the store tests give each test its own schema in the Compose
+# Postgres (`knowledge_db`), so bring the stack's containers up first
+.venv/bin/python -m pytest tests/knowledge tests/embedder -q -m "not e2e"
+# Real-model relevance gate: needs the stack, has no marker and fails (does not skip) without it
+.venv/bin/python -m pytest tests/knowledge/relevance/test_real_model_bar.py
+# End-to-end Part B tests: need the stack
+.venv/bin/python -m pytest tests/e2e/test_knowledge_*.py -m e2e
+```
+
+The real-model gate shells out to `docker compose exec -T knowledge` because the embedder publishes no host port
+(`docs/knowledge-retrieval-decisions.md` section 10). The traceability table in `docs/part-b-prd.md` proves that
+each requirement's code and test files exist; it does not prove that the tests pass. The full regression suite
+was not run for Part B (decision OD-9-4), so a green documentation suite says only that names match the code.
+
 ## API overview
 
 Everything external goes through the gateway (default `http://localhost:8000`). The gateway
@@ -348,6 +409,8 @@ internal-only `/metrics`.
 | `GET /api/billing/records?appointment_id=`, `/api/billing/records/{id}` | Billing | Read-only billing record and its status history (front-desk/admin, clinic-scoped) |
 | `GET /api/analytics/summary?clinic_id=&from=&to=` | Analytics (Phase 3) | Admin (any clinic, or all) and front desk (own clinic only; another `clinic_id` is `403`); total patients, appointments booked, completed visits, cancellation rate and average wait in seconds over inclusive UTC days (default last 30 days, at most 366; `422` otherwise). A rate or average with nothing to divide is `null`, not 0. Counts start at Phase 3 go-live |
 | `GET /api/analytics/timeseries?metric=appointments_booked\|completed_visits&...` | Analytics (Phase 3) | Same roles and window; one zero-filled value per UTC day |
+| `POST /api/knowledge/search` | Knowledge (Part B) | Any authenticated role (`patient`, `provider`, `front_desk`, `admin`); role and clinic scope the result, they do not gate the route. JSON body `{query, k, clinic_id}` (`k` and `clinic_id` optional; unknown fields are `422`): the query is at most 500 characters (longer is `422 query_too_long`), `k` defaults to 5 with a maximum of 20 and the body is capped at 8 KiB. Returns cited passages (document id, title, page, section), a score and an advisory `abstain` flag; vectors are never returned. A clinic outside the caller's scope is `403` before any embedding; an unavailable embedder or database is `503` with `Retry-After`. The query text is neither logged nor traced |
+| `GET /api/knowledge/status` | Knowledge (Part B) | Any authenticated user; database, `vector` extension version and an embedder probe |
 | `/health` | each service / gateway | Liveness |
 
 **Appointment states (Phase 2.1):** `pending` → `confirmed` → `checked_in` → `completed`, plus
@@ -363,6 +426,20 @@ including `workflow_lost` (a booking whose workflow disappeared).
 JSON array, take `limit` (1..200, default 50) and `offset` (>= 0), order by `(created_at, id)` and
 put the total in the `X-Total-Count` response header. A value outside the bounds is `422`, never
 silently clamped.
+
+**Knowledge search scope (Part B).** Role and clinic come from the verified token, never from the request body,
+and the same SQL statement that orders by vector distance applies the audience, the clinic and the
+active-generation predicates (a filter applied after the `LIMIT` would shrink or empty the answer). Audiences
+visible per role:
+
+- `patient`: `public`
+- `provider`, `front_desk`: `public`, `staff`
+- `admin`: `public`, `staff`, `admin`
+
+A non-admin sees their token's clinic and network-wide rows and gets `403` for another clinic; a clinic-unbound
+patient sees the public rows of every clinic (owner decision OD-2). This is a design for a synthetic-data system
+and has not been assessed against any healthcare privacy or security standard. The full table and the rules are
+in `docs/architecture.md` section 11.
 
 Not routed by the gateway (they return `404` at the edge): `/internal/*` (reference lookups
 between services) and any path containing dot segments, encoded slashes or NUL. Billing has no
@@ -479,6 +556,46 @@ gateway 8000, PostgreSQL 5433, MongoDB 27017, Redis 6379, RabbitMQ 5672 / UI 156
 Kafka 9092, Schema Registry 8081, Temporal 7233 / UI 8080, Jaeger UI 16686,
 Prometheus 9090, Grafana 3000.
 Every infrastructure port listed is published on 127.0.0.1 only; the gateway is the one port on all interfaces.
+The Part B services publish no host port.
+
+### Part B (knowledge) settings
+
+Names and defaults from `services/knowledge/config.py` and `services/embedder/config.py`; a test holds this table
+to both files. Every setting whose name starts with KNOWLEDGE_ lives in one settings class that the API, worker and consumer
+processes share, and each process uses the ones it reads (the search settings serve the search API, the sync
+settings serve the Schedules and the worker). Secrets are files, referenced by path only; the database URL below
+shows a placeholder, the local-development value lives in `infra/docker-compose.yml`.
+
+| Variable | Service | Default | Purpose |
+|---|---|---|---|
+| `KNOWLEDGE_DATABASE_URL` | knowledge | `postgresql+asyncpg://knowledge_svc:<password>@localhost:5433/knowledge_db` | The one database the knowledge package holds (host form, port 5433) |
+| `KNOWLEDGE_EMBEDDER_URL` | knowledge | `http://embedder:8000` | Embedder base URL (Compose network) |
+| `KNOWLEDGE_EMBEDDER_PROBE_TIMEOUT_SECONDS` | knowledge | `1.0` | Upper bound on the embedder probe so a slow embedder cannot stall `/status` |
+| `KNOWLEDGE_CLIENT_SECRET_PATH` | knowledge | `/run/secrets/knowledge.secret` | The service's client-secret **file** for Identity's service-token mint |
+| `KNOWLEDGE_EMBEDDING_MODEL` | knowledge | `sentence-transformers/all-MiniLM-L6-v2` | Model the chunker counts tokens for and the embedder must answer with; must be a supported model |
+| `KNOWLEDGE_EMBEDDER_TIMEOUT_SECONDS` | knowledge | `30.0` | One bounded embed attempt during ingestion (Temporal owns retries) |
+| `KNOWLEDGE_EMBED_BATCH_SIZE` | knowledge | `32` | Texts per embed call during ingestion (1 to 32) |
+| `KNOWLEDGE_CORPUS_ROOT` | knowledge | `<repo>/data/corpus` | Directory of the synthetic corpus PDFs and `manifest.json` |
+| `KNOWLEDGE_PARSE_WORKERS` | knowledge | `2` | Threads of the parse and chunk pool |
+| `KNOWLEDGE_CATALOG_STAGE_TIMEOUT_SECONDS` | knowledge | `1800` | Timeout ceiling of the catalog staging step; Compose sets 300 on `knowledge-worker` |
+| `KNOWLEDGE_CATALOG_SCOPE` | knowledge | `all` | `all` renders every active catalog entity; `corpus-clinics` renders only the corpus clinics (a deviation that needs an owner waiver) |
+| `KNOWLEDGE_SEARCH_MODE` | knowledge | `ann` | `ann` uses the HNSW index; `exact` forces an exact scan (the recall fallback) |
+| `KNOWLEDGE_SEARCH_QUERY_MAX_CHARS` | knowledge | `500` | Longest accepted query |
+| `KNOWLEDGE_SEARCH_K_DEFAULT` / `KNOWLEDGE_SEARCH_K_MAX` | knowledge | `5` / `20` | Default and maximum passages per search |
+| `KNOWLEDGE_SEARCH_MAX_BODY_BYTES` | knowledge | `8192` | Request body cap for search |
+| `KNOWLEDGE_SEARCH_EMBED_TIMEOUT_SECONDS` | knowledge | `2.0` | One bounded attempt to embed the query; a slow embedder answers `503` |
+| `KNOWLEDGE_HNSW_EF_SEARCH` | knowledge | `40` | `hnsw.ef_search`, applied per transaction |
+| `KNOWLEDGE_ABSTAIN_THRESHOLD` | knowledge | `0.55` | Advisory abstain threshold on the top cosine similarity; pinned to `data/golden/relevance_bar.json` by a test |
+| `KNOWLEDGE_CONSUMER_METRICS_PORT` / `KNOWLEDGE_CONSUMER_HEARTBEAT_PATH` | knowledge | `9100` / `/tmp/knowledge-consumer.alive` | Consumer metrics port (internal only) and healthcheck file |
+| `KNOWLEDGE_CONSUMER_START` | knowledge | `earliest` | Where a new `knowledge-index` group starts; Compose sets `latest` (the scheduled full sync backstops earlier events) |
+| `KNOWLEDGE_SYNC_DRAIN_INTERVAL_SECONDS` / `KNOWLEDGE_SYNC_FULL_INTERVAL_SECONDS` | knowledge | `30` / `900` | Drain and full-sync Schedule intervals; an existing Schedule is not updated by a restart |
+| `KNOWLEDGE_SYNC_DEBOUNCE_SECONDS` / `KNOWLEDGE_SYNC_MAX_WAIT_SECONDS` | knowledge | `20` / `120` | Debounce of a burst of change signals and the longest a marked provider waits |
+| `EMBEDDER_MODEL_NAME` | embedder | `BAAI/bge-small-en-v1.5` | Must be a supported model. The shipped model is `sentence-transformers/all-MiniLM-L6-v2`, set by the Compose build args `MODEL_NAME`, `MODEL_REPO`, `MODEL_REVISION` and `MODEL_FILES`; this code default and the Dockerfile `ARG` default are still the value from before the switch |
+| `EMBEDDER_MODEL_PATH` | embedder | `/opt/model` | Where the baked model sits inside the image |
+| `EMBEDDER_MODEL_REVISION` | embedder | `aa8f8b060edb00e03bfdd08813a2949946c8ba55` | Pinned model revision of the code default; the shipped revision is the Compose build arg |
+| `EMBEDDER_THREADS` / `EMBEDDER_BATCH_SIZE` | embedder | `2` / `8` | Inference threads and batch size (Compose sets the same values) |
+| `EMBEDDER_MAX_TEXTS` / `EMBEDDER_MAX_TEXT_CHARS` | embedder | `32` / `8000` | Most texts per request and characters per text |
+| `EMBEDDER_MAX_BODY_BYTES` | embedder | `1048576` | Request body cap |
 
 ## Technology stack
 
@@ -487,7 +604,10 @@ MongoDB (async PyMongo) · Redis · python-jose (RS256) · httpx · structlog ·
 (`temporalio` 1.34.0 SDK, `auto-setup` server for local dev) · OpenTelemetry → Jaeger (OTLP) ·
 Prometheus + Grafana · Docker Compose · k6 for the load test (pinned Docker image, nothing installed). Phase 3:
 Kafka (KRaft) + Schema Registry with Avro (`confluent-kafka`, `fastavro`), Debezium on Kafka Connect
-(`quay.io/debezium/connect:3.7.1.Final`), Celery 5.6.3 on RabbitMQ 4.3 and Temporal reminder timers.
+(`quay.io/debezium/connect:3.7.1.Final`), Celery 5.6.3 on RabbitMQ 4.3 and Temporal reminder timers. Part B:
+`pgvector/pgvector:0.8.7-pg15-trixie` (the one Postgres, major version 15) with `pgvector` 0.5.1 for the Python
+side, `fastembed` 0.9.1 running the ONNX `all-MiniLM-L6-v2` model in its own container, and `langchain-core` 1.9.4
+only in the `retriever` extra (the adapter for the Week 5 assistant; no service image installs it).
 
 ## Known limitations
 
@@ -625,6 +745,25 @@ Phase 3 (event backbone, notifications, analytics, observability) — what is ho
   setting (Compose defaults 20 and 300 per minute).
 - **The backfill.** `.venv/bin/python scripts/backfill_visit_completed_events.py` (a dry run) writes nothing; its
   dry run found 0 candidates on the live database, so `--apply` was never needed.
+
+Part B (knowledge service) — what is honest to say:
+
+- **KNFR-02 (retrieval quality) is not met on the live index:** hit@3 0.6389 against the 0.85 floor, hit@5 0.6944
+  against 0.90 and MRR 0.5542 against 0.75, with 17 of 36 in-scope queries abstaining. The earlier clean-store scores
+  are context only and were not re-run. The cause (live HNSW recall) is a suspect, not a finding. Details and the
+  other three requirements are in `docs/knowledge-nfr.md`.
+- **KNFR-04 (freshness cadence) is not met** on its fixed rule (68 ok full rounds in 24 h against 90 of 96); the
+  event path and the overlap case are single samples. KNFR-01 and KNFR-03 were measured as met on one dev laptop.
+- **The embedder-outage and slow-stage drills were not run** (the owner answered no-go), and the **full regression
+  (D-15) was not run** for Part B (OD-9-4); documentation tests prove names match the code, nothing more.
+- **The Debezium leg is unverified** (OD-7-3), **Phase 7 verification status is `human_needed`**, and the live HNSW
+  recall decision is open.
+- **No tool re-activates a retired generation.** A failed run rolls back by itself; after an activation the way
+  back is a re-ingest. A model change re-embeds every chunk, and during that run search mixes old and new vectors.
+  Another embedding dimension needs a migration. See `docs/knowledge-runbook.md`; none of it was rehearsed live.
+- **Synthetic data only.** The corpus and the catalog are synthetic; the PHI guard is a pattern detector with stated
+  limits. Pending owner decisions and the full list are in `docs/knowledge-retrieval-decisions.md` and
+  `docs/part-b-prd.md`.
 
 Carried from Phase 1.1 (details in
 `.planning/phases/01.1-microservice-re-architecture/deferred-items.md`):
