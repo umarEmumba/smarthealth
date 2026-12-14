@@ -78,6 +78,10 @@ class EmbedderClient:
         self._dim = expected_dim
         self._timeout = httpx.Timeout(timeout)
 
+    async def aclose(self) -> None:
+        """Close the underlying HTTP client (graceful shutdown, Phase 6 WR-04). Closing twice is harmless."""
+        await self._http.aclose()
+
     async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         """One vector per text, in order, or an exception. Never partial."""
         batch = list(texts)

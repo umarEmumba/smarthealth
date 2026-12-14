@@ -122,10 +122,26 @@ async def chat(
     )
 
 
+async def _close_quietly(resource: Any, name: str) -> None:
+    """Await `resource.aclose()`; a failing closer is logged by class name only and never raised (WR-04)."""
+    if resource is None:
+        return
+    try:
+        await resource.aclose()
+    except Exception as exc:  # noqa: BLE001 - shutdown must finish; only the class name is logged
+        log.warning("assistant.shutdown.close_failed", resource=name, error=type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
-    yield
+    try:
+        yield
+    finally:
+        # The search embedder's HTTP client and the provider's SDK client (Phase 6 review WR-04,
+        # for this process). Each closer is independent: one failing does not skip the other.
+        await _close_quietly(getattr(app.state, "search_service", None), "search_service")
+        await _close_quietly(getattr(app.state, "llm_provider", None), "llm_provider")
 
 
 def create_app() -> FastAPI:

@@ -77,6 +77,16 @@ class SearchService:
         self._ef_search = ef_search
         self._abstain_threshold = abstain_threshold
 
+    async def aclose(self) -> None:
+        """Release the embedder's HTTP client when it has one (graceful shutdown, Phase 6 WR-04).
+
+        The session factory is never touched: the pooled engines belong to libs.db and are released
+        at process exit. An embedder without an `aclose` (the fakes in tests) is a no-op.
+        """
+        closer = getattr(self._embedder, "aclose", None)
+        if closer is not None:
+            await closer()
+
     def _span(self, name: str) -> Any:
         # Exception events would carry exception messages; failures are reported by class name only.
         return self._tracer.start_as_current_span(
