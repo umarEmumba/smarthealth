@@ -377,12 +377,12 @@
 
 <header class="top">
   <div class="wrap">
-    <p class="eyebrow">SmartHealth · Part A · MediNova</p>
+    <p class="eyebrow">SmartHealth · Part A + Part B · MediNova</p>
     <h1>Architecture &amp; Decision Dashboard</h1>
-    <p class="lede">A living record of how SmartHealth's healthcare-operations backend is built — the system architecture, the reasoning behind each technology choice, the core data and event flows, and prepared answers for evaluation. Updated at every phase boundary; v3 added Phase 2 (scheduling, visits and billing on Temporal), v3.1 added Phase 2.1 (the remediation of the Week 1-2 mentor review: an appointment state machine with a check-in window, provider schedule-change propagation, reconcilers for stuck states, single-use refresh tokens, and quantified NFR targets with a runnable load test), and v4 adds Phase 3: every state change in the event set is a durable Kafka event written through a transactional outbox and relayed by Debezium, idempotent consumers drive notifications, reminders, visit follow-up and the analytics projections, and every process exposes metrics and joins one trace.</p>
+    <p class="lede">A living record of how SmartHealth's healthcare-operations backend is built — the system architecture, the reasoning behind each technology choice, the core data and event flows, and prepared answers for evaluation. Updated at every phase boundary; v3 added Phase 2 (scheduling, visits and billing on Temporal), v3.1 added Phase 2.1 (the remediation of the Week 1-2 mentor review: an appointment state machine with a check-in window, provider schedule-change propagation, reconcilers for stuck states, single-use refresh tokens, and quantified NFR targets with a runnable load test), and v4 adds Phase 3: every state change in the event set is a durable Kafka event written through a transactional outbox and relayed by Debezium, idempotent consumers drive notifications, reminders, visit follow-up and the analytics projections, and every process exposes metrics and joins one trace. v5 adds Part B (knowledge retrieval, Week 4): a knowledge service with scoped semantic search over a synthetic corpus and the Organization and Provider catalogs, built on pgvector and a local embedder, with nine decisions (PB-1 to PB-9), three flows, an honest roadmap and prepared answers. It is a retrieval foundation; the assistant that would answer from it is Week 5 and is not built.</p>
     <div class="meta-row">
-      <span>Milestone <b>Part A — Core Platform</b></span>
-      <span>Dashboard <b>v4 · Phase 3</b></span>
+      <span>Milestone <b>Part A — Core Platform (v1.0 shipped) · Part B — Knowledge Retrieval (Week 4)</b></span>
+      <span>Dashboard <b>v5 · Part B</b></span>
       <span>Core value <b>reliable scheduling, no corrupted state</b></span>
     </div>
   </div>
@@ -805,6 +805,22 @@
         <p class="kv"><span class="k">Why it matters</span><span class="v muted">Observability is explicitly graded. With six services a request is only debuggable if it is one connected trace; the hard part is propagating context across hops &mdash; see the consistency patterns below.</span></p>
         <p class="kv"><span class="k">Tradeoff</span><span class="v muted">Every internal hop must propagate W3C context explicitly (an httpx client span plus the propagator), and in-process tests need the propagator path because the ASGI test transport is not instrumented. A connected trace for a provider create was confirmed through Jaeger&rsquo;s query API; nobody has yet looked at it in the Jaeger UI.</span></p>
         <p class="kv" style="margin-bottom:0"><span class="k">Phase 3 status</span><span class="v muted">Every process is scraped (20 Prometheus targets), four Grafana dashboards are provisioned from files, and one booking is one trace across HTTP, Temporal, Kafka and Celery (57 spans, 12 services). The consumers extract <code>traceparent</code> from the Kafka header themselves, because the OpenTelemetry confluent-kafka instrumentation records a link, not a parent, and would make two traces.</span></p>
+      </div>
+
+    </div>
+
+    <h3 style="margin:30px 0 6px;font-size:18px;font-weight:650">Part B decisions (Week 4)</h3>
+    <p class="sec-sub" style="margin-bottom:16px">The nine stack choices of the knowledge service, summarised from <a href="knowledge-retrieval-decisions.md">docs/knowledge-retrieval-decisions.md</a>, which holds the reasons, assumptions, evidence and open items for each. The requirements, with a requirement-to-code-and-tests table, are in <a href="part-b-prd.md">docs/part-b-prd.md</a>; the operator steps are in <a href="knowledge-runbook.md">docs/knowledge-runbook.md</a>. Data is synthetic and the system is local/dev only; nothing here is a compliance claim.</p>
+    <div class="grid">
+
+      <!-- PB-1 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-1 pgvector as the vector store</h3><span class="chip med">pending owner acceptance</span></div>
+        <div class="chosen">pgvector inside the existing Postgres, in its own <code>knowledge_db</code></div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">MongoDB vector search &middot; a separate or hosted vector database (REQUIREMENTS.md lists a separate vector database as out of scope)</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">One fewer service: Postgres is already the system of record and is backed up. The role and clinic predicate sits in the same SQL statement as the vector ordering (PB-8), which MongoDB cannot offer. The scale is small, about 38,000 chunks on the live index at the Phase 8 measurement. The vector column is 384-dimensional with an HNSW index.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">The image swap was blocking and costly to reverse: it needed a full logical backup and a cold volume tarball first. The knowledge service shares the Postgres server with the other services. HNSW recall on the live store was below the golden floors (KNFR-02 not met); the cause is unproven and the exact-scan or REINDEX decision is still open. A <code>knowledge_db</code>-only restore from backup was not exercised.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-1</span></p>
       </div>
 
     </div>
@@ -1557,7 +1573,7 @@
   <!-- ROADMAP -->
   <section id="roadmap">
     <div class="sec-head"><span class="sec-num">07</span><h2>Roadmap &amp; how this dashboard grows</h2></div>
-    <p class="sec-sub">Part A runs as three phases, one per execution week. This dashboard is v4: Phase 2 added the implemented workflows, the state diagrams, the Temporal rationale and the interim mechanisms; Phase 2.1 (inserted after the Week 1-2 review) added the appointment state machine, the schedule-change and reconciler flows, the new decisions and the NFR targets; Phase 3 (the active phase) adds the five event flows, nine Phase 3 decision cards and the updated Q&amp;A. The Phase 3 block below states what is built. The phase gate (plan 03-20: the full regression run, the requirement trace and the user&rsquo;s visual checks of this page, the dashboards and Jaeger) has not run yet.</p>
+    <p class="sec-sub">Part A shipped as v1.0 on 2026-12-06 after an override closeout; its Phases 3.1 and 3.2 were inserted, carried forward and not executed. Part B (Week 4, the knowledge service) runs as Phases 4 to 9. This dashboard is v5: Phase 2 added the implemented workflows and the Temporal rationale; Phase 2.1 the appointment state machine and the NFR targets; Phase 3 the five event flows and nine decision cards; Part B adds nine decision cards (PB-1 to PB-9), three flow figures and the Part B Q&amp;A. Each block below states what was built and its honest status. Phase 9 (documentation) is the only active block: its documentation plans are executed, and the phase gate and the visual check of this page are pending.</p>
     <div class="phases">
       <div class="phase">
         <div class="p-num">Phase 1 · Week 1 · complete</div>
@@ -1583,11 +1599,47 @@
         <p>Appointment state machine with a check-in window, provider schedule-change propagation, reconcilers for stuck states, post-commit safety, single-use refresh tokens, case-insensitive email, pagination, self-service reads, NFR targets and a runnable k6 load test. The NFR targets were first measured on 26 November 2026 (NFR-07 met; NFR-01..05 not met on the local stack).</p>
         <div class="reqs">M1 · M2 · S3..S7 · C1..C5 · D1 · D2 · NFR-01..08</div>
       </div>
-      <div class="phase active">
-        <div class="p-num">Phase 3 · Week 3 · active · implementation plans executed, phase gate and visual checks pending</div>
+      <div class="phase">
+        <div class="p-num">Phase 3 · Week 3 · complete · v1.0 shipped 2026-12-06</div>
         <h3>Event-Driven System + Observability</h3>
-        <p>A transactional outbox relayed to Kafka by Debezium, three idempotent consumers (visit downstream, notifications and reminders on Celery and Temporal timers, analytics projections), a read-only analytics API, Prometheus metrics on every process, four provisioned Grafana dashboards, one trace across HTTP, Temporal, Kafka and Celery, and this dashboard&rsquo;s closeout. Built and tested on the local stack. Still to come: the phase gate, the NFR measurement (sustained, burst and contention) and the human checks of the dashboards, Jaeger and this page.</p>
+        <p>A transactional outbox relayed to Kafka by Debezium, three idempotent consumers (visit downstream, notifications and reminders on Celery and Temporal timers, analytics projections), a read-only analytics API, Prometheus metrics on every process, provisioned Grafana dashboards, one trace across HTTP, Temporal, Kafka and Celery, and this dashboard&rsquo;s closeout. v1.0 closed by override: NFR-01..05 not met on the local single-instance stack, NFR-06 and the NFR-08 RTO never measured. Phases 3.1 (close the NFR gap) and 3.2 (security and reliability residuals) were carried forward and not executed.</p>
         <div class="reqs">EVENT-01..05 · NOTIF-01..04 · ANLY-01..06 · OBS-01..03 · DASH-03..04</div>
+      </div>
+      <div class="phase">
+        <div class="p-num">Phase 4 · Week 4 · Part B · complete</div>
+        <h3>Knowledge Foundation</h3>
+        <p>The Postgres image moved to a pgvector build on the existing volume, with a new <code>knowledge_db</code>; an authenticated <code>knowledge</code> service behind the gateway; a local, memory-capped embedder benchmarked on this machine; and guarded catalog export routes on Organization and Provider. KNW-05 was accepted as no worse than the Part A baseline, not as a green end-to-end suite: that suite stays red on ids that predate Part B.</p>
+        <div class="reqs">KNW-01..05</div>
+      </div>
+      <div class="phase">
+        <div class="p-num">Phase 5 · Week 4 · Part B · complete</div>
+        <h3>Corpus and Ingestion</h3>
+        <p>A seeded synthetic clinic corpus with hard cases, structure-aware parsing and chunking, catalog records rendered through a PHI guard, and idempotent Temporal ingestion with a generation swap in one transaction. Golden-query set v0 written by hand beside the corpus. All data is synthetic.</p>
+        <div class="reqs">ING-01..06</div>
+      </div>
+      <div class="phase">
+        <div class="p-num">Phase 6 · Week 4 · Part B · complete</div>
+        <h3>Scoped Semantic Search and Relevance</h3>
+        <p>Cited top-k search with role and clinic scope in the same SQL statement as the vector ordering, filtered-HNSW settings, a golden-set evaluation with baselines and a calibrated abstain threshold, input bounds with 503 when the embedder is down, and a LangChain retriever adapter over the same code.</p>
+        <div class="reqs">RET-01..05 · RET-07</div>
+      </div>
+      <div class="phase">
+        <div class="p-num">Phase 7 · Week 4 · Part B · executed · verification human_needed</div>
+        <h3>Index Freshness</h3>
+        <p>A scheduled catalog sync (drain and full Schedules) and an idempotent consumer of <code>provider.schedule_changed</code> in the <code>knowledge-index</code> group with a dead-letter topic. All plans are executed, but verification is not closed: the Debezium leg (Provider outbox to Kafka) is unverified, owner decisions OD-7-2 to OD-7-8 are pending acceptance, and one flaky test was carried forward.</p>
+        <div class="reqs">FRESH-01..02</div>
+      </div>
+      <div class="phase">
+        <div class="p-num">Phase 8 · Week 4 · Part B · complete with owner overrides</div>
+        <h3>Retrieval Observability and Measured NFRs</h3>
+        <p>Retrieval metrics and traces, a provisioned Grafana dashboard (the owner checked it and found it showing data), retrieval NFRs measured on the real stack, and one end-to-end test through the gateway. KNFR-01 and KNFR-03 are met; <strong>KNFR-02 and KNFR-04 are not met</strong> (see the Q&amp;A for the numbers). The embedder outage and slow-stage drills were not run (owner decision), so diagnosis of an induced failure is not shown, and the full regression (D-15) was not run.</p>
+        <div class="reqs">KOBS-01..02 · RET-06 · RET-08</div>
+      </div>
+      <div class="phase active">
+        <div class="p-num">Phase 9 · Week 4 · Part B · active · documentation plans executed; phase gate and visual check pending</div>
+        <h3>Part B Documentation and Decision Record</h3>
+        <p>The knowledge service in the architecture document, README and ERD; one decision record for the nine stack choices; the re-embed and rollback runbook (no tool re-activates a retired generation, and it was not rehearsed); the Part B PRD with a requirement-to-code-and-tests table; and this dashboard. The documents state what the code does and what was measured; the owner&rsquo;s review of this page and the phase gate have not run.</p>
+        <div class="reqs">KDOC-01..03</div>
       </div>
     </div>
   </section>
@@ -1596,7 +1648,7 @@
 
 <footer>
   <div class="wrap">
-    <span>SmartHealth — Architecture &amp; Decision Dashboard · <code>v4 · Phase 3</code></span>
+    <span>SmartHealth — Architecture &amp; Decision Dashboard · <code>v5 · Part B</code></span>
     <span>Source of truth: <code>docs/architecture-dashboard.html</code> · updated per phase</span>
   </div>
 </footer>

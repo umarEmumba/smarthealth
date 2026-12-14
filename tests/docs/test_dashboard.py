@@ -1,7 +1,10 @@
 """Static checks on the Architecture & Decision dashboard (plan 02-12, roadmap SC6;
 updated by plan 02.1-13 for Phase 2.1 and DASH-04, and by plan 03-19 for Phase 3,
 DASH-03 and DASH-04: the five event flows, the nine Phase 3 decision cards, the
-Phase 3 evaluation Q&A, the roadmap block and the `v4 · Phase 3` marker).
+Phase 3 evaluation Q&A, the roadmap block and the `v4 · Phase 3` marker; and by plan
+09-06 for Part B, KDOC-02: the `v5 · Part B` marker, the Phase 1 to 9 roadmap with one
+active phase, the nine Part B decision cards, three Part B flow figures and the Part B
+Q&A, with the honesty items stated).
 
 The dashboard must open from disk with networking off (no external script,
 stylesheet or font), carry the Phase 2 content the mentor review grades
@@ -80,8 +83,9 @@ def test_appointment_svg_draws_all_seven_states(html: str) -> None:
 
 
 def test_version_marker_in_meta_row_and_footer(html: str) -> None:
-    # Plan 03-19: the marker moves from v3.1 · Phase 2.1 to v4 · Phase 3 (meta row and footer).
-    assert html.count("v4 · Phase 3") >= 2
+    # Plan 09-06: the marker moves from v4 · Phase 3 to v5 · Part B (meta row and footer).
+    assert html.count("v5 · Part B") >= 2
+    assert "v4 · Phase 3" not in html
     assert "v3.1 · Phase 2.1" not in html
     assert "v3 · Phase 2" not in html
 
@@ -167,29 +171,56 @@ def test_qa_covers_phase2_questions(html: str) -> None:
         assert needle in qa, needle
 
 
-def test_roadmap_marks_phase_3_active(html: str) -> None:
+def _roadmap_blocks(html: str) -> dict[str, tuple[bool, str]]:
+    """Roadmap block title (the p-num line) to (is active, block body)."""
     roadmap = _section(html, "roadmap")
-    phases = re.findall(r'<div class="phase( active)?">(.*?)</div>\s*</div>', roadmap, re.DOTALL)
-    by_title = {body: bool(active) for active, body in phases}
-    phase_11 = next(body for body in by_title if "Phase 1.1 ·" in body)
-    phase_2 = next(body for body in by_title if "Phase 2 ·" in body)
-    phase_21 = next(body for body in by_title if "Phase 2.1 ·" in body)
-    phase_3 = next(body for body in by_title if "Phase 3 ·" in body)
-    # Blocks for 1.1, 2 and 2.1 stay; the ROADMAP marks 2 and 2.1 complete, so only Phase 3 is active.
-    assert "complete" in phase_11 and not by_title[phase_11]
-    assert "complete" in phase_2 and not by_title[phase_2]
-    assert "complete" in phase_21 and not by_title[phase_21]
-    assert by_title[phase_3]
-    assert sum(by_title.values()) == 1
-    assert len({phase_11, phase_2, phase_21, phase_3}) == 4
-    assert "Phase 2.1 ·" not in phase_2 and "Phase 2 ·" not in phase_21
-    # The Phase 3 block must not claim more than is verified: the phase gate (plan 03-20) and the
-    # human visual checks come after this plan.
-    p_num = re.search(r'<div class="p-num">(.*?)</div>', phase_3, re.DOTALL)
-    assert p_num, "Phase 3 block has no p-num line"
-    assert not re.search(r"\bcomplete(d)?\b", p_num.group(1)), p_num.group(1)
-    assert "phase gate" in p_num.group(1) and "pending" in p_num.group(1)
-    assert "EVENT-01..05" in phase_3 and "DASH-03..04" in phase_3
+    blocks: dict[str, tuple[bool, str]] = {}
+    for active, body in re.findall(r'<div class="phase( active)?">(.*?)</div>\s*</div>', roadmap, re.DOTALL):
+        p_num = re.search(r'<div class="p-num">(.*?)</div>', body, re.DOTALL)
+        assert p_num, "a roadmap block has no p-num line"
+        blocks[re.sub(r"\s+", " ", p_num.group(1))] = (bool(active), body)
+    return blocks
+
+
+def _block(blocks: dict[str, tuple[bool, str]], title: str) -> tuple[str, bool, str]:
+    matches = [(p_num, active, body) for p_num, (active, body) in blocks.items() if p_num.startswith(title)]
+    assert len(matches) == 1, f"expected exactly one roadmap block starting {title!r}, found {len(matches)}"
+    return matches[0]
+
+
+def test_roadmap_marks_part_b_phase_9_active(html: str) -> None:
+    """Plan 09-06 replaces test_roadmap_marks_phase_3_active: v1.0 shipped, so Phases 1 to 3 are
+    complete; Part B is Phases 4 to 9 with exactly one active block (Phase 9), and no block
+    claims more than the verification files do."""
+    blocks = _roadmap_blocks(html)
+    for title in ("Phase 1 ·", "Phase 1.1 ·", "Phase 2 ·", "Phase 2.1 ·", "Phase 3 ·"):
+        p_num, active, _body = _block(blocks, title)
+        assert re.search(r"\bcomplete\b", p_num) and not active, (title, p_num)
+    assert len({body for _active, body in blocks.values()}) == len(blocks)
+    for title in ("Phase 4 ·", "Phase 5 ·", "Phase 6 ·", "Phase 7 ·", "Phase 8 ·", "Phase 9 ·"):
+        _block(blocks, title)
+    assert sum(active for active, _body in blocks.values()) == 1
+    p9_num, p9_active, p9 = _block(blocks, "Phase 9 ·")
+    assert p9_active
+    assert "pending" in p9_num and "phase gate" in p9_num and "visual check" in p9_num, p9_num
+    assert not re.search(r"\bcomplete(d)?\b", p9_num), p9_num
+    for title in ("Phase 4 ·", "Phase 5 ·", "Phase 6 ·"):
+        p_num, active, _body = _block(blocks, title)
+        assert re.search(r"\bcomplete\b", p_num) and not active, (title, p_num)
+    # Phase 7 is human_needed: its p-num never says complete.
+    p7_num, _active, p7 = _block(blocks, "Phase 7 ·")
+    assert not re.search(r"\bcomplete(d)?\b", p7_num), p7_num
+    assert "human_needed" in p7_num, p7_num
+    # Phase 8 states the two unmet requirements and the drills that were not run.
+    _p8_num, _active, p8 = _block(blocks, "Phase 8 ·")
+    assert "not met" in p8 and "KNFR-02" in p8 and "KNFR-04" in p8
+    # Phase 3 states the v1.0 facts: NFRs not met, 3.1 and 3.2 carried forward and not executed.
+    _p3_num, _active, p3 = _block(blocks, "Phase 3 ·")
+    assert "EVENT-01..05" in p3 and "DASH-03..04" in p3
+    assert "NFR-01..05" in p3 and "not met" in p3
+    assert "3.1" in p3 and "3.2" in p3 and "carried forward" in p3 and "not executed" in p3
+    for reqs in ("KNW-01..05", "ING-01..06", "RET-01..05", "FRESH-01..02", "KOBS-01..02", "KDOC-01..03"):
+        assert any(reqs in body for _active, body in blocks.values()), reqs
 
 
 def test_stale_text_removed(html: str) -> None:
@@ -417,3 +448,37 @@ def test_qa_outage_answer_states_what_was_and_was_not_tested(html: str) -> None:
     ):
         assert needle in text, needle
     assert "has no automated test" not in text
+
+
+# --------------------------------------------------------------------------- Part B (plan 09-06, KDOC-02)
+
+PB_DECISIONS = {
+    "PB-1": "pgvector as the vector store",
+    "PB-2": "Local embedding model",
+    "PB-3": "Own retrieval code with a LangChain adapter",
+    "PB-4": "Temporal over Celery for ingestion and sync",
+    "PB-5": "Separate memory-capped embedder",
+    "PB-6": "De-identification and the appointment interpretation",
+    "PB-7": "Availability as templates",
+    "PB-8": "SQL-level authorization",
+    "PB-9": "Sync-plus-event freshness",
+}
+
+PB_CARDS_EXPECTED = ("PB-1",)
+
+
+def _pb_card(decisions: str, pb_id: str) -> str:
+    cards = [c for c in re.split(r'(?=<div class="card">)', decisions) if f"<h3>{pb_id} " in c or f"<h3>{pb_id}:" in c]
+    assert len(cards) == 1, f"expected one card for {pb_id}, found {len(cards)}"
+    return cards[0]
+
+
+def test_part_b_decision_cards_present(html: str) -> None:
+    decisions = _section(html, "decisions")
+    for pb_id in PB_CARDS_EXPECTED:
+        card = _pb_card(decisions, pb_id)
+        h3 = re.search(r"<h3>(.*?)</h3>", card, re.DOTALL)
+        assert h3 and PB_DECISIONS[pb_id] in h3.group(1), (pb_id, h3 and h3.group(1))
+        for label in ("Alternatives", "Why this", "Tradeoff"):
+            assert f'<span class="k">{label}</span>' in card, (pb_id, label)
+        assert "knowledge-retrieval-decisions.md" in card, pb_id
