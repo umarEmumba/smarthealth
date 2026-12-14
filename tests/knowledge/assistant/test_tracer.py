@@ -61,9 +61,9 @@ async def test_stream_shape_tokens_then_exactly_one_final() -> None:
     assert "".join(data["text"] for name, data in events if name == "token") == provider.script_text
     final = events[-1][1]
     assert final["kind"] == "answer" and final["reason"] is None
+    # The default script cites chunk 1 only, so only chunk 1 is listed (citations come from cited markers).
     assert final["citations"] == [
         {"n": 1, "document_id": "doc-visiting", "ordinal": "clause-001", "title": "Visiting Policy", "page": 2, "section": "Hours"},
-        {"n": 2, "document_id": "doc-checkin", "ordinal": "faq-004", "title": None, "page": None, "section": None},
     ]
     assert final["usage"] == {"input_tokens": 42, "output_tokens": 17}
     assert isinstance(final["disclaimer"], str) and final["disclaimer"]
@@ -113,7 +113,10 @@ async def test_unauthenticated_chat_is_401_and_never_echoes_the_request(authoriz
 
 
 async def test_provider_failure_after_the_first_token_ends_with_one_error_event() -> None:
-    provider = FakeProvider(fail_after=1, fail_with=ProviderUnavailable())
+    # The gate releases the first sentence once the second one starts, so the failure comes after two deltas.
+    provider = FakeProvider(
+        chunks=("Visiting hours are 9 to 5 [1]. ", "Parking is free [1]. "), fail_after=2, fail_with=ProviderUnavailable()
+    )
     app = build_test_app(provider, user=make_user(Role.PATIENT, CLINIC), search_service=StubSearchService(_hits()))
 
     response = await asyncio.wait_for(_post(app), timeout=5)
@@ -129,7 +132,8 @@ async def test_the_first_token_reaches_the_client_before_the_answer_is_complete(
     async def hold() -> None:
         await release.wait()
 
-    provider = FakeProvider(after_first_delta=hold)
+    # The gate releases a sentence when the next sentence starts, so the first delta already opens the second one.
+    provider = FakeProvider(chunks=("Visiting hours are 9 to 5 [1]. Park", "ing is free [1]."), after_first_delta=hold)
     app = build_test_app(provider, user=make_user(Role.PATIENT, CLINIC), search_service=StubSearchService(_hits()))
     stream = await asyncio.wait_for(
         open_asgi_stream(app, path="/api/assistant/chat", headers=JSON_HEADERS, body=BODY), timeout=5

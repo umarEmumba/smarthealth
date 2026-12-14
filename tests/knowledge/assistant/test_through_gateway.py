@@ -109,7 +109,10 @@ async def test_a_request_without_a_token_is_a_401_json_not_a_stream() -> None:
 
 
 async def test_a_provider_failure_after_one_token_arrives_as_token_then_one_error() -> None:
-    provider = FakeProvider(fail_after=1, fail_with=ProviderUnavailable())
+    # The gate releases the first sentence once the second one starts, so the failure comes after two deltas.
+    provider = FakeProvider(
+        chunks=("Visiting hours are 9 to 5 [1]. ", "Parking is free [1]. "), fail_after=2, fail_with=ProviderUnavailable()
+    )
     app = build_test_app(
         provider, user=make_user(Role.PATIENT, CLINIC), search_service=StubSearchService(_hits())
     )

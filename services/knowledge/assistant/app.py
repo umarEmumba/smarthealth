@@ -111,6 +111,7 @@ async def chat(
 ) -> StreamingResponse:
     state = {
         "message": body.message,
+        "history": (),
         "principal": Principal(role=user.role, clinic_id=user.clinic_id),
         "clinic_id": None,
         "search_service": search_service,
@@ -164,9 +165,7 @@ def create_app() -> FastAPI:
     app.state.key_resolver = JwksClient.from_settings(settings)
     app.state.internal_http_client = None
     app.state.llm_provider = build_provider(settings)
-    app.state.assistant_graph = build_graph(
-        GraphDeps(provider=app.state.llm_provider, max_output_tokens=settings.max_output_tokens)
-    )
+    app.state.assistant_graph = build_graph(GraphDeps(provider=app.state.llm_provider, settings=settings))
 
     app.add_middleware(BodyLimitMiddleware, max_bytes=lambda: settings.chat_max_body_bytes)
 
