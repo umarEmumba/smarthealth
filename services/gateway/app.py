@@ -33,7 +33,12 @@ from libs.observability.otel import setup_tracing
 from services.gateway.config import GatewaySettings
 from services.gateway.config import settings as default_settings
 from services.gateway.proxy import forward
-from services.gateway.ratelimit import check_rate_limit, get_rate_limit_redis, rate_limit_group
+from services.gateway.ratelimit import (
+    check_rate_limit,
+    get_rate_limit_redis,
+    limit_for_group,
+    rate_limit_group,
+)
 from services.gateway.routing import is_safe_path, resolve_upstream
 
 log = get_logger(__name__)
@@ -76,11 +81,7 @@ async def gateway_entry(request: Request) -> Response:
     # their own routes above the catch-all and are never limited. The key uses
     # the socket peer only; X-Forwarded-For from a client is never trusted here.
     group = rate_limit_group(request.url.path)
-    limit = (
-        settings.gateway_rate_limit_auth_per_minute
-        if group == "auth"
-        else settings.gateway_rate_limit_default_per_minute
-    )
+    limit = limit_for_group(group, settings)
     client_ip = request.client.host if request.client is not None else "unknown"
     decision = await check_rate_limit(
         get_rate_limit_redis(settings.redis_url),

@@ -32,6 +32,7 @@ from services.gateway.ratelimit import (
     RATE_LIMIT_WINDOW_SECONDS,
     RATELIMIT_FAIL_OPEN_TOTAL,
     check_rate_limit,
+    limit_for_group,
     rate_limit_group,
 )
 
@@ -109,10 +110,25 @@ async def make_client(
         ("/api/auth/logout", "default"),
         ("/api/clinics", "default"),
         ("/.well-known/jwks.json", "default"),
+        ("/api/assistant/chat", "assistant"),
+        ("/api/assistant", "assistant"),
+        ("/api/assistantX", "default"),
     ],
 )
 def test_rate_limit_group(path: str, group: str) -> None:
     assert rate_limit_group(path) == group
+
+
+def test_limit_for_group() -> None:
+    settings = GatewaySettings(
+        _env_file=None,
+        gateway_rate_limit_default_per_minute=111,
+        gateway_rate_limit_auth_per_minute=22,
+        gateway_rate_limit_assistant_per_minute=33,
+    )
+    assert limit_for_group("auth", settings) == 22
+    assert limit_for_group("assistant", settings) == 33
+    assert limit_for_group("default", settings) == 111
 
 
 def test_auth_paths_and_window_constants() -> None:

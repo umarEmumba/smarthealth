@@ -6,8 +6,9 @@ Design (RESEARCH "Don't Hand-Roll" and Pitfall 4):
     remaining TTL. INCR and PEXPIRE are never separate round trips, so a crash or
     a lost connection between them cannot leave a counter without an expiry
     (STRIDE T-01.1-20).
-  * Two budgets per client address: a stricter `auth` group shared by
-    login/register/refresh, and a `default` group for everything else.
+  * Three budgets per client address: a stricter `auth` group shared by
+    login/register/refresh, an `assistant` group for /api/assistant (each request can
+    cost a paid provider call, OD-10-7), and a `default` group for everything else.
   * The limiter FAILS OPEN when Redis is unreachable: an outage of the counter
     store must not take the whole platform down (RESEARCH assumption A1). The
     degradation is never silent: it logs `gateway.ratelimit.unavailable_fail_open`
@@ -26,6 +27,7 @@ from __future__ import annotations
 import asyncio
 import math
 from dataclasses import dataclass
+from typing import Any
 
 from prometheus_client import Counter
 from redis.asyncio import Redis
@@ -42,6 +44,9 @@ RATE_LIMIT_WINDOW_SECONDS = 60
 AUTH_RATE_LIMITED_PATHS: frozenset[str] = frozenset(
     {"/api/auth/login", "/api/auth/register", "/api/auth/refresh"}
 )
+
+# Everything under /api/assistant shares one per-IP budget (OD-10-7).
+ASSISTANT_PREFIX = "/api/assistant"
 
 # KEYS[1] = counter key, ARGV[1] = window in milliseconds.
 # Returns {count, remaining_ttl_ms}. PEXPIRE only when the key was just created,
@@ -73,8 +78,21 @@ class RateLimitDecision:
 
 
 def rate_limit_group(path: str) -> str:
-    """Budget group for a request path: "auth" or "default"."""
-    return "auth" if path in AUTH_RATE_LIMITED_PATHS else "default"
+    """Budget group for a request path: "auth", "assistant" or "default"."""
+    if path in AUTH_RATE_LIMITED_PATHS:
+        return "auth"
+    if path == ASSISTANT_PREFIX or path.startswith(ASSISTANT_PREFIX + "/"):
+        return "assistant"
+    return "default"
+
+
+def limit_for_group(group: str, settings: Any) -> int:
+    """Requests-per-minute budget for `group`, read from the gateway settings."""
+    if group == "auth":
+        return int(settings.gateway_rate_limit_auth_per_minute)
+    if group == "assistant":
+        return int(settings.gateway_rate_limit_assistant_per_minute)
+    return int(settings.gateway_rate_limit_default_per_minute)
 
 
 def get_rate_limit_redis(redis_url: str) -> Redis:
