@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 7
-current_phase_name: Index Freshness
-status: planning
-stopped_at: Phase 8 complete, ready to plan Phase 7
-last_updated: "2026-12-14T10:09:21.150Z"
+current_phase: 09
+current_phase_name: Part B Documentation and Decision Record
+status: executing
+stopped_at: Completed 09-01-PLAN.md
+last_updated: "2026-12-14T12:17:54.972Z"
 last_activity: 2026-12-14
-last_activity_desc: Phase 8 complete, transitioned to Phase 7
-state_head: 731774b29ea2c02c5d1cbdcc31b380dec7e6cddb
+last_activity_desc: Phase 09 execution started
+state_head: 6cbbae1eb216389619c9ed0ce9781f6af696ff7f
 progress:
   total_phases: 6
   completed_phases: 4
-  total_plans: 50
-  completed_plans: 50
+  total_plans: 57
+  completed_plans: 51
   percent: 67
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 08 — Retrieval Observability and Measured NFRs
+**Current focus:** Phase 09 — Part B Documentation and Decision Record
 
 ## Current Position
 
-Phase: 7 — Index Freshness
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-14 — Phase 8 complete, transitioned to Phase 7
+Phase: 09 (Part B Documentation and Decision Record) — EXECUTING
+Plan: 2 of 7
+Status: Ready to execute
+Last activity: 2026-12-14 — Phase 09 execution started
 
 Progress: [███████░░░] 67%
 
@@ -114,6 +114,7 @@ Progress: [███████░░░] 67%
 | Phase 08 P07 | 95min | 3 tasks | 3 files |
 | Phase 08 P08 | 5min | 1 tasks | 1 files |
 | Phase 08 P09 | 20min | 2 tasks | 5 files |
+| Phase 09 P01 | 65 min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -200,6 +201,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-07: owner go (A to F, B2 not approved); KNFR-01 met (p95 67.8/53.2/51.0 ms), KNFR-03 met (55.1 chunks per embed-second), KNFR-02 not met (live hit@3 0.6389, hit@5 0.6944, MRR 0.5542), KNFR-04 not met (cadence 68 of 90 ok full rounds in 24 h; event path 43.8 s, overlap 13.8 s); no target moved
 - [Phase 08]: 08-08: owner answered no-go; embedder outage/slow drills not run, criterion 2 diagnosability recorded NOT SHOWN
 - [Phase 08]: 08-09: Phase 8 closed with KNFR-02 and KNFR-04 not met, recorded plainly; D-15 full-suite deviation recorded as a known deviation, owner runs one full regression after all remaining work
+- [Phase 09]: 09-01: PRD at docs/part-b-prd.md; its gate parses the PRD table and reads the v2.0 id set from REQUIREMENTS.md with archive fallback (OD-9-2, pending owner acceptance)
 
 ### Pending Todos
 
@@ -267,8 +269,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T09:46:23.445Z
-Stopped at: Phase 8 complete, ready to plan Phase 7
+Last session: 2026-12-14T12:17:54.857Z
+Stopped at: Completed 09-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
