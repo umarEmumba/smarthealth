@@ -4,18 +4,18 @@ milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 10
 current_phase_name: Assistant Core and Streaming
-status: planning
-stopped_at: Phases 10-12 added for Week 5, ready to plan Phase 10
-last_updated: "2026-12-14T15:33:53.484Z"
+status: executing
+stopped_at: Completed 10-01-PLAN.md
+last_updated: "2026-12-14T16:35:34.707Z"
 last_activity: 2026-12-14
-last_activity_desc: Phase 09 complete, transitioned to Phase 7
-state_head: 9fb99013e4d4eea76e64119b5dc5f30696396bdd
+last_activity_desc: Phase 10 execution started
+state_head: 3b4521c98eb7a06dfd769c31375ef162eaa3a6a5
 progress:
   total_phases: 9
   completed_phases: 6
-  total_plans: 57
-  completed_plans: 57
-  percent: 83
+  total_plans: 63
+  completed_plans: 58
+  percent: 67
 ---
 
 # Project State
@@ -25,16 +25,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 09 — Part B Documentation and Decision Record
+**Current focus:** Phase 10 — Assistant Core and Streaming
 
 ## Current Position
 
-Phase: 10 — Assistant Core and Streaming
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-14 — Phase 09 complete, transitioned to Phase 7
+Phase: 10 (Assistant Core and Streaming) — EXECUTING
+Plan: 2 of 6
+Status: Ready to execute
+Last activity: 2026-12-14 — Phase 10 execution started
 
-Progress: [████████░░] 83%
+Progress: [███████░░░] 67%
 
 ## Performance Metrics
 
@@ -122,6 +122,7 @@ Progress: [████████░░] 83%
 | Phase 09 P05 | 30min | 2 tasks | 3 files |
 | Phase 09 P06 | 45min | 3 tasks | 2 files |
 | Phase 09 P07 | 50 min | 3 tasks | 6 files |
+| Phase 10 P01 | 5min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -215,6 +216,8 @@ Recent decisions affecting current work:
 - [Phase 09]: 09-05: runbook states rollback as it exists (OD-9-1): automatic for a failed run, revert and re-ingest after activation, no re-activation tool, not rehearsed; criterion-2 deviation recorded in the runbook for owner acceptance at 09-07
 - [Phase 09]: 09-06: dashboard Phase 8 block reads 'complete with owner overrides' and states KNFR-02 and KNFR-04 not met; Phase 7 block never says complete (human_needed); Part B figures use sd-kb-/ah-kb- ids so the Phase 3 five-figure test is unchanged
 - [Phase 09]: 09-07: KDOC trace rows say documentation and guards in place, not yet verified; KDOC checkboxes unticked (OD-9-5) — Verifier ticks them; criterion 2 deviation (OD-9-1) and D-15 (OD-9-4) recorded as owner decisions; OP-1 to OP-4 pending in 09-SECURITY-GATE.json
+- [Phase 10]: 10-01: assistant is a package under services/knowledge/assistant run as its own container (OD-10-1), SSE contract token/final/error with exactly one terminal event (OD-10-7), pins langgraph 1.2.24 and anthropic 1.17.0 (OD-10-8, owner approved gate incl. ormsgpack); all pending owner acceptance except the pins
+- [Phase 10]: 10-01: A-10-1 holds (graph.astream stream_mode custom plus get_stream_writer, incremental delivery proven by raw ASGI driver); ANTHROPIC_API_KEY dropped from the dotenv source so only the process environment can supply it
 
 ### Pending Todos
 
@@ -284,8 +287,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T15:14:53.639Z
-Stopped at: Phase 09 complete, ready to plan Phase 7
+Last session: 2026-12-14T16:35:34.586Z
+Stopped at: Completed 10-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
