@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 10
 current_phase_name: Assistant Core and Streaming
 status: executing
-stopped_at: Completed 10-04-PLAN.md
-last_updated: "2026-12-14T16:58:27.914Z"
+stopped_at: Completed 10-05-PLAN.md
+last_updated: "2026-12-14T17:03:29.336Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 10 execution started
-state_head: 47a4e7b458f460bd51f055aa0e9d30ae2e36187b
+state_head: ffb484aac5687fc8808ac654cdd6ed268a15b9c1
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 63
-  completed_plans: 61
+  completed_plans: 62
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 10 (Assistant Core and Streaming) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 10 execution started
 
@@ -126,6 +126,7 @@ Progress: [███████░░░] 67%
 | Phase 10 P02 | 15min | 3 tasks | 10 files |
 | Phase 10 P03 | 20 min | 2 tasks | 6 files |
 | Phase 10 P04 | 6min | 3 tasks | 7 files |
+| Phase 10 P05 | 15min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -227,6 +228,7 @@ Recent decisions affecting current work:
 - [Phase 10]: OD-10-4: sentence-gated streaming with valid [n] markers; structural citation coverage only (pending owner acceptance)
 - [Phase 10]: OD-10-5: fixed refusal and clarification texts, one clarifying question per conversation, symptom routing not refused (pending owner acceptance)
 - [Phase 10]: A-10-4: character budgets at about 4 chars per token, no tokenizer dependency (pending owner acceptance)
+- [Phase 10]: 10-05: assistant runs as its own Compose container (Dockerfile.assistant, one gunicorn worker, pool 2+1, budget 263 of 297, 320m cap unmeasured A-10-5); OD-10-1 deployment part, OD-10-9, OD-10-10 pending owner acceptance
 
 ### Pending Todos
 
@@ -296,8 +298,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T16:58:27.813Z
-Stopped at: Completed 10-04-PLAN.md
+Last session: 2026-12-14T17:03:29.162Z
+Stopped at: Completed 10-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
