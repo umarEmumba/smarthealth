@@ -305,13 +305,13 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 **Goal:** A signed-in patient or staff user can ask the assistant a question and watch the answer stream back through the gateway. Answers are grounded in the Phase 6 scoped retriever, cite their sources, and never go beyond the caller's role and clinic. The LLM sits behind a provider interface with a fake provider for tests. PHI and prompt-injection hygiene are enforced before and after the model call.
 **Requirements**: ASST-01, ASST-02, ASST-03, ASST-04, ASST-05
 **Depends on:** Phase 9
-**Plans:** 3/6 plans executed
+**Plans:** 4/6 plans executed
 
 Plans:
 - [x] 10-01-PLAN.md — Package legitimacy gate (langgraph, anthropic), assistant extra and import guards, tracer: one question streamed end to end through the assistant app, LangGraph and the fake provider (wave 1)
 - [x] 10-02-PLAN.md — Gateway: /api/assistant route, streaming relay for POST /api/assistant/chat with terminal-event guarantee, assistant rate group, through-gateway test (wave 2)
 - [x] 10-03-PLAN.md — Anthropic provider, SDK error mapping, key hygiene, bulkhead, admission tickets, timeouts and retry policy (wave 2)
-- [ ] 10-04-PLAN.md — Pure rules: fixed texts, emergency and medical guards, one-clarification policy, history bounds, citation gate, prompt builder (wave 2)
+- [x] 10-04-PLAN.md — Pure rules: fixed texts, emergency and medical guards, one-clarification policy, history bounds, citation gate, prompt builder (wave 2)
 - [ ] 10-05-PLAN.md — Dockerfile.assistant, Compose service and connection budget, Prometheus job, key plumbing, graceful shutdown, static guards (wave 2)
 - [ ] 10-06-PLAN.md — Final graph and route (grounding, refusal, clarification, bounded history, admission, wall-clock cap), multi-sink canary and cross-clinic injection tests (wave 3)
 

@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 10
 current_phase_name: Assistant Core and Streaming
 status: executing
-stopped_at: Completed 10-03-PLAN.md
-last_updated: "2026-12-14T16:47:31.135Z"
+stopped_at: Completed 10-04-PLAN.md
+last_updated: "2026-12-14T16:58:27.914Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 10 execution started
-state_head: 29f24d1a69fe1c7dab351c5754792c02df078f9b
+state_head: 47a4e7b458f460bd51f055aa0e9d30ae2e36187b
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 63
-  completed_plans: 60
+  completed_plans: 61
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 10 (Assistant Core and Streaming) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 10 execution started
 
@@ -125,6 +125,7 @@ Progress: [███████░░░] 67%
 | Phase 10 P01 | 5min | 3 tasks | 12 files |
 | Phase 10 P02 | 15min | 3 tasks | 10 files |
 | Phase 10 P03 | 20 min | 2 tasks | 6 files |
+| Phase 10 P04 | 6min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -222,6 +223,10 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-01: A-10-1 holds (graph.astream stream_mode custom plus get_stream_writer, incremental delivery proven by raw ASGI driver); ANTHROPIC_API_KEY dropped from the dotenv source so only the process environment can supply it
 - [Phase 10]: 10-02: gateway streams exactly POST /api/assistant/chat (OD-10-7), one fixed error frame is the only added bytes, idle 45 s and max 120 s enforced in the relay, assistant per-IP rate group 30/min; A-10-6 bounds pinned by test; all pending owner acceptance
 - [Phase 10]: OD-10-6 (pending owner acceptance): provider policy - default model claude-opus-5-5, effort low, SDK retries off, 2 attempts before first delta only, bounds 15/15/60 s, concurrency 4 queue 8 per-user 2; third-party-processing risk needs BAA before real patient use
+- [Phase 10]: OD-10-3 prompt part: static system prompt, one user message with escaped context, history and question sections; history never a real assistant message (pending owner acceptance)
+- [Phase 10]: OD-10-4: sentence-gated streaming with valid [n] markers; structural citation coverage only (pending owner acceptance)
+- [Phase 10]: OD-10-5: fixed refusal and clarification texts, one clarifying question per conversation, symptom routing not refused (pending owner acceptance)
+- [Phase 10]: A-10-4: character budgets at about 4 chars per token, no tokenizer dependency (pending owner acceptance)
 
 ### Pending Todos
 
@@ -291,8 +296,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T16:47:31.031Z
-Stopped at: Completed 10-03-PLAN.md
+Last session: 2026-12-14T16:58:27.813Z
+Stopped at: Completed 10-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
