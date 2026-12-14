@@ -443,6 +443,99 @@ patient id.
 
 None of the three has a retention policy.
 
+## knowledge_db (Part B, Phases 4 to 7)
+
+The knowledge service (Part B) owns one more Postgres database, `knowledge_db`, with role `knowledge_svc`, its own
+`DeclarativeBase` and three migrations: `knowledge_0001_baseline` (creates no table; checks that the `vector`
+extension is present), `knowledge_0002_chunks` (`generations`, `documents`, `chunks`) and `knowledge_0003_freshness`
+(`processed_events`, `dirty_sources`, lower autovacuum scale factors on `chunks`). Models:
+`services/knowledge/repository/models.py`.
+
+```mermaid
+erDiagram
+    GENERATIONS ||--o{ CHUNKS : "chunks.generation_id, FK, ON DELETE CASCADE"
+    GENERATIONS {
+        uuid id PK "default gen_random_uuid()"
+        text source_kind "document or catalog; ck_generations_source_kind"
+        text source_id "the corpus document or the catalog entity type"
+        text status "building, active or retired; ck_generations_status"
+        timestamptz created_at "default now()"
+        timestamptz activated_at "nullable"
+        jsonb candidate_keys "default empty list; the full key set of the run that staged it"
+    }
+    DOCUMENTS {
+        uuid id PK "default gen_random_uuid()"
+        text source_kind "ck_documents_source_kind"
+        text source_id "uq_documents_source with source_kind"
+        text title
+        text audience "public, staff or admin; ck_documents_audience"
+        uuid clinic_id "nullable; plain id, no foreign key"
+        char64 content_hash "nullable"
+        text last_status "nullable; ck_documents_last_status"
+    }
+    CHUNKS {
+        uuid id PK "default gen_random_uuid()"
+        uuid generation_id FK "ix_chunks_generation_id"
+        text document_id "text key of the source document, not a foreign key"
+        text ordinal "uq_chunks_generation_key with generation_id and document_id"
+        int page "nullable; ck_chunks_page_a19"
+        text section "nullable"
+        uuid clinic_id "nullable; plain id, no foreign key"
+        text audience "public, staff or admin; ck_chunks_audience"
+        text model "embedding model that produced the vector"
+        smallint dimension "ck_chunks_dimension: dimension = 384"
+        text chunker_version
+        char64 content_hash "includes the model"
+        text text
+        int token_count
+        vector384 embedding "vector(384), nullable only while a building generation is staged; ix_chunks_embedding_hnsw"
+    }
+    DIRTY_SOURCES {
+        text source_type PK "provider_availability only; ck_dirty_sources_source_type"
+        uuid source_id PK "with source_type; pk_dirty_sources"
+        timestamptz first_marked_at "default now()"
+        timestamptz last_marked_at "default now(); ck_dirty_sources_order"
+        int event_count "default 1; ck_dirty_sources_event_count"
+    }
+    PROCESSED_EVENTS {
+        uuid event_id PK "with consumer; processed_events_pkey"
+        text consumer PK "knowledge-index"
+        timestamptz processed_at "default now()"
+    }
+```
+
+| Table | Role |
+|---|---|
+| `generations` | One versioned snapshot of one source. At most one `active` and at most one `building` generation per source, enforced by the partial unique indexes `uq_generations_one_active` and `uq_generations_one_building`; `ix_generations_source_status` serves the lookups |
+| `documents` | One row per corpus document and per catalog entity type: title, audience, optional clinic, content hash, last ingest status. `uq_documents_source` is `(source_kind, source_id)` |
+| `chunks` | One retrievable unit with its provenance columns and its vector. `uq_chunks_generation_key` is `(generation_id, document_id, ordinal)`; the stage step upserts on it as a retry safety net |
+| `dirty_sources` | One marker per provider that a change signal touched; a burst of events is one row with a rising `event_count`, so the drain re-embeds once. Holds a source type and an id only |
+| `processed_events` | Same-transaction idempotency claims of the `knowledge-index` consumer, the shape `libs.events.idempotency` defines for every consumer; a redelivered event is a no-op |
+
+**Notes and constraints**
+
+- **Vector index.** `chunks.embedding` is `vector(384)` and has the HNSW index `ix_chunks_embedding_hnsw`:
+  `USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)`, created by
+  `knowledge_0002_chunks`. The dimension is a one-way door: `ck_chunks_dimension` pins `dimension = 384`, so a model
+  with another dimension needs a migration and an index rebuild (no tooling or test covers that; not rehearsed).
+  HNSW also indexes `building` and `retired` rows, so a retrieval query must join `generations.status = 'active'`
+  in the same statement; the search statement does.
+- **Check constraints.** `ck_generations_source_kind`, `ck_generations_status`, `ck_documents_source_kind`,
+  `ck_documents_audience`, `ck_documents_last_status`, `ck_chunks_audience`, `ck_chunks_dimension`,
+  `ck_chunks_page_a19` (a document chunk carries a page of 1 or more; a catalog-record chunk stores NULL),
+  `ck_dirty_sources_source_type`, `ck_dirty_sources_event_count` and `ck_dirty_sources_order`.
+- **Extension.** The `vector` extension is created at bootstrap by `infra/postgres-init/create-service-databases.sh`
+  (superuser) and only verified, never created, by `knowledge_0001_baseline`. PUBLIC connect on `knowledge_db` is revoked, so only the
+  `knowledge_svc` role (and the bootstrap superuser) can connect.
+- **Generations.** A source activates in one transaction: the building generation becomes `active` and the
+  previous one `retired`. `RETIRED_KEEP` keeps one retired document generation and zero catalog generations.
+  Nothing in the code re-activates a retired generation.
+- **References.** `clinic_id` on `documents` and `chunks`, and a catalog source's ids, are references to
+  Organization and Provider rows received through the `/internal/catalog` export routes. They are plain ids with
+  no foreign key across databases; the only foreign key is `chunks.generation_id`, inside `knowledge_db`.
+- **No patient data.** No appointment, slot or patient-linked field is stored in `knowledge_db`; the knowledge
+  service imports no patient client. Corpus and catalog content is synthetic.
+
 ---
 
 ## Cross-service references (id-only, no foreign keys)
@@ -507,8 +600,11 @@ erDiagram
 | `appointments.patient_id`, `provider_id`, clinic scope | Patient, Provider, Organization | booking saga `validate` step (and the API for patient self-booking) | appointment `failed` (`ReferenceInvalid`) | activity retried, then `failed` |
 | `visits.appointment_id` | Scheduling (internal check-in, which also moves the appointment to `checked_in`) | check-in | 409 `appointment not confirmed`, `check-in window not open` or `check-in window closed` / 404 | 503 |
 | `billing_records.appointment_id` | — (Billing trusts its callers, which are aud-scoped service tokens) | pre-check | — | — |
+| `knowledge_db.documents.clinic_id`, `knowledge_db.chunks.clinic_id`, catalog source ids | Organization and Provider, through the `/internal/catalog` export routes | each catalog sync round; no foreign key, no write-time check | not applicable: the export decides what is indexed | the round fails and the previous active generation stays in place |
 
 All Phase 2 references are ids only; reads never enrich across services.
+
+The `knowledge_db` references (last row above) are id-only as well: `knowledge_db` holds copies of catalog text rendered from the export, and no foreign key points into or out of it.
 
 ## Constraints that carry weight
 
@@ -564,6 +660,11 @@ All Phase 2 references are ids only; reads never enrich across services.
   (Scheduling) are concrete bookable rows generated in Phase 2. Template times are clinic-timezone-naive and are
   resolved against a calendar/DST at slot-generation time. Overlapping templates for one provider are still
   allowed (PPL-03 flagged assumption); Phase 2 slot generation must handle them.
+- **Part B knowledge store** — `knowledge_db` is a derived index of corpus documents and catalog records (clinics,
+  departments, providers, availability templates), not a system of record: it can be rebuilt by re-ingesting. A
+  source is replaced by activating a new generation in one transaction, never by editing chunks in place, and the
+  embedding model is part of every content hash, so a model change re-embeds every chunk. No patient, appointment
+  or slot data is stored (design intent, synthetic data only).
 - **Legacy database** — the Phase 1 single `smarthealth` database is untouched and not migrated; no service uses it.
 
 See [`erd.html`](./erd.html) for a standalone visual, and [`architecture.md`](./architecture.md) for the
