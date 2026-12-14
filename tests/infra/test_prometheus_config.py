@@ -43,6 +43,7 @@ EXPECTED_JOBS = {
     "smarthealth-notification-consumer",
     "smarthealth-notification-celery",
     "smarthealth-knowledge-consumer",
+    "smarthealth-assistant",
     "rabbitmq",
 }
 
@@ -147,3 +148,11 @@ def test_the_celery_worker_and_the_kafka_consumers_are_scraped_on_9100(
 
 def test_the_knowledge_api_is_scraped_on_its_application_port(scrape_configs: dict[str, list[str]]) -> None:
     assert scrape_configs["smarthealth-knowledge"] == ["knowledge:8000"]
+
+
+def test_the_assistant_api_is_scraped_on_its_application_port(
+    compose: dict[str, Any], scrape_configs: dict[str, list[str]]
+) -> None:
+    # Phase 10 (10-05): shared HTTP metrics over the Compose network; the port is not published.
+    assert scrape_configs["smarthealth-assistant"] == ["assistant:8000"]
+    assert 8000 not in _published_container_ports(compose["services"]["assistant"])

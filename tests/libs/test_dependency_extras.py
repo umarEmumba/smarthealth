@@ -130,15 +130,28 @@ def test_the_retriever_extra_is_exactly_the_approved_pin() -> None:
     assert PYPROJECT["project"]["optional-dependencies"]["retriever"] == ["langchain-core==1.9.4"]
 
 
-def test_no_dockerfile_installs_the_retriever_extra() -> None:
-    # The retriever adapter (RET-07) is host-side in this phase; no service image carries it.
-    offenders = [
+ASSISTANT_DOCKERFILE = "services/knowledge/Dockerfile.assistant"
+
+
+def _dockerfiles_installing(extra: str) -> list[str]:
+    """Every `Dockerfile` or `Dockerfile.*` under services/ with a pip install line naming `extra`."""
+    paths = sorted(
+        path
+        for path in (REPO_ROOT / "services").rglob("Dockerfile*")
+        if path.name == "Dockerfile" or path.name.startswith("Dockerfile.")
+    )
+    assert paths, "no service Dockerfile found: the scan would pass vacuously"
+    return [
         str(path.relative_to(REPO_ROOT))
-        for path in sorted((REPO_ROOT / "services").glob("*/Dockerfile"))
+        for path in paths
         for line in path.read_text().splitlines()
-        if "pip install" in line and "retriever" in line
+        if "pip install" in line and extra in line
     ]
-    assert offenders == []
+
+
+def test_only_the_assistant_dockerfile_installs_the_retriever_extra() -> None:
+    # The retriever adapter (RET-07) is installed by the assistant image (10-05) and by no other.
+    assert _dockerfiles_installing("retriever") == [ASSISTANT_DOCKERFILE]
 
 
 def test_the_assistant_extra_is_exactly_the_approved_pins() -> None:
@@ -149,15 +162,18 @@ def test_the_assistant_extra_is_exactly_the_approved_pins() -> None:
     ]
 
 
-def test_no_service_dockerfile_installs_the_assistant_extra() -> None:
-    # The assistant image (10-05) will carry the extra; no existing services/*/Dockerfile may.
-    offenders = [
-        str(path.relative_to(REPO_ROOT))
-        for path in sorted((REPO_ROOT / "services").glob("*/Dockerfile"))
-        for line in path.read_text().splitlines()
-        if "pip install" in line and "assistant" in line
-    ]
-    assert offenders == []
+def test_only_the_assistant_dockerfile_installs_the_assistant_extra() -> None:
+    # The AI libraries (langgraph, anthropic) live in the assistant image alone (10-05, OD-10-1).
+    assert _dockerfiles_installing("assistant") == [ASSISTANT_DOCKERFILE]
+
+
+def test_the_assistant_image_installs_three_extras_and_runs_as_non_root() -> None:
+    text = (REPO_ROOT / ASSISTANT_DOCKERFILE).read_text()
+    installs = [line.strip() for line in text.splitlines() if "pip install" in line and not line.startswith("#")]
+    assert installs == ['RUN pip install --no-cache-dir ".[knowledge,retriever,assistant]"']
+    users = [line.split(None, 1)[1].strip() for line in text.splitlines() if line.startswith("USER ")]
+    assert users, "assistant image: no USER line"
+    assert users[-1] not in {"root", "0"}, users
 
 
 def _environment_keys(environment: object) -> list[str]:
