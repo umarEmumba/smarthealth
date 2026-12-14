@@ -145,16 +145,16 @@ class FakeProvider:
 
 
 def build_provider(settings: Any) -> LLMProvider:
-    """The fake for `fake`, the Anthropic implementation for `anthropic` (10-03).
+    """The resilient wrapper over the fake (`fake`) or the Anthropic implementation (`anthropic`).
 
-    Both are lazy about the key, so the app boots without one; an `anthropic` provider with no key
-    fails each call with `ProviderNotConfigured`. 10-03 Task 2 wraps the result in the bulkhead.
+    Both inner providers are lazy about the key, so the app boots without one; an `anthropic`
+    provider with no key fails each call with `ProviderNotConfigured` (not retried). The bulkhead
+    and timeouts come from the settings (10-03). `resilience.build_runtime` also exposes the
+    bulkhead for the route's admission control.
     """
-    if settings.provider == "fake":
-        return FakeProvider()
-    from services.knowledge.assistant.providers_anthropic import AnthropicProvider
+    from services.knowledge.assistant.resilience import build_runtime
 
-    return AnthropicProvider(settings)
+    return build_runtime(settings).provider
 
 
 __all__ = [
