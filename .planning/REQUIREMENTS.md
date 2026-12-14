@@ -53,6 +53,24 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 - [x] **KDOC-02**: The Architecture & Decision dashboard records the Part B decisions, and a runbook explains how to re-embed on a model change and how to roll back.
 - [x] **KDOC-03**: A Part B PRD section lists the AI use cases, functional and non-functional requirements, delivery milestones and feature traceability (each requirement mapped to code and tests), as the Part B document lists it among the expected outcomes.
 
+### Week 5: Assistant and Streaming (Part B)
+
+- [ ] **ASST-01**: An authenticated user asks a question at `POST /api/assistant/chat` through the gateway and receives the answer as a Server-Sent Events stream (token events, then a final event with citations and usage); a 401 without a token, and a mid-stream provider failure ends the stream with an error event instead of hanging.
+- [ ] **ASST-02**: Answers are grounded in the Phase 6 scoped retriever: every factual claim carries a citation to a returned chunk, role and clinic scope come from the token (no cross-clinic or above-role content reaches the prompt), and an off-topic or unanswerable question gets a refusal that says so instead of an invented answer.
+- [ ] **ASST-03**: The LLM sits behind a provider interface with an Anthropic implementation and a deterministic fake for tests; the key comes from the environment only, calls have a timeout, retry and concurrency cap, and a slow or failing provider never blocks other services (own pool, bounded queue).
+- [ ] **ASST-04**: Vague or incomplete questions get one clarifying question; multi-turn context is bounded (turn and token caps) and scoped to the caller.
+- [ ] **ASST-05**: Prompt-injection and PHI hygiene: input length bounds, retrieved text is delimited as data and cannot change instructions, no medical diagnosis or advice (a fixed disclaimer and refusal path), user text and model output are not logged or traced, and a canary test proves injected chunk text cannot exfiltrate another clinic's content.
+- [ ] **BOOK-01**: Booking guidance answers "show available appointments this week" and "what preparation do I need" from live read-only availability and catalog calls made with the caller's scope at answer time, plus corpus citations; the guidance names the existing booking endpoint and steps.
+- [ ] **BOOK-02**: The assistant never writes scheduling state: a test fails if any assistant or guidance code path calls a non-GET scheduling, patient or visit route.
+- [ ] **COMM-01**: Staff can generate reminder, follow-up guidance, FAQ-response and service-recommendation drafts from templates plus retrieved facts; drafts are returned for review and never sent automatically.
+- [ ] **COMM-02**: Generated communications are PHI-minimised (no patient identifiers beyond an opaque reference), role-gated to staff and admin, and pass a PHI canary test on the output.
+- [ ] **COMM-03**: Staff or admin can generate a daily appointment summary and a department utilisation report from existing analytics aggregates, delivered as a stream, with no row-level patient data in the prompt.
+- [ ] **AIOBS-01**: Prometheus metrics cover time to first token, total latency, tokens in and out, refusals, citation rate, provider errors and timeouts, questions asked and answered, communications generated, and booking conversions after an AI interaction.
+- [ ] **AIOBS-02**: Spans carry counts and ids only and connect the gateway, retrieval, provider call and stream, so a failure in any of them can be located; no prompt or answer text is recorded.
+- [ ] **AIOBS-03**: A provisioned Grafana dashboard shows the AI metrics, and alert-style thresholds for provider error rate and time to first token are defined.
+- [ ] **AIDOC-01**: The Part B PRD, architecture docs, decision record and the Architecture and Decision dashboard cover Week 5 (assistant graph, provider choice, streaming design, guardrails, tradeoffs) with a traceability row for every Week 5 requirement.
+- [ ] **AIE2E-01**: One real-stack end-to-end run at the end of the milestone covers the assistant stream, booking guidance, a draft, and the carried-over Phase 7 freshness gate; failures are recorded against the baseline.
+
 ## Future Requirements
 
 Deferred, tracked, not in this roadmap.
@@ -64,7 +82,7 @@ Deferred, tracked, not in this roadmap.
 
 ### Later weeks (Week 5 and beyond)
 
-- **AST-01..**: Patient AI assistant, booking guidance, communication generation, report and summary generation, streaming responses, AI analytics metrics and AI monitoring, LLM provider integration (separate milestone pass).
+- **AST-10**: Persistent conversation history and campaign scheduling (beyond the bounded session context in ASST-04).
 
 ## Out of Scope
 
@@ -75,7 +93,7 @@ Deferred, tracked, not in this roadmap.
 | Hosted embedding APIs | Sends text off the machine; the local model keeps the PHI story simple |
 | OCR, LLM chunking, rerankers | Cost and complexity beyond Week 4; image-only pages fail loudly instead |
 | Admin PDF upload endpoint | Week 4 ingests seeded documents from the CLI; upload adds an attack surface |
-| LLM provider calls and LangGraph agents | Week 5 (assistant); Week 4 has no generation step |
+| LLM provider calls and LangGraph agents | Now in scope as Phases 10-12 (ASST, BOOK, COMM, AIOBS); Week 4 had no generation step |
 | NFR-01..06/08 closure and the v1.0 security residuals | Carried forward from v1.0 as known gaps (Phases 3.1 and 3.2 were not executed) |
 
 ## Traceability
@@ -110,11 +128,26 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KDOC-01 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); planner resolutions OD-9-2, OD-9-3, OD-9-5 were accepted by the owner on 2026-12-14 |
 | KDOC-02 | Phase 9 | Complete, with an accepted deviation: runbook and dashboard delivered and the owner approved the dashboard visual check; the rollback half of ROADMAP criterion 2 is a known deviation (OD-9-1) that the owner accepted on 2026-12-14. No re-activation tool exists and the runbook was not rehearsed live; the ROADMAP text is unchanged |
 | KDOC-03 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); 26 mapped rows, every path exists; planner resolution OD-9-2 (PRD location and gate) and OD-9-5 were accepted by the owner on 2026-12-14 |
+| ASST-01 | Phase 10 | Pending |
+| ASST-02 | Phase 10 | Pending |
+| ASST-03 | Phase 10 | Pending |
+| ASST-04 | Phase 10 | Pending |
+| ASST-05 | Phase 10 | Pending |
+| BOOK-01 | Phase 11 | Pending |
+| BOOK-02 | Phase 11 | Pending |
+| COMM-01 | Phase 11 | Pending |
+| COMM-02 | Phase 11 | Pending |
+| COMM-03 | Phase 11 | Pending |
+| AIOBS-01 | Phase 12 | Pending |
+| AIOBS-02 | Phase 12 | Pending |
+| AIOBS-03 | Phase 12 | Pending |
+| AIDOC-01 | Phase 12 | Pending |
+| AIE2E-01 | Phase 12 | Pending |
 
 **Coverage:**
 
-- v2.0 requirements: 26 total
-- Mapped to phases: 26
+- v2.0 requirements: 41 total (26 Week 4, 15 Week 5)
+- Mapped to phases: 41
 - Unmapped: 0
 
 The Part B PRD, with code-and-test traceability for every v2.0 requirement, is `docs/part-b-prd.md`.

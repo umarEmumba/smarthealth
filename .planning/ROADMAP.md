@@ -303,7 +303,7 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 ### Phase 10: Assistant Core and Streaming
 
 **Goal:** A signed-in patient or staff user can ask the assistant a question and watch the answer stream back through the gateway. Answers are grounded in the Phase 6 scoped retriever, cite their sources, and never go beyond the caller's role and clinic. The LLM sits behind a provider interface with a fake provider for tests. PHI and prompt-injection hygiene are enforced before and after the model call.
-**Requirements**: TBD
+**Requirements**: ASST-01, ASST-02, ASST-03, ASST-04, ASST-05
 **Depends on:** Phase 9
 **Plans:** 0 plans
 
@@ -313,7 +313,7 @@ Plans:
 ### Phase 11: Booking Guidance and Communication Generation
 
 **Goal:** The assistant can guide a patient toward a booking (providers, specialties, available slots) using read-only data, and can draft reminders, confirmations and follow-ups. It never writes scheduling state: booking stays in the Part A saga. Drafts are templated, PHI-minimised and guardrailed.
-**Requirements**: TBD
+**Requirements**: BOOK-01, BOOK-02, COMM-01, COMM-02, COMM-03
 **Depends on:** Phase 10
 **Plans:** 0 plans
 
@@ -323,7 +323,7 @@ Plans:
 ### Phase 12: AI Monitoring, Docs and Final E2E
 
 **Goal:** AI behaviour is measurable: time to first token, tokens, latency, refusals, citation/grounding rate and provider errors appear on Prometheus and Grafana, with traces. The Part B PRD, decision record and dashboard cover Week 5. The long real-stack e2e suites (Phase 7 gate, Week 5 flows) run once here, at the end.
-**Requirements**: TBD
+**Requirements**: AIOBS-01, AIOBS-02, AIOBS-03, AIDOC-01, AIE2E-01
 **Depends on:** Phase 11
 **Plans:** 0 plans
 
