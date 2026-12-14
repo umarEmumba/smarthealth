@@ -48,5 +48,83 @@
     }
   ],
   "passed": true,
-  "d16_note": "No staff positive-control miss on run 1; no re-run made; D-16 live ANN recall question not triggered."
+  "d16_note": "No staff positive-control miss on run 1; no re-run made; D-16 live ANN recall question not triggered.",
+  "schedules_unpaused": true,
+  "schedules": {
+    "before_run": {
+      "knowledge-catalog-sync-drain": {
+        "paused": false,
+        "note": "e2e burst (done)"
+      },
+      "knowledge-catalog-sync-full": {
+        "paused": false,
+        "note": "e2e burst (done)"
+      }
+    },
+    "after_run": {
+      "knowledge-catalog-sync-drain": {
+        "paused": false,
+        "note": "phase 5 ingest e2e (done)"
+      },
+      "knowledge-catalog-sync-full": {
+        "paused": false,
+        "note": "phase 5 ingest e2e (done)"
+      }
+    },
+    "finding": "Both Schedules were paused by the module fixture for the run and unpaused by its teardown; the only difference from before is the state note text the fixture writes. No post-run unpause was needed (no '08-06 post-run' fix)."
+  },
+  "accounts": [
+    {
+      "email": "e2e-ret08-staff-a0df1b4c38e2@example.com",
+      "created_by": "test (POST /api/auth/admin/users, front_desk, clinic-b)",
+      "predelete_row": {
+        "id": "df46502d-32eb-4d84-abaf-ad70151b4494",
+        "role": "front_desk",
+        "clinic_id": "5c61ebd3-dbae-4c33-ae11-28f549bb0a11",
+        "created_at": "2026-12-14 07:14:57.783037+00:00"
+      },
+      "remaining": 0
+    },
+    {
+      "email": "e2e-ret08-public-41be318d73eb@example.com",
+      "created_by": "test (POST /api/auth/admin/users, patient, clinic-b)",
+      "predelete_row": {
+        "id": "09a83ef3-9631-46cd-a955-6fc222899dc3",
+        "role": "patient",
+        "clinic_id": "5c61ebd3-dbae-4c33-ae11-28f549bb0a11",
+        "created_at": "2026-12-14 07:14:58.026566+00:00"
+      },
+      "remaining": 0
+    },
+    {
+      "email": "phase8-ret08-throwaway-034b8160@example.com",
+      "created_by": "driver (insert_admin_user, A2)",
+      "predelete_row": {
+        "id": "1a93e9f8-d68b-4c01-83be-f5dfbd7839dd",
+        "role": "admin",
+        "created_at": "2026-12-14 07:14:38.883885+00:00"
+      },
+      "remaining": 0
+    }
+  ],
+  "throwaway_admin": {
+    "email": "phase8-ret08-throwaway-034b8160@example.com",
+    "predelete_row": {
+      "id": "1a93e9f8-d68b-4c01-83be-f5dfbd7839dd",
+      "role": "admin",
+      "created_at": "2026-12-14 07:14:38.883885+00:00"
+    },
+    "created_at": "2026-12-14T07:14:39Z",
+    "deleted_at": "2026-12-14T07:15:01.782401+00:00",
+    "remaining": 0,
+    "deleted_by": "driver EXIT trap (_delete_admin)"
+  },
+  "post_run_account_recheck": {
+    "method": "read-only SELECT count by email in identity_db users",
+    "any_ret08_pattern_rows_remaining": 0
+  },
+  "backup": null,
+  "backup_note": "item D not approved by the owner; scripts/pg_backup.sh was not run",
+  "live_scope": "A2 admin insert+delete, B2 two accounts insert+delete, item C command once, read-only checks (Schedule describe, generations count, account counts). Nothing else live.",
+  "secret_scan": "clean"
 }
