@@ -419,6 +419,12 @@
         <p class="kv" style="margin-bottom:0"><span class="k">DevOps</span><span class="v">Docker · Docker Compose</span></p>
       </div>
     </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-top"><h3>Part B adds the knowledge service</h3><span class="chip med">Week 4</span></div>
+      <p class="kv"><span class="k">What it is</span><span class="v">Scoped semantic search over a synthetic corpus (clinic policy PDFs) and over records rendered from the Organization and Provider catalogs. A new knowledge service owns a pgvector <code>knowledge_db</code>; a separate, memory-capped embedder produces the vectors; a role- and clinic-scoped search API sits behind the gateway.</span></p>
+      <p class="kv"><span class="k">What it is not</span><span class="v muted">A retrieval foundation only. The assistant that would answer from it (LangGraph and an LLM provider) is Week 5 and is not built; nothing in Part B calls a language model. All data is synthetic and the system is local/dev only.</span></p>
+      <p class="kv" style="margin-bottom:0"><span class="k">Status</span><span class="v muted">KNFR-01 and KNFR-03 are met; <strong>KNFR-02 and KNFR-04 are not met</strong>. The decisions are PB-1 to PB-9 below; the three flows, the Part B Q&amp;A and the roadmap carry the rest, including what was not run.</span></p>
+    </div>
   </section>
 
   <!-- ARCHITECTURE -->
@@ -524,6 +530,8 @@
     <div class="callout warn"><b>Phase 2.1 &mdash; what is only a target, what is interim, what is open.</b> <strong>Targets, then measured:</strong> NFR-01..08 and a runnable k6 load test exist; the full profiles ran once on 26 November 2026 (see the Phase 3 callout below): NFR-07 met, NFR-01..05 not met on the local stack. In plan 02.1-13 the <code>smoke</code> profile crossed its latency thresholds in both runs against the real stack (booking accept p95 2.0 to 6.0 s against 300 ms, saga completion p95 16.7 to 28.5 s against 5 s; every accepted booking still confirmed; two uncontrolled runs on a heavily loaded laptop with no Jaeger collector); on the Phase 3 stack smoke passed every threshold (see the Phase 3 callout below), but <code>sustained</code> and <code>burst</code> later ran and crossed their thresholds, so the local single-instance stack does not meet NFR-01 or NFR-02. <strong>Interim:</strong> audit writes after a committed step are non-fatal (an entry can be lost if Mongo is down at that instant; the transition is durable in <code>appointment_status_history</code>); moving audit into the Phase 3 outbox was deferred (the user accepted that); schedule changes (15 s) and reconcilers (60 s) are polled, not event-driven. <strong>Open risks:</strong> cancel and reschedule billing is still bounded (<code>*_incomplete:billing_pending</code>, for an operator) &mdash; only visit billing retries open-endedly; a slot still held at the schedule-change second pass gets no third pass; reconcilers are oldest-first with a batch cap and no per-row backoff; waitlist entries of a deactivated provider are untouched; delivered change events are never purged; <code>no_show</code> is automated only and pre-2.1 visits settle as <code>not_checked_in</code> with no backfill; refresh tokens are single-use, so clients must store the rotated token; the full load profiles (<code>sustained</code>, <code>burst</code>, <code>contention</code>) were first run on 26 November 2026 (contention passed; sustained and burst crossed every threshold).</div>
     <div class="callout warn"><b>Phase 3 &mdash; what was measured, what is only a target, what is open.</b> <strong>Delivery:</strong> no loss, at-least-once on the wire, effect-level exactly-once. Duplicates on a topic are possible after a hard kill of Connect (measured: 5 duplicates of 11 messages in plan 03-05; 2 copies of one event id in plan 03-17) and every consumer absorbs them. <strong>Load:</strong> the full k6 profiles ran once on 26 November 2026 on a laptop already at load average 22: <code>contention</code> passed (NFR-07 met), while <code>sustained</code> (booking accept p95 10.8 s, 8.8 percent of bookings not accepted) and <code>burst</code> (69 percent not accepted) crossed every threshold, so NFR-01..05 are measured and not met on this stack; the bottleneck was not isolated, and NFR-06 and the NFR-08 RTO are <em>not yet measured</em>. Before that, the k6 <code>smoke</code> profile ran: three runs on 10 and 11 November 2026 (a baseline before the producers, one after them, one on the finished stack) passed every threshold, with booking accept p95 of 21.8, 29.3 and 49.1 ms and saga completion p95 of about 0.52 s each time; the host load differed and accept latency crept up across the three runs, so it is the number to watch (the cause was not isolated). <strong>Real provider:</strong> one send per dedupe key holds at the delivery log and at the fake provider&rsquo;s idempotency store; a real SMS or email provider must accept an idempotency key for the same guarantee, otherwise a crash between the provider call and <code>mark_sent</code> can duplicate a send. <strong>Scope:</strong> &ldquo;every state change&rdquo; covers the ten D-07 event types only (billing transitions, waitlist changes, a visit moving to in-progress, and reconciler and hold-reaper actions are not evented); analytics start at cutover (D-13), so <code>total_patients</code> counts only patients registered after go-live and a rebuild replays everything still retained, including throw-away test events. <strong>Open:</strong> Scheduling does not consume <code>provider.schedule_changed</code> (the knowledge service&rsquo;s <code>knowledge-index</code> group does, since Phase 7) and the poller stays paused; the reminder&rsquo;s later firing inside the same trace was not exercised (the trace is long-lived and can show a wide gap); nobody has looked at the dashboards in a browser or at the connected trace in the Jaeger UI; Schema Registry is a cached write-path dependency (a cold start during a registry outage cannot become ready); replication slots retain WAL while Connect is down (capped at 2 GB; the path after the cap is exceeded was not exercised); the outbox, Kafka topics, <code>processed_events</code> and the delivery log have no retention; Kafka, Schema Registry and the Connect REST API have no authentication on the dev network; <code>auto-setup</code> Temporal is non-production; application and Celery containers run as root (the Semgrep missing-user findings are accepted for now by the user); event-fed local copies were not built, so the synchronous reference checks still make a write depend on the owning service being up; the audit-via-outbox follow-up is deferred.</div>
     <div class="callout"><b>Open deferrals and recorded risks carried from Phase 1.1</b> (none of these is hidden; all are in <code>deferred-items.md</code> and the Phase 1.1 summaries): <strong>(1)</strong> the gateway buffers whole request bodies with no size cap &mdash; the rate limiter bounds request count, not size; <strong>(2)</strong> one shared Redis holds both the denylist and rate-limit counters &mdash; a Redis outage fails the limiter open and token verification closed (503), and a flush would drop revocations; <strong>(3)</strong> service tokens carried no <code>aud</code> claim &mdash; <em>closed in Phase 2</em>: tokens are now audience-scoped and every internal route names its allowed callers; <strong>(4)</strong> application containers run as root; <strong>(5)</strong> real-socket outage behaviour of the synchronous checks, a cold start from an empty volume, a human look at the Jaeger UI, and the bootstrap_admin.py admin-creation branch (only its no-op path is tested) have not been verified; <strong>(6)</strong> three flagged assumptions await mentor confirmation: the provider&rarr;department&rarr;clinic scope chain holds only through write-time validation (ORG-03), overlapping availability templates remain allowed (PPL-03), and a client combining services may briefly see stale cross-service state (PPL-04). Nothing here is claimed as production-hardened.</div>
+
+    <div class="callout"><b>Part B &mdash; the knowledge service.</b> Four more Compose services sit behind the same gateway pattern: <code>knowledge</code> (the search API, prefix <code>/api/knowledge</code>, owner of <code>knowledge_db</code> with pgvector), <code>knowledge-worker</code> (Temporal worker on <code>knowledge-tq</code> for ingestion and catalog sync), <code>knowledge-consumer</code> (Kafka consumer in the group <code>knowledge-index</code>) and the separate <code>embedder</code>. The knowledge service reads Organization and Provider data only through guarded export routes and has no client for the Patient service. The Postgres image became a pgvector build on the existing volume. Each of the four is scraped by Prometheus. The flows are in the Part B figures below; the unverified items (the Debezium leg, the embedder drills, KNFR-02 and KNFR-04 not met) are in the Q&amp;A and the roadmap.</div>
   </section>
 
   <!-- DECISIONS -->
@@ -1422,6 +1430,185 @@
 
     </div>
     <!-- /event-flows -->
+    <!-- Part B flows -->
+    <h3 style="margin:34px 0 6px;font-size:18px;font-weight:650">Part B flows (knowledge retrieval)</h3>
+    <p class="sec-sub" style="margin-bottom:16px">Drawn from <code>docs/architecture.md</code> section 11 as built: search, ingestion and freshness of the knowledge service. Accent boxes are durable stores and topics; dashed arrows are failure or unverified paths. Data is synthetic and the system is local/dev only.</p>
+    <div class="sd-grid sd-wide">
+
+      <figure class="sd">
+        <figcaption>Search flow &middot; <code>POST /api/knowledge/search</code> to cited, scoped results</figcaption>
+        <div class="sd-scroll">
+        <svg viewBox="0 0 800 502" role="img" aria-labelledby="sd-kb-search-t sd-kb-search-d">
+          <title id="sd-kb-search-t">Knowledge search flow</title>
+          <desc id="sd-kb-search-d">A client calls the gateway at the prefix /api/knowledge. The knowledge API verifies the JWT, applies the request bounds and resolves role and clinic scope from the token before calling the embedder; a denied scope answers 403 without an embedder call. The embedder returns the query vector with one attempt; if the embedder or the database cannot answer, the API answers 503. One scoped SQL statement over knowledge_db applies the audience, clinic and active-generation predicates together with the vector ordering, in the same SQL statement, never after it. The answer holds citations, a score and an abstain flag, never the vectors. The query text is not logged or traced.</desc>
+          <defs><marker id="ah-kb-search" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sd-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="sd-st" x="10" y="20" width="140" height="52" rx="8"/>
+          <text class="sd-tx" x="80" y="41">Client</text>
+          <text class="sd-lb" x="80" y="58" text-anchor="middle">role-scoped token</text>
+          <rect class="sd-st" x="190" y="20" width="170" height="52" rx="8"/>
+          <text class="sd-tx" x="275" y="41">API Gateway</text>
+          <text class="sd-lb" x="275" y="58" text-anchor="middle">prefix /api/knowledge</text>
+          <rect class="sd-st" x="400" y="20" width="200" height="52" rx="8"/>
+          <text class="sd-tx" x="500" y="41">knowledge (API)</text>
+          <text class="sd-lb" x="500" y="58" text-anchor="middle">verifies JWT, applies bounds</text>
+          <rect class="sd-st" x="10" y="135" width="150" height="52" rx="8"/>
+          <text class="sd-tx" x="85" y="156">403</text>
+          <text class="sd-lb" x="85" y="173" text-anchor="middle">denied: no embedder call</text>
+          <rect class="sd-st" x="190" y="135" width="170" height="52" rx="8"/>
+          <text class="sd-tx" x="275" y="156">scope.py</text>
+          <text class="sd-lb" x="275" y="173" text-anchor="middle">role + clinic, never the body</text>
+          <rect class="sd-st" x="400" y="135" width="200" height="52" rx="8"/>
+          <text class="sd-tx" x="500" y="156">embedder</text>
+          <text class="sd-lb" x="500" y="173" text-anchor="middle">query vector, one attempt</text>
+          <rect class="sd-st" x="640" y="135" width="150" height="52" rx="8"/>
+          <text class="sd-tx" x="715" y="156">503</text>
+          <text class="sd-lb" x="715" y="173" text-anchor="middle">embedder or db down</text>
+          <rect class="sd-term" x="300" y="240" width="400" height="66" rx="8"/>
+          <text class="sd-tx" x="500" y="261">knowledge_db</text>
+          <text class="sd-lb" x="500" y="278" text-anchor="middle">same SQL statement: audience, clinic, active</text>
+          <text class="sd-lb" x="500" y="292" text-anchor="middle">generation and ORDER BY vector distance</text>
+          <rect class="sd-term" x="300" y="350" width="400" height="66" rx="8"/>
+          <text class="sd-tx" x="500" y="371">answer: citations</text>
+          <text class="sd-lb" x="500" y="388" text-anchor="middle">cited text, score, document id, title, page, section,</text>
+          <text class="sd-lb" x="500" y="402" text-anchor="middle">abstain flag; vectors are never returned</text>
+          <line class="sd-ln" x1="150" y1="46" x2="190" y2="46" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln" x1="360" y1="46" x2="400" y2="46" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln" x1="500" y1="72" x2="500" y2="135" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln" x1="420" y1="72" x2="330" y2="135" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln sd-comp" x1="190" y1="161" x2="160" y2="161" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln sd-comp" x1="600" y1="161" x2="640" y2="161" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln" x1="500" y1="187" x2="500" y2="240" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln" x1="275" y1="187" x2="340" y2="240" marker-end="url(#ah-kb-search)"/>
+          <line class="sd-ln" x1="500" y1="306" x2="500" y2="350" marker-end="url(#ah-kb-search)"/>
+          <text class="sd-lb" x="508" y="112">embed</text>
+          <text class="sd-lb" x="508" y="222">vector</text>
+          <text class="sd-lb" x="232" y="214" text-anchor="end">predicates</text>
+          <rect class="sd-note" x="10" y="432" width="780" height="56" rx="6"/>
+          <text class="sd-lb" x="20" y="450">The query text is neither logged nor traced: spans carry counts and outcome only. The scope is resolved before the embedder is called.</text>
+          <text class="sd-lb" x="20" y="464">The predicates are never applied after the nearest-neighbour step. A malformed clinic claim fails closed with 403.</text>
+          <text class="sd-lb" x="20" y="478">KNFR-02 is not met on the live index: HNSW recall under a filter is below the golden floors, and the cause is unproven.</text>
+        </svg>
+        </div>
+        <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">Scope is resolved from the token before the embedder runs; the predicates and the ordering share one statement, so a row the caller may not see is never selected.</p>
+      </figure>
+
+      <figure class="sd">
+        <figcaption>Ingestion flow &middot; Temporal workflow to an activated generation</figcaption>
+        <div class="sd-scroll">
+        <svg viewBox="0 0 800 581" role="img" aria-labelledby="sd-kb-ingest-t sd-kb-ingest-d">
+          <title id="sd-kb-ingest-t">Knowledge ingestion flow</title>
+          <desc id="sd-kb-ingest-d">The ingest command or the sync Schedules start a Temporal workflow with the id ingest-corpus on the task queue knowledge-tq. The workflow parses and chunks the synthetic corpus and reads the catalog through the guarded export routes. Every chunk passes the PHI guard. A content hash that includes the embedding model decides which chunks are new or changed; only those go to the embedder in batches. A new generation is written in building status and activated in one transaction, so a failed or killed run leaves the previous generation visible. Search reads only the active generation.</desc>
+          <defs><marker id="ah-kb-ingest" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sd-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="sd-st" x="10" y="20" width="190" height="52" rx="8"/>
+          <text class="sd-tx" x="105" y="41">ingest_cli</text>
+          <text class="sd-lb" x="105" y="58" text-anchor="middle">admin command or Schedule</text>
+          <rect class="sd-st" x="240" y="20" width="210" height="52" rx="8"/>
+          <text class="sd-tx" x="345" y="41">Temporal workflow</text>
+          <text class="sd-lb" x="345" y="58" text-anchor="middle">ingest-corpus on knowledge-tq</text>
+          <rect class="sd-st" x="490" y="20" width="300" height="52" rx="8"/>
+          <text class="sd-tx" x="640" y="41">Schedules</text>
+          <text class="sd-lb" x="640" y="58" text-anchor="middle">drain every 30 s, full every 900 s</text>
+          <rect class="sd-st" x="10" y="135" width="250" height="52" rx="8"/>
+          <text class="sd-tx" x="135" y="156">parse + chunk</text>
+          <text class="sd-lb" x="135" y="173" text-anchor="middle">synthetic PDFs, 200-token budget</text>
+          <rect class="sd-st" x="290" y="135" width="250" height="52" rx="8"/>
+          <text class="sd-tx" x="415" y="156">catalog export routes</text>
+          <text class="sd-lb" x="415" y="173" text-anchor="middle">/internal/catalog/*, service tokens</text>
+          <rect class="sd-st" x="150" y="235" width="300" height="52" rx="8"/>
+          <text class="sd-tx" x="300" y="256">PHI guard</text>
+          <text class="sd-lb" x="300" y="273" text-anchor="middle">pattern check and field allow-list</text>
+          <rect class="sd-term" x="500" y="235" width="290" height="52" rx="8"/>
+          <text class="sd-tx" x="645" y="256">content hash</text>
+          <text class="sd-lb" x="645" y="273" text-anchor="middle">text, chunker, model, audience, clinic, page</text>
+          <rect class="sd-st" x="500" y="335" width="290" height="52" rx="8"/>
+          <text class="sd-tx" x="645" y="356">embedder</text>
+          <text class="sd-lb" x="645" y="373" text-anchor="middle">changed chunks only, in batches of up to 32</text>
+          <rect class="sd-term" x="150" y="335" width="300" height="66" rx="8"/>
+          <text class="sd-tx" x="300" y="356">new generation</text>
+          <text class="sd-lb" x="300" y="373" text-anchor="middle">written as building, then activated</text>
+          <text class="sd-lb" x="300" y="387" text-anchor="middle">in one transaction</text>
+          <rect class="sd-term" x="150" y="435" width="300" height="52" rx="8"/>
+          <text class="sd-tx" x="300" y="456">active generation</text>
+          <text class="sd-lb" x="300" y="473" text-anchor="middle">search reads only this one</text>
+          <line class="sd-ln" x1="200" y1="46" x2="240" y2="46" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="490" y1="46" x2="450" y2="46" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="300" y1="72" x2="135" y2="135" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="390" y1="72" x2="415" y2="135" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="135" y1="187" x2="250" y2="235" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="415" y1="187" x2="350" y2="235" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="450" y1="261" x2="500" y2="261" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="645" y1="287" x2="645" y2="335" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="500" y1="361" x2="450" y2="361" marker-end="url(#ah-kb-ingest)"/>
+          <line class="sd-ln" x1="300" y1="401" x2="300" y2="435" marker-end="url(#ah-kb-ingest)"/>
+          <text class="sd-lb" x="653" y="318">unchanged chunks skipped</text>
+          <text class="sd-lb" x="308" y="422">flip in one transaction</text>
+          <rect class="sd-note" x="10" y="505" width="780" height="56" rx="6"/>
+          <text class="sd-lb" x="20" y="523">A model change changes every content hash, so the next run re-embeds everything; the index holds mixed vectors while it runs.</text>
+          <text class="sd-lb" x="20" y="537">A failed or killed run leaves the previous generation visible. Documents keep one retired generation and catalog sources keep none;</text>
+          <text class="sd-lb" x="20" y="551">no tool re-activates a retired generation. No appointment, slot or patient-linked field is embedded.</text>
+        </svg>
+        </div>
+        <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">The content hash includes the model, so a model change re-embeds everything; activation is one transaction, so a failed run never replaces the generation search is reading.</p>
+      </figure>
+
+      <figure class="sd">
+        <figcaption>Freshness flow &middot; <code>provider.schedule_changed</code> and the Schedules to a searchable change</figcaption>
+        <div class="sd-scroll">
+        <svg viewBox="0 0 800 510" role="img" aria-labelledby="sd-kb-fresh-t sd-kb-fresh-d">
+          <title id="sd-kb-fresh-t">Knowledge freshness flow</title>
+          <desc id="sd-kb-fresh-d">The Provider writes a provider.schedule_changed outbox row, which Debezium is meant to relay to the topic smarthealth.provider.events; that leg is unverified. The knowledge-consumer in the group knowledge-index claims the event id in processed_events and marks the provider in dirty_sources in one transaction, so a duplicate changes nothing; an event it cannot process goes to smarthealth.dlq.knowledge-index. Temporal Schedules start the CatalogSyncWorkflow with overlap policy skip: a drain round every 30 seconds handles due markers and a full round every 900 seconds re-walks every export, which backstops lost events. Content is re-read from the Organization and Provider export routes.</desc>
+          <defs><marker id="ah-kb-fresh" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="sd-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="sd-st" x="10" y="20" width="200" height="52" rx="8"/>
+          <text class="sd-tx" x="110" y="41">Provider outbox</text>
+          <text class="sd-lb" x="110" y="58" text-anchor="middle">provider.schedule_changed row</text>
+          <rect class="sd-st" x="245" y="20" width="170" height="52" rx="8"/>
+          <text class="sd-tx" x="330" y="41">Debezium</text>
+          <text class="sd-lb" x="330" y="58" text-anchor="middle">leg unverified (OD-7-3)</text>
+          <rect class="sd-term" x="450" y="20" width="340" height="52" rx="8"/>
+          <text class="sd-tx" x="620" y="41">smarthealth.provider.events</text>
+          <text class="sd-lb" x="620" y="58" text-anchor="middle">ids only, at-least-once</text>
+          <rect class="sd-st" x="150" y="135" width="270" height="52" rx="8"/>
+          <text class="sd-tx" x="285" y="156">smarthealth.dlq.knowledge-index</text>
+          <text class="sd-lb" x="285" y="173" text-anchor="middle">replay: scripts/replay_dlq.py</text>
+          <rect class="sd-st" x="450" y="135" width="340" height="52" rx="8"/>
+          <text class="sd-tx" x="620" y="156">knowledge-consumer</text>
+          <text class="sd-lb" x="620" y="173" text-anchor="middle">group knowledge-index</text>
+          <rect class="sd-term" x="330" y="240" width="460" height="66" rx="8"/>
+          <text class="sd-tx" x="560" y="261">knowledge_db</text>
+          <text class="sd-lb" x="560" y="278" text-anchor="middle">claim in processed_events, then mark dirty_sources,</text>
+          <text class="sd-lb" x="560" y="292" text-anchor="middle">in one transaction; a duplicate changes nothing</text>
+          <rect class="sd-st" x="10" y="350" width="240" height="52" rx="8"/>
+          <text class="sd-tx" x="130" y="371">Temporal Schedules</text>
+          <text class="sd-lb" x="130" y="388" text-anchor="middle">drain every 30 s, full every 900 s</text>
+          <rect class="sd-st" x="290" y="350" width="230" height="52" rx="8"/>
+          <text class="sd-tx" x="405" y="371">CatalogSyncWorkflow</text>
+          <text class="sd-lb" x="405" y="388" text-anchor="middle">overlap SKIP, one writer</text>
+          <rect class="sd-st" x="560" y="350" width="230" height="52" rx="8"/>
+          <text class="sd-tx" x="675" y="371">export routes</text>
+          <text class="sd-lb" x="675" y="388" text-anchor="middle">Organization + Provider content</text>
+          <line class="sd-ln sd-comp" x1="210" y1="46" x2="245" y2="46" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln" x1="415" y1="46" x2="450" y2="46" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln" x1="620" y1="72" x2="620" y2="135" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln sd-comp" x1="450" y1="161" x2="420" y2="161" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln" x1="620" y1="187" x2="620" y2="240" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln" x1="250" y1="376" x2="290" y2="376" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln" x1="520" y1="376" x2="560" y2="376" marker-end="url(#ah-kb-fresh)"/>
+          <line class="sd-ln" x1="520" y1="306" x2="440" y2="350" marker-end="url(#ah-kb-fresh)"/>
+          <text class="sd-lb" x="628" y="106">consume</text>
+          <text class="sd-lb" x="436" y="128" text-anchor="end">after retries</text>
+          <text class="sd-lb" x="455" y="330" text-anchor="end">drain: due markers</text>
+          <rect class="sd-note" x="10" y="425" width="780" height="70" rx="6"/>
+          <text class="sd-lb" x="20" y="443">Event path: promised within 120 s; measured 43.8 s and 13.8 s (overlap case), single samples. Scheduled path: 960 s, derived.</text>
+          <text class="sd-lb" x="20" y="457">KNFR-04 is not met on the fixed cadence rule (68 ok full rounds in 24 h against 90).</text>
+          <text class="sd-lb" x="20" y="471">The full round backstops lost events and catches template creation, which emits no event. Content comes from the export routes.</text>
+          <text class="sd-lb" x="20" y="485">The Debezium leg is unverified; Phase 7 verification is human_needed.</text>
+        </svg>
+        </div>
+        <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">The event is only a change signal: it marks a provider dirty, and the next drain round re-reads the content from its owner. Delivery is at-least-once with an idempotent effect.</p>
+      </figure>
+
+    </div>
+    <!-- /part-b-flows -->
   </section>
 
   <!-- Q&A -->

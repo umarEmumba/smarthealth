@@ -573,3 +573,36 @@ def test_part_b_numbers_come_from_the_record(html: str) -> None:
     numbers = set(re.findall(r"(?<![\w.-])\d[\d,]*(?:\.\d+)?(?![\w-])", scope))
     missing = sorted(n for n in numbers if n not in source and n.replace(",", "") not in source)
     assert not missing, f"numbers not in the decision record or NFR page: {missing}"
+
+
+def test_part_b_flows_present(html: str) -> None:
+    flows = _section(html, "flows")
+    svgs = {
+        match.group(1): svg
+        for svg in re.findall(r"<svg\b[^>]*>.*?</svg>", flows, re.DOTALL)
+        if (match := re.search(r'id="sd-kb-(search|ingest|fresh)-t"', svg))
+    }
+    assert set(svgs) == {"search", "ingest", "fresh"}
+    assert len(re.findall(r'id="sd-kb-[a-z]+-t"', flows)) == 3
+    needles = {
+        "search": ("gateway", "embedder", "knowledge_db", "same SQL statement", "403", "503", "citations"),
+        "ingest": ("Temporal", "generation", "one transaction", "embedder", "content hash"),
+        "fresh": ("smarthealth.provider.events", "knowledge-index", "processed_events", "dirty_sources", "drain", "full", "smarthealth.dlq.knowledge-index"),
+    }
+    for name, svg in svgs.items():
+        opening = svg[: svg.index(">") + 1]
+        assert 'role="img"' in opening and "aria-labelledby" in opening, name
+        assert f"sd-kb-{name}-t" in opening and f"sd-kb-{name}-d" in opening, name
+        assert "<title" in svg and "<desc" in svg, name
+        assert f'id="ah-kb-{name}"' in svg and f"url(#ah-kb-{name})" in svg, name
+        for needle in needles[name]:
+            assert needle in svg, (name, needle)
+        # Another figure's marker never appears inside this one.
+        for other in set(svgs) - {name}:
+            assert f"ah-kb-{other}" not in svg, (name, other)
+
+
+def test_overview_and_architecture_mention_the_knowledge_service_and_embedder(html: str) -> None:
+    for section_id in ("overview", "architecture"):
+        text = _plain(_section(html, section_id)).lower()
+        assert "knowledge service" in text and "embedder" in text, section_id
