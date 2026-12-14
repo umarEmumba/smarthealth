@@ -1,0 +1,226 @@
+{
+  "semgrep": {
+    "status": "Findings recorded",
+    "command": "semgrep --config p/python --metrics=off --json --quiet <86 files listed below> (semgrep 1.178.0; 86 Python files scanned, 15 findings, 0 errors); plus semgrep --config p/dockerfile --metrics=off --json --quiet services/knowledge/Dockerfile (1 file scanned, 0 findings, 0 errors). Files: every .py under services/knowledge plus every .py changed by git diff --name-only 5293a18..HEAD under services, libs, scripts, tests, infra, docs (includes libs/events/catalog.py, scripts/emit_provider_schedule_changed.py, scripts/hnsw_retired_recall.py, services/knowledge/evaluation/runner.py). Raw JSON kept outside the repository (/tmp/phase7-final-gate).",
+    "files_scanned": 87,
+    "python_files_scanned": 86,
+    "dockerfile_findings": 0,
+    "findings": [
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/runner.py",
+        "line": 93,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 135,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 141,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 147,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 162,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 166,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 186,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 216,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 229,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 230,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/evaluation/store.py",
+        "line": 238,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "services/knowledge/search/repository.py",
+        "line": 65,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": "6 (unchanged in Phase 7; line numbers as of this run)",
+        "disposition": "accepted: false positive",
+        "reason": "Audit rule avoid-sqlalchemy-text on constant SQL. The text is a module-level constant or an f-string over constants (column lists, ACTIVE_JOIN, SCOPE_PREDICATE); every request-derived value (audiences, clinic, query vector, k) is a bound parameter. In evaluation/store.py the only interpolated identifier is the eval schema name, generated as eval_<uuid4 hex> inside eval_store and guarded by the eval_ prefix check in replace_embeddings. The file was not changed by Phase 7 (git log 5293a18..HEAD empty for services/knowledge/evaluation and services/knowledge/search); the same finding was accepted in 06-SECURITY-GATE.json. No request or event data reaches the SQL text."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "tests/knowledge/test_migrations.py",
+        "line": 185,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": 7,
+        "disposition": "accepted: false positive",
+        "reason": "Test harness DDL: CREATE SCHEMA on a name the test generates itself (test_m_<12 hex from uuid4>, tests/knowledge/test_migrations.py:151). DDL identifiers cannot be bound parameters. Not reachable from any request, event or input; the test never ships in an image."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "tests/knowledge/test_migrations.py",
+        "line": 237,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": 7,
+        "disposition": "accepted: false positive",
+        "reason": "Test harness cleanup: DROP SCHEMA IF EXISTS on the same self-generated test_m_<hex> name as line 185, in a finally block. Not reachable from any request or event."
+      },
+      {
+        "rule": "python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text",
+        "file": "tests/knowledge/test_recall_script.py",
+        "line": 117,
+        "semgrep_severity": "ERROR",
+        "introduced_in_phase": 7,
+        "disposition": "accepted: false positive",
+        "reason": "Test helper SELECT count(*) FROM {table}; every caller passes a hard-coded literal ('chunks' or 'generations', lines 99 and 112). No external input path."
+      }
+    ],
+    "recorded_at": "2026-12-14T00:39:52+00:00"
+  },
+  "code_review": {
+    "agent": "atlas-code-reviewer-agent",
+    "verdict": "APPROVED",
+    "files_reviewed": 22,
+    "findings": [],
+    "semgrep_dispositions_from_reviewer": [
+      {
+        "file": "services/knowledge/evaluation/runner.py:93",
+        "assessment": "false positive",
+        "reason": "Not changed in Phase 7 (git log 5293a18..HEAD shows no edits). The text() is a module-level constant composed from module-level literals (ACTIVE_JOIN, SCOPE_PREDICATE); every scope-dependent value is bound through bindparam(audiences/clinic_all/clinic_id). No request- or event-derived string reaches the SQL text."
+      },
+      {
+        "file": "services/knowledge/evaluation/store.py",
+        "assessment": "false positive",
+        "reason": "Not changed in Phase 7. text() calls use hardcoded SQL strings against the knowledge schema; all parameters are bound. No request/event path reaches the SQL text."
+      },
+      {
+        "file": "services/knowledge/search/repository.py:65",
+        "assessment": "false positive",
+        "reason": "Not changed in Phase 7. _SEARCH = text(_SEARCH_SQL).bindparams(q, audiences, clinic_all, clinic_id, k); _SEARCH_SQL is composed only from module-level literals and the SCOPE_PREDICATE/ACTIVE_JOIN constants. Caller input only flows through bind parameters."
+      },
+      {
+        "file": "tests/knowledge/test_migrations.py:185",
+        "assessment": "false positive",
+        "reason": "Test harness: CREATE SCHEMA \"{schema}\" with schema derived from a test fixture-generated identifier, not reachable from any network input. The quoted-identifier interpolation is required because SCHEMA is a DDL identifier."
+      },
+      {
+        "file": "tests/knowledge/test_migrations.py:237",
+        "assessment": "false positive",
+        "reason": "Symmetric DROP SCHEMA for the same test fixture identifier used on line 185. Same disposition."
+      },
+      {
+        "file": "tests/knowledge/test_recall_script.py:117",
+        "assessment": "false positive",
+        "reason": "Test helper SELECT count(*) FROM {table} with `table` passed as a hardcoded identifier ('chunks' / 'generations') by the caller inside the same test module. No external input path."
+      }
+    ],
+    "audit_posture": "Phase 7 adds a dedicated knowledge-index consumer (services/knowledge/consumer.py:83-121), a dirty-queue table with time-based clear semantics (services/knowledge/repository/dirty.py:41-115, migration knowledge_0003), a single-writer CatalogSyncWorkflow with begin/finish bookkeeping (services/knowledge/workflows/sync.py:72-150, activities/sync.py:72-135), and a retired-catalog purge with archive-first delete and executable restore (services/knowledge/maintenance.py:340-554). Event payloads are used only as a change signal \u2014 the handler extracts and validates provider_id, cross-checks aggregate_id, and writes (source_type, source_id) plus a counter; test_extra_payload_fields_never_reach_the_marker proves names and notes never leave the envelope. DLQ headers carry types and positions only; test_dlq_headers_carry_types_only pins that the handler exception text never appears in any header. KnowledgeSettings subclasses PlatformSettings (not SharedSettings) so patient_service_url cannot be inherited (services/knowledge/config.py:34); the knowledge-consumer Compose service holds no client secret and no patient key/value (infra/docker-compose.yml:889-925, verified by tests/knowledge/test_compose_knowledge.py:98-108). The consumer subscribes to smarthealth.provider.events only; its DLQ is smarthealth.dlq.knowledge-index (infra/kafka/create-topics.sh:31). Metric labels are gated by record_round against SYNC_MODES/SYNC_OUTCOMES (activities/sync.py:72-79). The purge predicate is a fixed `source_kind='catalog' AND status='retired' AND id = ANY(:ids)` restricted to the ids it just FOR UPDATE-locked; an invariant row-count check rolls back on any change to active/building/document rows (maintenance.py:340-360). Archive is O_EXCL 0600, SHA-256 closed, fsync+rename, path forced outside the repo (maintenance.py:210-308). Restore re-verifies digest on the apply pass and uses jsonb_populate_record with ON CONFLICT DO NOTHING (lines 490-554). Schedules are registered idempotently via ScheduleAlreadyRunningError = already-registered, use SKIP overlap, and pin the workflow id (services/knowledge/schedules.py:155-172); a failed registration exits the worker with code 1 (worker.py:181-186). scripts/emit_provider_schedule_changed.py is not copied by services/knowledge/Dockerfile and is therefore host-only. Phase 6 CR-01 fix (9c0aef3) is correct: ANN and exact diagnostic searches now run in separate transactions and a regression test tests/knowledge/relevance/test_ann_diagnostic.py was added.",
+    "coverage_note": "Read in full: services/knowledge/consumer.py, services/knowledge/repository/dirty.py, services/knowledge/repository/generations.py, services/knowledge/repository/models.py, services/knowledge/maintenance.py, services/knowledge/activities/sync.py, services/knowledge/workflows/sync.py, services/knowledge/workflows/contracts.py, services/knowledge/schedules.py, services/knowledge/worker.py, services/knowledge/config.py, services/knowledge/migrations/versions/knowledge_0003_freshness.py, services/knowledge/Dockerfile, scripts/emit_provider_schedule_changed.py, scripts/hnsw_retired_recall.py, infra/docker-compose.yml, infra/kafka/create-topics.sh, libs/events/catalog.py, libs/events/idempotency.py, tests/knowledge/consumer/test_consumer.py, tests/knowledge/consumer/test_consumer_dlq.py, tests/knowledge/store/test_dirty_queue.py, tests/knowledge/store/test_generations.py, tests/knowledge/sync/test_single_writer.py, tests/knowledge/sync/test_drain_rules.py, tests/knowledge/sync/test_burst_coalescing.py, tests/knowledge/sync/test_deactivation_hidden.py, tests/events/test_emit_provider_schedule_changed.py. Spot-checked relevant ranges only: services/knowledge/ingest_cli.py (diff), services/knowledge/evaluation/runner.py:80-109, services/knowledge/search/repository.py:55-73, infra/prometheus.yml (diff), tests/knowledge/test_maintenance.py:1-388, tests/knowledge/test_migrations.py:180-253, tests/knowledge/test_recall_script.py:100-124, tests/knowledge/sync/test_catalog_sync.py:1-206, tests/knowledge/sync/test_sync_failure.py:1-60, tests/knowledge/sync/test_schedules.py:1-170, tests/knowledge/test_compose_knowledge.py (diff), tests/knowledge/test_worker_config.py (diff), tests/e2e/test_knowledge_freshness.py:1-399, tests/e2e/test_knowledge_ingest.py (diff), tests/docs/test_dashboard.py (diff), tests/docs/test_phase3_docs.py (diff), tests/events/test_replay_dlq.py (diff), tests/infra/test_prometheus_config.py (diff). Not read: tests/knowledge/sync/conftest.py, tests/knowledge/ingest/conftest.py, tests/e2e/phase3_stack.py, remainder of tests/e2e/test_knowledge_freshness.py beyond line 399, docs/* (out of review scope). Phase 6 fix read via git show 9c0aef3. Run through the read-only CLI (claude -p --agent atlas-code-reviewer-agent; the agent definition grants Bash and Read only, Write, Edit and NotebookEdit were disallowed) because this executor had no Agent tool. The --allowedTools flag was ignored by managed settings; the reviewer made no edits (git status showed no tracked change from it). Executor spot-check of the reviewer's claims: the cited files exist, tests/knowledge/relevance/test_ann_diagnostic.py is in 9c0aef3, RETIRED_KEEP, _check_outside_repo, O_EXCL 0600 and the t0 clear SQL are at the cited places. The reviewer's note that store.py SQL is 'against the knowledge schema' is imprecise: it interpolates the eval_<hex> schema name (see the Semgrep dispositions above).",
+    "reviewed_diff": "git diff 5293a18..HEAD over services, libs, scripts, tests, infra, docs, pyproject.toml at HEAD 37d445a, plus git show 9c0aef3 (Phase 6 CR-01 fix)",
+    "observations_non_blocking": [
+      "infra/docker-compose.yml knowledge-consumer depends_on does not name schema-init; satisfied transitively through knowledge (info; a comment would help).",
+      "scripts/emit_provider_schedule_changed.py sets a module global schema_registry_url; host-only dev script, not in any image (info).",
+      "services/knowledge/maintenance.py runs a fixed-argument git rev-parse via subprocess with a timeout (info; no injection surface)."
+    ],
+    "recorded_at": "2026-12-14T00:39:52+00:00"
+  },
+  "regression": {
+    "baseline": ".planning/phases/06-scoped-semantic-search-and-relevance/06-TEST-FINAL.txt",
+    "current": ".planning/phases/07-index-freshness/07-TEST-FINAL.txt",
+    "compare_exit": 1,
+    "gate_met": false,
+    "non_e2e": "15 failed, 3144 passed (baseline 15 failed, 3035 passed): the same 15 pre-existing failures, 0 new, after fix 42d57c3",
+    "e2e": "34 failed, 21 errors, 59 passed (baseline 33 failed, 21 errors, 53 passed): one id outside the baseline, tests/e2e/test_knowledge_freshness.py::test_deactivated_clinic_leaves_search (a Phase 7 test added in 07-09)",
+    "new_failures": [
+      "tests/e2e/test_knowledge_freshness.py::test_deactivated_clinic_leaves_search"
+    ],
+    "new_failure_disposition": "escalated to the owner, not silenced or deselected; cause not established. Intermittent: failed in the full e2e run and in module re-run 1, passed in module re-run 2 (7 passed); module re-run 3 hung in test_replaying_the_same_event_changes_nothing and was killed. Read-only probes (an exact and an ANN search with the department's own query embedding, through the same SQL as services/knowledge/search/repository.py) returned the entity at rank 1 with distance 0, so a plain HNSW miss on that vector does not explain it. Consistent with, but not proven to be, the open Phase 6/7 live HNSW recall follow-up in docs/knowledge-retrieval-decisions.md.",
+    "test_hygiene_fixes": [
+      {
+        "fix_commit": "42d57c3",
+        "files": [
+          "tests/libs/test_service_isolation.py"
+        ],
+        "summary": "Stale Phase 1.1 invariant: OWNED_TABLES['knowledge'] did not list dirty_sources and processed_events added by knowledge_0003; test_metadata_owns_exactly_its_tables failed in the first full non-e2e run. Expectation updated; the 18-test file passes; the affected section was then re-run in full and is clean. A test expectation change, not a code review finding."
+      },
+      {
+        "fix_commit": "d76d8aa",
+        "files": [
+          "tests/e2e/test_knowledge_freshness.py"
+        ],
+        "summary": "Diagnostic only: the control-search assertion message now carries query size, hit count and the top three (id prefix, score). Assertion semantics unchanged."
+      }
+    ],
+    "kafka_connection_refused": {
+      "classification": "environmental, benign",
+      "evidence": "All 17 'Connection refused' lines in the non-e2e output are 'Connect to ipv6#[::1]:9092 failed'; none for ipv4 127.0.0.1:9092. docker port shows the broker published on 127.0.0.1:9092 only; nc -6 ::1 9092 is refused and nc -4 127.0.0.1 9092 succeeds; librdkafka falls back to IPv4 after the IPv6 attempt. No failing test id outside the baseline is a Kafka-producer test."
+    }
+  }
+}
