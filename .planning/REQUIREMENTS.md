@@ -40,7 +40,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 - [x] **RET-05**: Search bounds the request body and query length and answers 503 when the embedder is unavailable, rather than returning empty results.
 - [x] **RET-06**: Quantified retrieval NFRs are defined with justification and single-sourced (for example search p95 and p99 latency, golden-set hit@k and MRR thresholds, ingest throughput, freshness delay), and each is measured on the real stack and recorded as met or not met, stated plainly like the Part A NFRs.
 - [x] **RET-07**: Search is also exposed as a `langchain-core` `BaseRetriever` adapter over the same scoped retrieval code, so the Week 5 LangGraph assistant can use it; retrieval itself stays on our own SQL and pgvector code.
-- [ ] **RET-08**: One end-to-end test on the real Compose stack ingests the synthetic corpus and returns a cited, correctly scoped answer through the gateway for a staff user and for a public user.
+- [x] **RET-08**: One end-to-end test on the real Compose stack ingests the synthetic corpus and returns a cited, correctly scoped answer through the gateway for a staff user and for a public user.
 
 ### Observability
 
@@ -106,7 +106,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KOBS-01 | Phase 8 | Complete |
 | KOBS-02 | Phase 8 | Complete |
 | RET-06 | Phase 8 | Complete |
-| RET-08 | Phase 8 | Pending |
+| RET-08 | Phase 8 | Complete |
 | KDOC-01 | Phase 9 | Pending |
 | KDOC-02 | Phase 9 | Pending |
 | KDOC-03 | Phase 9 | Pending |

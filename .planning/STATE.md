@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 08
 current_phase_name: Retrieval Observability and Measured NFRs
 status: executing
-stopped_at: Completed 08-05-PLAN.md
-last_updated: "2026-12-14T07:11:10.758Z"
+stopped_at: Completed 08-06-PLAN.md
+last_updated: "2026-12-14T07:16:05.005Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 08 execution resumed (wave continue)
-state_head: 48366a125a2164cf78c21d623a1438f122160b63
+state_head: 4987ca427ccd6cac0d157cd7e2955393ee3430a3
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 50
-  completed_plans: 46
+  completed_plans: 47
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 08 (Retrieval Observability and Measured NFRs) — EXECUTING
-Plan: 6 of 9
+Plan: 7 of 9
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 08 execution resumed (wave continue)
 
@@ -109,6 +109,7 @@ Progress: [█████░░░░░] 50%
 | Phase 08 P03 | 35min | 3 tasks | 5 files |
 | Phase 08 P04 | 25min | 2 tasks | 2 files |
 | Phase 08 P05 | 6min | 3 tasks | 1 files |
+| Phase 08 P06 | 15min | 3 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -191,6 +192,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-03: span-name scan treats a forwarding wrapper (SearchService._span) as transparent and requires every call to it to pass a string literal
 - [Phase 08]: 08-03: outage drill reads the failed search trace after the embedder is restored so the 120 s cap covers only observations that need it down
 - [Phase 08]: 08-04: RET-08 test proves scope on document ids and sha256 chunk fingerprints with a staff positive control; overlap test asserts only the scheduled bound and reports the 120 s promise for 08-07
+- [Phase 08]: 08-06: owner chose go-create (throwaway admin + two test accounts, all deleted); item D backup not approved; RET-08 passed live on first run
 
 ### Pending Todos
 
@@ -258,8 +260,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T07:11:10.656Z
-Stopped at: Completed 08-05-PLAN.md
+Last session: 2026-12-14T07:16:04.901Z
+Stopped at: Completed 08-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
