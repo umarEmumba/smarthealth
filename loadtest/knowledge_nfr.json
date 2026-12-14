@@ -1,0 +1,90 @@
+{
+  "demand_model": "Assumed, not observed: the Part A model of 50,000 bookings a day with 60 percent in a 2-hour peak (docs/nfr.md) and at most one knowledge search per booking gives about 30,000 / 7,200 s = 4.2 searches per second at peak; 4 requests per second from one client is also the highest rate the gateway's per-client budget (300 per minute) admits without throttling.",
+  "justification": {
+    "freshness_event_promise_s": "The shipped event-path promise; the derived worst case is 115 s (event lag 5 + debounce 20 + drain tick 30 + round 60).",
+    "freshness_scheduled_bound_s": "One full Schedule interval (900 s) plus one round allowance (60 s) for edits no event announces.",
+    "golden_hit_at_3": "Owner-reviewed floor set on the clean eval store in Phase 6; Phase 8 judges it against the live index (D-11).",
+    "golden_hit_at_5": "Owner-reviewed floor set on the clean eval store in Phase 6; Phase 8 judges it against the live index (D-11).",
+    "golden_mrr": "Owner-reviewed floor set on the clean eval store in Phase 6; Phase 8 judges it against the live index (D-11).",
+    "ingest_embed_chunks_per_s_min": "A full re-embed of the about 35,160 active live chunks (07-RECALL-AFTER.json rows_active) must finish within one hour; 35,160 / 3,600 s is about 9.8 chunks per second, rounded up to 10.",
+    "ingest_round_p95_s_max": "The round allowance both delay bounds assume; a full round slower than this breaks the freshness promises.",
+    "search_duration_s": "Two minutes per run is about 480 requests, enough for a nearest-rank p99 with several samples above it.",
+    "search_error_rate_max": "The Part A 1 percent error budget (NFR-02); a 503 while the embedder is unavailable counts as an error.",
+    "search_k": "Five results, the answer size of the Phase 7 gateway smoke search; k up to 20 is allowed.",
+    "search_p95_ms": "A search is a read and staff use it inside a booking conversation, so it is held to the Part A read bound (NFR-04 p95 200 ms).",
+    "search_p99_ms": "The Part A read p99 bound (NFR-04, 500 ms).",
+    "search_rate_rps": "Peak search demand under the demand model, held at 4/s so a single client stays under the gateway's 300 per minute budget and no 429 is mixed into the result.",
+    "search_runs": "At least three runs (D-10) so the spread is visible; every run is reported, not only the best."
+  },
+  "nfr_ids": {
+    "KNFR-01": {
+      "keys": [
+        "search_duration_s",
+        "search_error_rate_max",
+        "search_k",
+        "search_p95_ms",
+        "search_p99_ms",
+        "search_rate_rps",
+        "search_runs"
+      ],
+      "name": "search latency"
+    },
+    "KNFR-02": {
+      "keys": [
+        "golden_hit_at_3",
+        "golden_hit_at_5",
+        "golden_mrr"
+      ],
+      "name": "golden relevance on the live index"
+    },
+    "KNFR-03": {
+      "keys": [
+        "ingest_embed_chunks_per_s_min",
+        "ingest_round_p95_s_max"
+      ],
+      "name": "ingest throughput"
+    },
+    "KNFR-04": {
+      "keys": [
+        "freshness_event_promise_s",
+        "freshness_scheduled_bound_s"
+      ],
+      "name": "freshness delay"
+    }
+  },
+  "references": {
+    "freshness_event_promise_s": "services/knowledge/schedules.py#EVENT_DELAY_PROMISE_SECONDS",
+    "freshness_scheduled_bound_s": "services/knowledge/schedules.py#scheduled_delay_bound_seconds",
+    "golden_hit_at_3": "data/golden/relevance_bar.json#floors.hit_at_3",
+    "golden_hit_at_5": "data/golden/relevance_bar.json#floors.hit_at_5",
+    "golden_mrr": "data/golden/relevance_bar.json#floors.mrr",
+    "ingest_round_p95_s_max": "services/knowledge/schedules.py#ROUND_ALLOWANCE_S"
+  },
+  "targets": {
+    "ingest_embed_chunks_per_s_min": 10,
+    "search_duration_s": 120,
+    "search_error_rate_max": 0.01,
+    "search_k": 5,
+    "search_p95_ms": 200,
+    "search_p99_ms": 500,
+    "search_rate_rps": 4,
+    "search_runs": 3
+  },
+  "units": {
+    "freshness_event_promise_s": "seconds",
+    "freshness_scheduled_bound_s": "seconds",
+    "golden_hit_at_3": "ratio",
+    "golden_hit_at_5": "ratio",
+    "golden_mrr": "ratio",
+    "ingest_embed_chunks_per_s_min": "chunks per second",
+    "ingest_round_p95_s_max": "seconds",
+    "search_duration_s": "seconds",
+    "search_error_rate_max": "ratio",
+    "search_k": "results",
+    "search_p95_ms": "milliseconds",
+    "search_p99_ms": "milliseconds",
+    "search_rate_rps": "requests per second",
+    "search_runs": "runs"
+  },
+  "version": 1
+}
