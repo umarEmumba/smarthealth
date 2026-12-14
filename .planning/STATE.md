@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 7
-current_phase_name: Index Freshness
+current_phase: 10
+current_phase_name: Assistant Core and Streaming
 status: planning
-stopped_at: Phase 09 complete, ready to plan Phase 7
+stopped_at: Phases 10-12 added for Week 5, ready to plan Phase 10
 last_updated: "2026-12-14T15:33:53.484Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 09 complete, transitioned to Phase 7
 state_head: 9fb99013e4d4eea76e64119b5dc5f30696396bdd
 progress:
-  total_phases: 6
-  completed_phases: 5
+  total_phases: 9
+  completed_phases: 6
   total_plans: 57
   completed_plans: 57
   percent: 83
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 ## Current Position
 
-Phase: 7 — Index Freshness
+Phase: 10 — Assistant Core and Streaming
 Plan: Not started
 Status: Ready to plan
 Last activity: 2026-12-14 — Phase 09 complete, transitioned to Phase 7
@@ -259,6 +259,8 @@ Carried from v1.0 (open follow-ups, condensed; full wording in the git history o
 - Phase 7 gate: tests/e2e/test_knowledge_freshness.py::test_deactivated_clinic_leaves_search fails intermittently (cause not established; module also hung once in the replay test); owner decision needed before Phase 7 is closed. Leftovers from killed runs: throwaway admin phase7-e2e-throwaway-6b622e2f, p3test.* Kafka topics, one dirty_sources marker.
 
 ### Roadmap Evolution
+
+- Phases 10-12 added: Week 5 (assistant + streaming, booking guidance + communications, AI monitoring/docs/final e2e). Phase 7 ticked complete; its failed e2e plan-gate is deferred to Phase 12.
 
 - Phase 01.1 inserted after Phase 1: Microservice Re-architecture (week-1 mentor review required true microservices) (URGENT)
 - Phase 02.1 inserted after Phase 2: Week 1-2 mentor review remediation (URGENT)

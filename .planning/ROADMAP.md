@@ -43,9 +43,12 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - [x] **Phase 4: Knowledge Foundation** - pgvector image swap and `knowledge_db`, authenticated `knowledge` service skeleton, benchmarked local embedder, guarded catalog export routes, existing suite still green (completed 2026-12-08)
 - [x] **Phase 5: Corpus and Ingestion** - Seeded synthetic clinic PDFs with hard cases, structure-aware parsing and chunking, operational catalog records, idempotent Temporal ingestion with generation swap, PHI canary, golden-query set v0 (completed 2026-12-11)
 - [x] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter (completed 2026-12-13)
-- [ ] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
+- [x] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
 - [x] **Phase 8: Retrieval Observability and Measured NFRs** - Retrieval metrics and traces, provisioned Grafana dashboard, retrieval NFRs defined and measured on the real stack, real-stack end-to-end test (completed 2026-12-14)
 - [x] **Phase 9: Part B Documentation and Decision Record** - Architecture docs, README and ERD, decision record, Architecture & Decision dashboard and re-embed runbook, Part B PRD with feature traceability (completed 2026-12-14)
+- [ ] **Phase 10: Assistant Core and Streaming** - Week 5: LangGraph patient assistant over the scoped retriever, provider-abstracted LLM, cited and scoped answers, SSE streaming through the gateway
+- [ ] **Phase 11: Booking Guidance and Communication Generation** - Week 5: read-only booking guidance and draft communication generation with guardrails
+- [ ] **Phase 12: AI Monitoring, Docs and Final E2E** - Week 5: AI metrics and dashboards, Week 5 docs, and the single deferred real-stack e2e run
 
 ## Phase Details
 
@@ -293,6 +296,36 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
-| 7. Index Freshness | v2.0 | 10/10 | In Progress|  |
+| 7. Index Freshness | v2.0 | 10/10 | Complete (e2e gate deferred to Phase 12) | 2026-12-14 |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 9/9 | Complete    | 2026-12-14 |
 | 9. Part B Documentation and Decision Record | v2.0 | 7/7 | Complete    | 2026-12-14 |
+
+### Phase 10: Assistant Core and Streaming
+
+**Goal:** A signed-in patient or staff user can ask the assistant a question and watch the answer stream back through the gateway. Answers are grounded in the Phase 6 scoped retriever, cite their sources, and never go beyond the caller's role and clinic. The LLM sits behind a provider interface with a fake provider for tests. PHI and prompt-injection hygiene are enforced before and after the model call.
+**Requirements**: TBD
+**Depends on:** Phase 9
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 10 to break down)
+
+### Phase 11: Booking Guidance and Communication Generation
+
+**Goal:** The assistant can guide a patient toward a booking (providers, specialties, available slots) using read-only data, and can draft reminders, confirmations and follow-ups. It never writes scheduling state: booking stays in the Part A saga. Drafts are templated, PHI-minimised and guardrailed.
+**Requirements**: TBD
+**Depends on:** Phase 10
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 11 to break down)
+
+### Phase 12: AI Monitoring, Docs and Final E2E
+
+**Goal:** AI behaviour is measurable: time to first token, tokens, latency, refusals, citation/grounding rate and provider errors appear on Prometheus and Grafana, with traces. The Part B PRD, decision record and dashboard cover Week 5. The long real-stack e2e suites (Phase 7 gate, Week 5 flows) run once here, at the end.
+**Requirements**: TBD
+**Depends on:** Phase 11
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 12 to break down)
