@@ -57,7 +57,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 
 - [x] **ASST-01**: An authenticated user asks a question at `POST /api/assistant/chat` through the gateway and receives the answer as a Server-Sent Events stream (token events, then a final event with citations and usage); a 401 without a token, and a mid-stream provider failure ends the stream with an error event instead of hanging.
 - [ ] **ASST-02**: Answers are grounded in the Phase 6 scoped retriever: every factual claim carries a citation to a returned chunk, role and clinic scope come from the token (no cross-clinic or above-role content reaches the prompt), and an off-topic or unanswerable question gets a refusal that says so instead of an invented answer.
-- [ ] **ASST-03**: The LLM sits behind a provider interface with an Anthropic implementation and a deterministic fake for tests; the key comes from the environment only, calls have a timeout, retry and concurrency cap, and a slow or failing provider never blocks other services (own pool, bounded queue).
+- [x] **ASST-03**: The LLM sits behind a provider interface with an Anthropic implementation and a deterministic fake for tests; the key comes from the environment only, calls have a timeout, retry and concurrency cap, and a slow or failing provider never blocks other services (own pool, bounded queue).
 - [ ] **ASST-04**: Vague or incomplete questions get one clarifying question; multi-turn context is bounded (turn and token caps) and scoped to the caller.
 - [ ] **ASST-05**: Prompt-injection and PHI hygiene: input length bounds, retrieved text is delimited as data and cannot change instructions, no medical diagnosis or advice (a fixed disclaimer and refusal path), user text and model output are not logged or traced, and a canary test proves injected chunk text cannot exfiltrate another clinic's content.
 - [ ] **BOOK-01**: Booking guidance answers "show available appointments this week" and "what preparation do I need" from live read-only availability and catalog calls made with the caller's scope at answer time, plus corpus citations; the guidance names the existing booking endpoint and steps.
@@ -130,7 +130,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KDOC-03 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); 26 mapped rows, every path exists; planner resolution OD-9-2 (PRD location and gate) and OD-9-5 were accepted by the owner on 2026-12-14 |
 | ASST-01 | Phase 10 | Complete |
 | ASST-02 | Phase 10 | Pending |
-| ASST-03 | Phase 10 | Pending |
+| ASST-03 | Phase 10 | Complete |
 | ASST-04 | Phase 10 | Pending |
 | ASST-05 | Phase 10 | Pending |
 | BOOK-01 | Phase 11 | Pending |
