@@ -94,6 +94,15 @@ class GraphDeps:
     settings: Any
 
 
+def tracing_is_on() -> bool:
+    """True when a LangSmith or LangChain tracing variable is truthy (the route refuses before any run)."""
+    try:
+        assert_tracing_off()
+    except TracingEnabledError:
+        return True
+    return False
+
+
 def _error(code: str, retryable: bool) -> dict[str, Any]:
     return {"code": code, "retryable": retryable}
 
@@ -138,9 +147,7 @@ def build_graph(deps: GraphDeps) -> Any:
     settings = deps.settings
 
     async def guard(state: AssistantState) -> dict[str, Any]:
-        try:
-            assert_tracing_off()
-        except TracingEnabledError:
+        if tracing_is_on():
             return {"route": "fail", "error": _error("internal", False)}
         history = state.get("history", ())
         assessment = assess(state["message"], history)
@@ -329,4 +336,4 @@ def build_graph(deps: GraphDeps) -> Any:
     return graph.compile()
 
 
-__all__ = ["STAT_KEYS", "AssistantState", "GraphDeps", "build_graph"]
+__all__ = ["STAT_KEYS", "AssistantState", "GraphDeps", "build_graph", "tracing_is_on"]
