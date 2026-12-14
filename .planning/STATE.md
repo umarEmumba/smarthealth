@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 07
-current_phase_name: Index Freshness
-status: verifying
-stopped_at: Phase 8 context gathered
-last_updated: "2026-12-14T01:58:26.354Z"
-last_activity: 2026-12-13
-last_activity_desc: Phase 07 execution started
-state_head: f38803233cb05ece9cb6df8771194be8a95f2458
+current_phase: 08
+current_phase_name: Retrieval Observability and Measured NFRs
+status: executing
+stopped_at: Completed 08-01-PLAN.md
+last_updated: "2026-12-14T06:50:19.019Z"
+last_activity: 2026-12-14
+last_activity_desc: Phase 08 execution resumed (wave continue)
+state_head: 21bdf7d42d8da10823f606740e9d6f113f26f00b
 progress:
   total_phases: 6
   completed_phases: 3
-  total_plans: 41
-  completed_plans: 41
+  total_plans: 50
+  completed_plans: 42
   percent: 50
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 07 — Index Freshness
+**Current focus:** Phase 08 — Retrieval Observability and Measured NFRs
 
 ## Current Position
 
-Phase: 07 (Index Freshness) — EXECUTING
-Plan: 10 of 10
-Status: Phase complete — ready for verification
-Last activity: 2026-12-13 — Phase 07 execution started
+Phase: 08 (Retrieval Observability and Measured NFRs) — EXECUTING
+Plan: 2 of 9
+Status: Ready to execute
+Last activity: 2026-12-14 — Phase 08 execution resumed (wave continue)
 
 Progress: [█████░░░░░] 50%
 
@@ -104,6 +104,7 @@ Progress: [█████░░░░░] 50%
 | Phase 07 P08 | 15min | 1 tasks | 3 files |
 | Phase 07 P09 | 35min | 3 tasks | 6 files |
 | Phase 07 P10 | 5h | 2 tasks | 4 files |
+| Phase 08 P01 | 20min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -180,6 +181,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-09: partial queries (name only, name+department+clinic) abstained and missed a freshly indexed provider on the live stack; e2e queries with the whole rendered record and asserts on returned text; cause unproven (ANN recall vs embedding), relates to the Phase 6 HNSW recall follow-up
 - [Phase 07]: 07-09: OD-7-2 to OD-7-8 recorded in the decision record and PROJECT.md as Pending owner acceptance (planner resolutions, no owner answer on record); OD-7-1 owner answer b-and-c; one throwaway admin account created and deleted under owner authorization (2026-12-13)
 - [Phase 07]: 07-10: stale Phase 1.1 knowledge-tables invariant fixed in tests/libs/test_service_isolation.py (42d57c3); one intermittent new e2e failure (test_deactivated_clinic_leaves_search) escalated, compare exit 1
+- [Phase 08]: 08-01: nfr_ids shape is {id: {name, keys}}; knowledge dashboard has no row panels; synthetic up series allowed in the emitted-metric test
 
 ### Pending Todos
 
@@ -247,9 +249,9 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T01:58:26.223Z
-Stopped at: Phase 8 context gathered
-Resume file: .planning/phases/08-retrieval-observability-and-measured-nfrs/08-CONTEXT.md
+Last session: 2026-12-14T06:50:18.925Z
+Stopped at: Completed 08-01-PLAN.md
+Resume file: None
 
 ## Operator Next Steps
 

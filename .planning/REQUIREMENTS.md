@@ -38,14 +38,14 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 - [x] **RET-03**: A filtered search returns k results whenever k matching chunks exist (iterative HNSW scan set per transaction), and an `EXPLAIN` test shows the index path with sequential scans disabled.
 - [x] **RET-04**: A hand-written golden-query set (paraphrase, exact-term, cross-document, out-of-scope and filtered buckets) is scored with hit@1/3/5 and MRR against keyword and random baselines; it runs from a CLI and as a non-skippable pytest, a random embedder fails the quality bar, and an abstain threshold is calibrated.
 - [x] **RET-05**: Search bounds the request body and query length and answers 503 when the embedder is unavailable, rather than returning empty results.
-- [ ] **RET-06**: Quantified retrieval NFRs are defined with justification and single-sourced (for example search p95 and p99 latency, golden-set hit@k and MRR thresholds, ingest throughput, freshness delay), and each is measured on the real stack and recorded as met or not met, stated plainly like the Part A NFRs.
+- [x] **RET-06**: Quantified retrieval NFRs are defined with justification and single-sourced (for example search p95 and p99 latency, golden-set hit@k and MRR thresholds, ingest throughput, freshness delay), and each is measured on the real stack and recorded as met or not met, stated plainly like the Part A NFRs.
 - [x] **RET-07**: Search is also exposed as a `langchain-core` `BaseRetriever` adapter over the same scoped retrieval code, so the Week 5 LangGraph assistant can use it; retrieval itself stays on our own SQL and pgvector code.
 - [ ] **RET-08**: One end-to-end test on the real Compose stack ingests the synthetic corpus and returns a cited, correctly scoped answer through the gateway for a staff user and for a public user.
 
 ### Observability
 
 - [ ] **KOBS-01**: Prometheus scrapes the knowledge API and worker and the embedder; metrics cover search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog and index freshness, and embedder latency; spans carry counts and ids only, so a failure in the retrieval pipeline can be diagnosed.
-- [ ] **KOBS-02**: A provisioned Grafana dashboard shows those metrics.
+- [x] **KOBS-02**: A provisioned Grafana dashboard shows those metrics.
 
 ### Documentation
 
@@ -104,8 +104,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | FRESH-01 | Phase 7 | Complete |
 | FRESH-02 | Phase 7 | Complete |
 | KOBS-01 | Phase 8 | Pending |
-| KOBS-02 | Phase 8 | Pending |
-| RET-06 | Phase 8 | Pending |
+| KOBS-02 | Phase 8 | Complete |
+| RET-06 | Phase 8 | Complete |
 | RET-08 | Phase 8 | Pending |
 | KDOC-01 | Phase 9 | Pending |
 | KDOC-02 | Phase 9 | Pending |
