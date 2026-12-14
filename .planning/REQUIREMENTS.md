@@ -55,7 +55,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 
 ### Week 5: Assistant and Streaming (Part B)
 
-- [ ] **ASST-01**: An authenticated user asks a question at `POST /api/assistant/chat` through the gateway and receives the answer as a Server-Sent Events stream (token events, then a final event with citations and usage); a 401 without a token, and a mid-stream provider failure ends the stream with an error event instead of hanging.
+- [x] **ASST-01**: An authenticated user asks a question at `POST /api/assistant/chat` through the gateway and receives the answer as a Server-Sent Events stream (token events, then a final event with citations and usage); a 401 without a token, and a mid-stream provider failure ends the stream with an error event instead of hanging.
 - [ ] **ASST-02**: Answers are grounded in the Phase 6 scoped retriever: every factual claim carries a citation to a returned chunk, role and clinic scope come from the token (no cross-clinic or above-role content reaches the prompt), and an off-topic or unanswerable question gets a refusal that says so instead of an invented answer.
 - [ ] **ASST-03**: The LLM sits behind a provider interface with an Anthropic implementation and a deterministic fake for tests; the key comes from the environment only, calls have a timeout, retry and concurrency cap, and a slow or failing provider never blocks other services (own pool, bounded queue).
 - [ ] **ASST-04**: Vague or incomplete questions get one clarifying question; multi-turn context is bounded (turn and token caps) and scoped to the caller.
@@ -128,7 +128,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KDOC-01 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); planner resolutions OD-9-2, OD-9-3, OD-9-5 were accepted by the owner on 2026-12-14 |
 | KDOC-02 | Phase 9 | Complete, with an accepted deviation: runbook and dashboard delivered and the owner approved the dashboard visual check; the rollback half of ROADMAP criterion 2 is a known deviation (OD-9-1) that the owner accepted on 2026-12-14. No re-activation tool exists and the runbook was not rehearsed live; the ROADMAP text is unchanged |
 | KDOC-03 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); 26 mapped rows, every path exists; planner resolution OD-9-2 (PRD location and gate) and OD-9-5 were accepted by the owner on 2026-12-14 |
-| ASST-01 | Phase 10 | Pending |
+| ASST-01 | Phase 10 | Complete |
 | ASST-02 | Phase 10 | Pending |
 | ASST-03 | Phase 10 | Pending |
 | ASST-04 | Phase 10 | Pending |

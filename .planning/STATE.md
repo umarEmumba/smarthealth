@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 10
 current_phase_name: Assistant Core and Streaming
 status: executing
-stopped_at: Completed 10-01-PLAN.md
-last_updated: "2026-12-14T16:35:34.707Z"
+stopped_at: Completed 10-02-PLAN.md
+last_updated: "2026-12-14T16:40:56.264Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 10 execution started
-state_head: 3b4521c98eb7a06dfd769c31375ef162eaa3a6a5
+state_head: 8611266b532aa5770613b1619364447b371fa063
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 63
-  completed_plans: 58
+  completed_plans: 59
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 10 (Assistant Core and Streaming) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 10 execution started
 
@@ -123,6 +123,7 @@ Progress: [███████░░░] 67%
 | Phase 09 P06 | 45min | 3 tasks | 2 files |
 | Phase 09 P07 | 50 min | 3 tasks | 6 files |
 | Phase 10 P01 | 5min | 3 tasks | 12 files |
+| Phase 10 P02 | 15min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -218,6 +219,7 @@ Recent decisions affecting current work:
 - [Phase 09]: 09-07: KDOC trace rows say documentation and guards in place, not yet verified; KDOC checkboxes unticked (OD-9-5) — Verifier ticks them; criterion 2 deviation (OD-9-1) and D-15 (OD-9-4) recorded as owner decisions; OP-1 to OP-4 pending in 09-SECURITY-GATE.json
 - [Phase 10]: 10-01: assistant is a package under services/knowledge/assistant run as its own container (OD-10-1), SSE contract token/final/error with exactly one terminal event (OD-10-7), pins langgraph 1.2.24 and anthropic 1.17.0 (OD-10-8, owner approved gate incl. ormsgpack); all pending owner acceptance except the pins
 - [Phase 10]: 10-01: A-10-1 holds (graph.astream stream_mode custom plus get_stream_writer, incremental delivery proven by raw ASGI driver); ANTHROPIC_API_KEY dropped from the dotenv source so only the process environment can supply it
+- [Phase 10]: 10-02: gateway streams exactly POST /api/assistant/chat (OD-10-7), one fixed error frame is the only added bytes, idle 45 s and max 120 s enforced in the relay, assistant per-IP rate group 30/min; A-10-6 bounds pinned by test; all pending owner acceptance
 
 ### Pending Todos
 
@@ -287,8 +289,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T16:35:34.586Z
-Stopped at: Completed 10-01-PLAN.md
+Last session: 2026-12-14T16:40:56.145Z
+Stopped at: Completed 10-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
