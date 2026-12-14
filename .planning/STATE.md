@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 08
 current_phase_name: Retrieval Observability and Measured NFRs
 status: executing
-stopped_at: Completed 08-02-PLAN.md
-last_updated: "2026-12-14T06:55:25.265Z"
+stopped_at: Completed 08-03-PLAN.md
+last_updated: "2026-12-14T07:02:24.074Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 08 execution resumed (wave continue)
-state_head: 23f22a27d6091b893b75a4f4de10a789d3cb509a
+state_head: 553b4867491832f6766f10c898ee0ca862aed751
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 50
-  completed_plans: 43
+  completed_plans: 44
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 08 (Retrieval Observability and Measured NFRs) — EXECUTING
-Plan: 3 of 9
+Plan: 4 of 9
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 08 execution resumed (wave continue)
 
@@ -106,6 +106,7 @@ Progress: [█████░░░░░] 50%
 | Phase 07 P10 | 5h | 2 tasks | 4 files |
 | Phase 08 P01 | 20min | 2 tasks | 5 files |
 | Phase 08 P02 | 12min | 2 tasks | 4 files |
+| Phase 08 P03 | 35min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -185,6 +186,8 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-01: nfr_ids shape is {id: {name, keys}}; knowledge dashboard has no row panels; synthetic up series allowed in the emitted-metric test
 - [Phase 08]: 08-02: PROMETHEUS_MULTIPROC_DIR guard runs before service imports in the live scorer (importing metric modules creates files in that dir)
 - [Phase 08]: 08-02: latency percentiles count a timeout as the timeout value; a 429 invalidates the run (met null, exit 3)
+- [Phase 08]: 08-03: span-name scan treats a forwarding wrapper (SearchService._span) as transparent and requires every call to it to pass a string literal
+- [Phase 08]: 08-03: outage drill reads the failed search trace after the embedder is restored so the 120 s cap covers only observations that need it down
 
 ### Pending Todos
 
@@ -252,8 +255,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T06:55:25.113Z
-Stopped at: Completed 08-02-PLAN.md
+Last session: 2026-12-14T07:02:23.944Z
+Stopped at: Completed 08-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

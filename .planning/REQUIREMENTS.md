@@ -44,7 +44,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 
 ### Observability
 
-- [ ] **KOBS-01**: Prometheus scrapes the knowledge API and worker and the embedder; metrics cover search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog and index freshness, and embedder latency; spans carry counts and ids only, so a failure in the retrieval pipeline can be diagnosed.
+- [x] **KOBS-01**: Prometheus scrapes the knowledge API and worker and the embedder; metrics cover search latency by stage, top-score distribution, empty-result rate, ingest stage time, dirty-queue backlog and index freshness, and embedder latency; spans carry counts and ids only, so a failure in the retrieval pipeline can be diagnosed.
 - [x] **KOBS-02**: A provisioned Grafana dashboard shows those metrics.
 
 ### Documentation
@@ -103,7 +103,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RET-07 | Phase 6 | Complete |
 | FRESH-01 | Phase 7 | Complete |
 | FRESH-02 | Phase 7 | Complete |
-| KOBS-01 | Phase 8 | Pending |
+| KOBS-01 | Phase 8 | Complete |
 | KOBS-02 | Phase 8 | Complete |
 | RET-06 | Phase 8 | Complete |
 | RET-08 | Phase 8 | Pending |
