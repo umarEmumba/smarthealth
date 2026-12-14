@@ -823,6 +823,93 @@
         <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-1</span></p>
       </div>
 
+      <!-- PB-2 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-2 Local embedding model</h3><span class="chip high">owner decided</span></div>
+        <div class="chosen">Local <code>all-MiniLM-L6-v2</code>, 384 dimensions, served by the embedder service</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted"><code>bge-small-en-v1.5</code>, the first choice (14.80 chunks per second at the container limits, 1.3 percent under the 15 threshold, hit@1 17) &middot; <code>bge-base</code> (about four times the cost) &middot; hosted embedding APIs (the text would leave the machine)</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">Measured at the embedder container&rsquo;s limits (768 MiB, 2 CPUs, no network, three runs, medians): MiniLM 25.54 chunks per second, p95 3.78 ms, peak RSS 346.5 MiB, hit@1 18 against 17, passing every threshold. The owner accepted the computed outcome (Phase 4 owner decision 3, 2026-12-07). Retrieval needs embeddings, not generation, so a local model fits.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">The 256-token window: chunks are capped near 200 tokens, which limits the context one chunk carries. A model change is a full re-embed because the model is part of every content hash, and the index holds a mixed-vector window while it runs (search does not filter by model). The dimension (384) is fixed by a check constraint and the column type. The Dockerfile default model still reads <code>bge-small-en-v1.5</code>; MiniLM is set by the Compose build arguments.</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">No full model-change re-embed has been run on the live stack; the roughly 696 s duration is derived from the measured throughput, not observed. A different dimension is a one-way door with no tooling and no test.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-2; <a href="knowledge-runbook.md">knowledge-runbook.md</a> for the re-embed and revert</span></p>
+      </div>
+
+      <!-- PB-3 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-3 Own retrieval code with a LangChain adapter</h3><span class="chip med">owner approved the pin; shape pending</span></div>
+        <div class="chosen">The project&rsquo;s own SQL and pgvector search, with a <code>langchain-core</code> retriever adapter over the same service</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">LangChain or LlamaIndex end to end for parsing, chunking, storing and retrieving</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">The scope rule has to run in the same SQL statement as the vector ordering, with fail-closed claim handling and no query text in logs. Own code makes those properties directly testable (PB-8). The adapter gives Week 5 a retriever interface for LangGraph without a rewrite; LangGraph and the LLM provider are Week 5 and are not built.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">More own code to maintain. <code>langchain-core</code> 1.9.4 sits in a separate <code>retriever</code> extra with a 13-package dependency tree, approved per package and installed in the host environment only; no service image installs it. The adapter is async only and refuses to run when a LangChain or LangSmith tracing variable is set, because a tracing callback would receive the query text.</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">The adapter has not been exercised inside a LangGraph graph or with an LLM provider; that is Week 5.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-3</span></p>
+      </div>
+
+      <!-- PB-4 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-4 Temporal over Celery for ingestion and sync</h3><span class="chip med">pending owner acceptance</span></div>
+        <div class="chosen">Temporal workflows on <code>knowledge-tq</code> in a <code>knowledge-worker</code>, with two Schedules; Celery is not used for them</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">Celery chains with a beat schedule</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">Durable per-document status, recovery after a worker kill (a staged generation is not lost and an activity retry cannot duplicate rows), Schedules with an overlap policy, deterministic workflow ids that stop two runs of one id overlapping, and visibility in the Temporal UI. Every sync round is a child of one <code>ingest-corpus</code> run, so there is one catalog writer. The project rule: Temporal for durable multi-step work, Celery for discrete jobs.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">One more worker service to run. The drain Schedule starts about 2,880 idle executions a day by its interval, history volume that has not been measured. Chunk text and vectors never travel through Temporal history; activities exchange ids, hashes and counts.</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">Temporal history volume from idle drain rounds, and why the recorded drain count is below what the interval implies, were not examined.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-4</span></p>
+      </div>
+
+      <!-- PB-5 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-5 Separate memory-capped embedder</h3><span class="chip high">owner confirmed</span></div>
+        <div class="chosen">The embedder runs as its own container with a hard memory limit, reached over the Compose network only, with no published host port</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">Embedding inside the knowledge process or image with one worker (the D-08 fallback, planned and not built)</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">The Phase 4 topology rule chose a separate container if the Docker VM stayed within the band at idle. The projection was 72.9 percent against 58.2 percent idle, within the 83 percent band, and the owner confirmed it at 04-09. Realized after deployment: 61.16 percent of the VM with 30 containers idle, 11.74 points under the projection (informational, not re-decided). A separate process also keeps the model&rsquo;s memory out of the API workers.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">One more container and a network hop on the search path. When the embedder is down, search answers 503, not degraded results; the in-process fallback was not built, so there is no second path.</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">The outage and slow-stage drills were not run (owner no-go), so the behaviour with the embedder down is covered by unit tests and by design, not by a live drill.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-5</span></p>
+      </div>
+
+      <!-- PB-6 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-6 De-identification and the appointment interpretation</h3><span class="chip med">pending owner acceptance</span></div>
+        <div class="chosen">Appointment policy and vocabulary from documents only; no appointment rows, slot state or Patient-service data</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">Embedding appointment rows, de-identified appointment aggregates, or slot rows</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">Appointment and slot state is PHI-adjacent and fast-moving, so a vector copy can only be stale or wrong; live availability belongs to an API call at answer time in Week 5. An allow-list of fields per entity type drops anything else, the knowledge service has no client for the Patient service, and a canary test with decoy ids asserts none reaches the output.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">The index cannot answer a question about a specific appointment or free slot. A rule-based PHI scrubber was deliberately not built. The name-safety rule refuses some real names: 1,691 catalog entities fail it and are not indexed.</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">Design intent on synthetic data only; not assessed against HIPAA or ISO/IEC 27001:2022 Annex A. Any mapping is for the control owner to verify against the official text.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-6</span></p>
+      </div>
+
+      <!-- PB-7 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-7 Availability as templates</h3><span class="chip med">pending owner acceptance</span></div>
+        <div class="chosen">Weekly availability templates rendered as sentences in the clinic&rsquo;s local time, never slot rows or booked/free state</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">Embedding open and booked slot rows to find the next free slot semantically</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">Slot state changes on every booking, so a vector copy goes stale at once and, in a peak booking window, would trigger thousands of re-embeds. The template is stable and re-embeds only when a provider changes it. Scheduling keeps ownership of slot state.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">No slot-level answer from retrieval. Creating a template emits no event (OD-7-4), so a new template reaches the index through the full Schedule only, which can take up to the scheduled bound (960 s by default).</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">The Provider-outbox-to-Kafka (Debezium) leg was not verified while Debezium was down (OD-7-3), so how fast a template edit reaches the index through the event path is not shown.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-7</span></p>
+      </div>
+
+      <!-- PB-8 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-8 SQL-level authorization</h3><span class="chip med">planner, owner amended</span></div>
+        <div class="chosen">Role and clinic from the verified token, applied in the same SQL statement as the vector ordering and the active-generation join</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">Post-filtering the top results in application code</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">A post-filter after an approximate search can return fewer than k rows or leak a row filtered late; with the predicate in the statement, a row a caller may not see is never selected. A malformed clinic claim fails closed (403) and is never read as no clinic (owner amendment, 2026-12-12).</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">OD-2 is a clinic-unbound exception: a patient with no clinic claim sees public rows of every clinic, because two reviewed golden queries ask that way; it is pending owner acceptance. The filtered HNSW search needs iterative scan settings per transaction (<code>relaxed_order</code> and <code>ef_search</code> 40), and recall under a filter is limited (PB-1).</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">The matrix covers four roles by two clinics against seeded data; it is not a penetration test, and live ANN recall under a filter is below the golden floors.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-8</span></p>
+      </div>
+
+      <!-- PB-9 -->
+      <div class="card">
+        <div class="card-top"><h3>PB-9 Sync-plus-event freshness</h3><span class="chip med">owner for retention; rest pending</span></div>
+        <div class="chosen">A drain round every 30 s and a full round every 900 s, plus a <code>knowledge-index</code> Kafka consumer that only marks providers dirty; content is re-read from the export routes</div>
+        <p class="kv"><span class="k">Alternatives</span><span class="v muted">Using the Kafka payload as the content &middot; an event-only design with no scheduled sync</span></p>
+        <p class="kv"><span class="k">Why this</span><span class="v">Events carry ids and timestamps only, and Clinic, Department and provider-profile edits emit none, so content must be re-read from the owners. The full round backstops lost or skipped events. Delivery is at-least-once with an idempotent effect (a processed-event row in the same transaction). Documented delays: 120 s on the event path, 960 s by default on the scheduled path.</span></p>
+        <p class="kv"><span class="k">Tradeoff</span><span class="v muted">Delta activation is deferred (OD-7-2): every changed provider rewrites its rows, about 5 s of carry-over per change-bearing round. Catalog retention is keep-0 (owner, OD-7-1): a catalog rollback is a re-sync, not a re-activation. Template creation emits no event (OD-7-4). Every round re-walks all exports.</span></p>
+        <p class="kv"><span class="k">Open or unverified</span><span class="v muted">KNFR-04 is not met on the fixed cadence rule (68 ok full rounds in 24 h against 90); the event path (43.8 s) and the overlap case (13.8 s) are single samples inside 120 s; the 900 s scheduled wait was never observed end to end; the Debezium leg is unverified (OD-7-3); Phase 7 remains human_needed.</span></p>
+        <p class="kv" style="margin-bottom:0"><span class="k">Record</span><span class="v muted"><a href="knowledge-retrieval-decisions.md">knowledge-retrieval-decisions.md</a>, PB-9</span></p>
+      </div>
     </div>
   </section>
 
@@ -1566,6 +1653,58 @@
       <div class="answer">
         <p>Honestly: the local stack uses Temporal's <code>auto-setup</code> image and single-node Kafka and a single Postgres container (hosting all seven service databases) for developer convenience &mdash; that's labeled as dev-only, not a production deployment. Production-shaping (separate Temporal schema management, replicated brokers, a Postgres instance per service, non-root application containers, resource limits) is called out as a decision to document rather than something silently claimed. Being explicit about this is part of the reliability story, not a gap.</p>
         <p>Phase 3 adds more dev-only shapes: Kafka Connect and Debezium with a replication slot per database (the slots retain WAL while Connect is down, capped at 2 GB), Kafka, Schema Registry and the Connect REST API without authentication on the Compose network (production would need SASL and TLS, ACLs per consumer group and authenticated Connect access), classic RabbitMQ queues, and containers that run as root (accepted for now by the user; the Semgrep missing-user findings stand).</p>
+      </div>
+    </details>
+
+    <h3 style="margin:30px 0 6px;font-size:18px;font-weight:650">Part B questions (knowledge retrieval)</h3>
+    <p class="sec-sub" style="margin-bottom:16px">Answers drawn from <a href="knowledge-retrieval-decisions.md">the decision record</a>, <a href="knowledge-nfr.md">the NFR page</a>, <a href="knowledge-runbook.md">the runbook</a> and <a href="part-b-prd.md">the PRD</a>. Where something was not run or not verified, the answer says so beside the claim.</p>
+
+    <details class="qa">
+      <summary>Why pgvector and not a separate vector database?</summary>
+      <div class="answer">
+        <p>pgvector runs inside the Postgres the platform already operates, in its own <code>knowledge_db</code> that only the knowledge service writes (PB-1). The deciding reason is the scope rule: the role and clinic predicate has to sit in the same SQL statement as the vector ordering, so a row a caller may not see is never selected. A separate vector database or MongoDB vector search offers no SQL predicate to put there. It is also one fewer service to run, secure and back up, and no text leaves the machine. The scale is small: about 38,000 chunks on the live index at the Phase 8 measurement.</p>
+        <p>The cost: the image swap was blocking and costly to reverse, the service shares the Postgres host, and HNSW recall on the live index is below the golden floors (KNFR-02 is not met; the cause is unproven, and exact mode or a REINDEX is an open owner decision). A <code>knowledge_db</code>-only restore from backup is unverified.</p>
+      </div>
+    </details>
+
+    <details class="qa">
+      <summary>How is a patient kept away from staff chunks and from another clinic&rsquo;s documents?</summary>
+      <div class="answer">
+        <p>Role and clinic come from the verified token, never from the request body (PB-8). The audience predicate, the clinic predicate and the active-generation join sit in the same SQL statement as the ordering by vector distance, so nothing is filtered after the nearest-neighbour step: a late filter could return fewer than k rows or leak a row it filtered late. A patient sees public rows; provider and front desk see public and staff rows; admin sees public, staff and admin rows. A malformed clinic claim fails closed with 403 and is never read as no clinic.</p>
+        <p>The one exception is OD-2: a patient with no clinic claim sees public rows of every clinic, because two reviewed golden queries ask that way. Staff and admin rows never cross clinics for a non-admin. The exception is pending owner acceptance, and the scope matrix (four roles by two clinics against seeded data) is not a penetration test.</p>
+      </div>
+    </details>
+
+    <details class="qa">
+      <summary>How does a provider schedule change reach search?</summary>
+      <div class="answer">
+        <p>Two paths end in the same sync workflow (PB-9). Provider writes a <code>provider.schedule_changed</code> outbox row for a template update, a template deactivation or a provider deactivation; Debezium relays it to <code>smarthealth.provider.events</code>; the <code>knowledge-index</code> consumer group claims the event id in <code>processed_events</code> and marks the provider in <code>dirty_sources</code> in the same transaction. Scheduling does not consume this event; the knowledge-index group does. The event carries ids only, so the next drain round re-reads the content from the Organization and Provider export routes.</p>
+        <p>Delivery is at-least-once with an idempotent effect: a duplicate finds its claim already present and changes nothing. A full round every 900 s backstops lost events, and template creation emits no event (OD-7-4), so a new template arrives through the full Schedule only. Promised delays are 120 s on the event path and 960 s on the scheduled path. Measured: the event path took 43.8 s and the overlap case 13.8 s, both single samples, and KNFR-04 is not met (see the last answer). The Debezium leg (Provider outbox to Kafka) is unverified (OD-7-3), and Phase 7 verification is human_needed.</p>
+      </div>
+    </details>
+
+    <details class="qa">
+      <summary>What happens when the embedder is down?</summary>
+      <div class="answer">
+        <p>The search API answers 503 with a <code>Retry-After</code> header, never an empty result list, which a caller would read as nothing relevant (PB-5). The scope is resolved first, so a denied request answers 403 without calling the embedder. There is no in-process fallback (it was planned and not built), so search is unavailable rather than degraded. That behaviour is covered by unit tests and by design.</p>
+        <p>The embedder outage and slow-stage drills were not run (an owner decision in Phase 8), so diagnosing an induced failure from the metrics, traces and dashboard is not shown. What the owner did check: the Grafana dashboard &ldquo;SmartHealth &middot; Knowledge retrieval&rdquo; was visible and showing data, recorded in 08-VERIFICATION.</p>
+      </div>
+    </details>
+
+    <details class="qa">
+      <summary>How do I re-embed after a model change, and how do I roll back?</summary>
+      <div class="answer">
+        <p>A model change is a full re-embed through the normal ingest path, because the model is part of every content hash, so the next run re-embeds everything. Changed together: the four embedder build arguments, <code>KNOWLEDGE_EMBEDDING_MODEL</code>, a <code>SUPPORTED_MODELS</code> entry and the relevance pins. While it runs the index holds a mixed-vector window: some sources hold new-model vectors and others old ones, and search does not filter by model. About 696 s is a derived estimate from the measured throughput, not an observed run. The steps are in <a href="knowledge-runbook.md">the runbook</a>.</p>
+        <p>To roll back: a failed or killed run rolls back by itself, because the generation flips in one transaction and the previous generation stays visible. After activation, no tool re-activates a retired generation (OD-9-1): revert the build arguments and the setting and re-ingest, which is a second full re-embed. Documents keep one retired generation and catalog sources keep none. This was not rehearsed on the live stack, a <code>knowledge_db</code>-only restore is unverified, and a model with another dimension needs a migration. It is a known deviation from the ROADMAP wording of Phase 9 criterion 2, for the owner to accept.</p>
+      </div>
+    </details>
+
+    <details class="qa">
+      <summary>What was measured, and what is not met?</summary>
+      <div class="answer">
+        <p>KNFR-01 (search latency) and KNFR-03 (ingest throughput) are met. KNFR-01: p95 67.8, 53.2 and 51.0 ms against 200 ms and p99 245.2, 284.5 and 152.5 ms against 500 ms, in three runs of 480 requests. KNFR-03: 55.1 chunks per embed-second against 10, and 98.5 percent of full sync rounds within the 60 s allowance against 95 percent.</p>
+        <p>KNFR-02 is not met on the live index: hit@3 0.6389 against 0.85, hit@5 0.6944 against 0.9 and MRR 0.5542 against 0.75, with 17 of the 36 in-scope queries abstained. The Phase 6 clean-store scores (0.889, 0.972 and 0.800) are context only and were not re-run; the leading suspect, a live ANN overlap of about 0.614, is unproven. KNFR-04 is not met on the fixed cadence rule: 68 ok full rounds in 24 h against 90 of 96, because the full Schedule had run for about 14 h. No target was lowered.</p>
+        <p>Not run: the embedder outage and slow-stage drills, and the D-15 full regression (OD-9-4); the owner runs one full regression after the Week 5 work, so the full suites are unverified. The requirement-to-code table in <a href="part-b-prd.md">the PRD</a> checks that files exist, not that tests pass.</p>
       </div>
     </details>
   </section>

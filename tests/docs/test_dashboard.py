@@ -464,7 +464,7 @@ PB_DECISIONS = {
     "PB-9": "Sync-plus-event freshness",
 }
 
-PB_CARDS_EXPECTED = ("PB-1",)
+PB_CARDS_EXPECTED = tuple(PB_DECISIONS)
 
 
 def _pb_card(decisions: str, pb_id: str) -> str:
@@ -482,3 +482,94 @@ def test_part_b_decision_cards_present(html: str) -> None:
         for label in ("Alternatives", "Why this", "Tradeoff"):
             assert f'<span class="k">{label}</span>' in card, (pb_id, label)
         assert "knowledge-retrieval-decisions.md" in card, pb_id
+
+
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+QA_PART_B_HEADING = "Part B questions (knowledge retrieval)"
+
+
+def _plain(fragment: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragment)).replace("&amp;", "&").replace("&rsquo;", "'").replace("&mdash;", "-").replace("&middot;", "·")
+
+
+def _part_b_qa(html: str) -> str:
+    qa = _section(html, "qa")
+    assert QA_PART_B_HEADING in qa, "the Part B Q&A group heading is missing"
+    return qa[qa.index(QA_PART_B_HEADING) :]
+
+
+def test_part_b_cards_are_in_one_group_and_titles_are_canonical(html: str) -> None:
+    decisions = _section(html, "decisions")
+    titles = re.findall(r"<h3>(PB-\d)[ :]([^<]*)</h3>", decisions)
+    assert [pb_id for pb_id, _ in titles] == list(PB_DECISIONS), titles
+    for pb_id, title in titles:
+        assert title.strip() == PB_DECISIONS[pb_id], (pb_id, title)
+    assert decisions.index("Part B decisions (Week 4)") < decisions.index("<h3>PB-1 ")
+
+
+def test_qa_covers_part_b_themes(html: str) -> None:
+    qa = _section(html, "qa").lower()
+    for needle in (
+        "pgvector",
+        "embedder",
+        "clinic",
+        "provider.schedule_changed",
+        "re-embed",
+        "roll back",
+        "not met",
+        "not shown",
+        "unverified",
+    ):
+        assert needle in qa, needle
+    blocks = re.findall(r'<details class="qa"[^>]*>', _part_b_qa(html))
+    assert 5 <= len(blocks) <= 7, len(blocks)
+
+
+def test_part_b_honesty_items_present(html: str) -> None:
+    text = _plain(html)
+    for needle in (
+        "KNFR-02",
+        "KNFR-04",
+        "not met",
+        "drills",
+        "not shown",
+        "Debezium",
+        "unverified",
+        "human_needed",
+        "no tool re-activates",
+        "D-15",
+        "not run",
+    ):
+        assert needle in text, needle
+    # Neither unmet requirement is ever called met (a met claim within 40 characters of its name).
+    assert not re.search(r"KNFR-0[24][^.]{0,40}\bmet\b", text.replace("not met", "NOT-M"))
+    assert not re.search(r"KNFR-0[24][^.]{0,60}met (?:its|the) target", text)
+    # The retrieval verdicts that are met are named as such, and the phase gate is not claimed.
+    assert re.search(r"KNFR-01 and KNFR-03[^.]{0,20}\bmet\b", text)
+    assert not re.search(r"drills? (?:were|was) (?:run|shown)", text)
+
+
+def test_part_b_links_resolve_and_cover_runbook_and_prd(html: str) -> None:
+    hrefs = re.findall(r'href="([^"#]+\.md)(?:#[^"]*)?"', html)
+    for target in ("knowledge-retrieval-decisions.md", "knowledge-runbook.md", "part-b-prd.md"):
+        assert target in hrefs, target
+        assert (DOCS / target).is_file(), target
+    for href in set(hrefs):
+        assert (DOCS / href).is_file(), href
+    assert "knowledge-runbook.md" in _part_b_qa(html) and "part-b-prd.md" in _part_b_qa(html)
+
+
+def test_part_b_numbers_come_from_the_record(html: str) -> None:
+    """Every number on a Part B card and in a Part B Q&A answer occurs in the decision record or
+    the NFR page (no figure from memory). Identifiers such as PB-1, OD-7-2, KNFR-02 and D-15 are
+    not numbers."""
+    source = (DOCS / "knowledge-retrieval-decisions.md").read_text(encoding="utf-8") + "\n" + (DOCS / "knowledge-nfr.md").read_text(encoding="utf-8")
+    decisions = _section(html, "decisions")
+    cards = [c for c in re.split(r'(?=<div class="card">)', decisions) if re.search(r"<h3>PB-\d ", c)]
+    assert len(cards) == len(PB_DECISIONS)
+    scope = _plain("\n".join(cards) + "\n" + _part_b_qa(html))
+    scope = re.sub(r"\b(?:PB|OD|KNFR|KNW|ING|RET|FRESH|KOBS|KDOC|D|P|OD-\d)-?\d+(?:[-.]\d+)*(?:\.\.\d+)?\b", " ", scope)
+    scope = re.sub(r"\b[a-z_]+\d+[a-z_\d]*\b|\bsha\d+\b|\bv\d+(?:\.\d+)?\b", " ", scope, flags=re.IGNORECASE)
+    numbers = set(re.findall(r"(?<![\w.-])\d[\d,]*(?:\.\d+)?(?![\w-])", scope))
+    missing = sorted(n for n in numbers if n not in source and n.replace(",", "") not in source)
+    assert not missing, f"numbers not in the decision record or NFR page: {missing}"
