@@ -194,7 +194,7 @@ Plans:
 - No deep research is needed. Reuse the v1.0 shared consumer base: `claim_event` in the same transaction as the effect, the DLQ conventions and start-offset pinning. Register the new topic and consumer group in the event catalog.
 - If time runs short, FRESH-02 is the easiest item to defer, because the sync alone also catches schedule changes, only later. Moving it out of v2.0 needs the owner's decision.
 
-**Plans**: 9/10 plans executed (owner checkpoints: OD-7-1 retention policy in 07-03, live purge go/no-go in 07-08)
+**Plans**: 10/10 plans executed (owner checkpoints: OD-7-1 retention policy in 07-03, live purge go/no-go in 07-08)
 
 Plans:
 **Wave 1**
@@ -219,7 +219,7 @@ Plans:
 - [x] 07-09-PLAN.md — Live freshness e2e through the gateway (event path within the promise, replay, burst, scheduled path, deactivation, DLQ on per-test topics), Phase 5 e2e Schedule pause, Phase 7 decision record (FRESH-01, FRESH-02) (wave 6)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 07-10-PLAN.md — Regression against the Phase 6 baseline, Semgrep, atlas-code-reviewer-agent gate (incl. the Phase 6 CR-01 fix) (wave 7)
+- [x] 07-10-PLAN.md — Regression against the Phase 6 baseline, Semgrep, atlas-code-reviewer-agent gate (incl. the Phase 6 CR-01 fix) (wave 7)
 
 ### Phase 8: Retrieval Observability and Measured NFRs
 
@@ -278,6 +278,6 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 4. Knowledge Foundation | v2.0 | 11/11 | Complete    | 2026-12-08 |
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
-| 7. Index Freshness | v2.0 | 9/10 | In Progress|  |
+| 7. Index Freshness | v2.0 | 10/10 | In Progress|  |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 0/TBD | Not started | - |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |

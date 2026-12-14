@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 07
 current_phase_name: Index Freshness
-status: executing
-stopped_at: Completed 07-09-PLAN.md
-last_updated: "2026-12-13T18:47:13.392Z"
+status: verifying
+stopped_at: Completed 07-10-PLAN.md with status partial (e2e escalation)
+last_updated: "2026-12-14T01:39:01.643Z"
 last_activity: 2026-12-13
 last_activity_desc: Phase 07 execution started
-state_head: 13774c0ae776a9f0876a24b91b307257a5d12094
+state_head: 5fad915c32eb09c3bcb46c2dfe6e1d278e15e65a
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 41
-  completed_plans: 40
+  completed_plans: 41
   percent: 50
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 Phase: 07 (Index Freshness) — EXECUTING
 Plan: 10 of 10
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-13 — Phase 07 execution started
 
 Progress: [█████░░░░░] 50%
@@ -103,6 +103,7 @@ Progress: [█████░░░░░] 50%
 | Phase 07 P07 | 25min | 2 tasks | 7 files |
 | Phase 07 P08 | 15min | 1 tasks | 3 files |
 | Phase 07 P09 | 35min | 3 tasks | 6 files |
+| Phase 07 P10 | 5h | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -178,6 +179,7 @@ Recent decisions affecting current work:
 - [Phase 07]: 07-09: live e2e through the gateway: event path 54.4 s and 51.7 s (promise 120 s), replay no-op, burst one marker event_count 10, scheduled path round 54.8 to 79.4 s after trigger (900 s wait unmeasured), DLQ on per-test topics; wave gate 10 passed; Provider-outbox-to-Kafka leg still unverified (OD-7-3)
 - [Phase 07]: 07-09: partial queries (name only, name+department+clinic) abstained and missed a freshly indexed provider on the live stack; e2e queries with the whole rendered record and asserts on returned text; cause unproven (ANN recall vs embedding), relates to the Phase 6 HNSW recall follow-up
 - [Phase 07]: 07-09: OD-7-2 to OD-7-8 recorded in the decision record and PROJECT.md as Pending owner acceptance (planner resolutions, no owner answer on record); OD-7-1 owner answer b-and-c; one throwaway admin account created and deleted under owner authorization (2026-12-13)
+- [Phase 07]: 07-10: stale Phase 1.1 knowledge-tables invariant fixed in tests/libs/test_service_isolation.py (42d57c3); one intermittent new e2e failure (test_deactivated_clinic_leaves_search) escalated, compare exit 1
 
 ### Pending Todos
 
@@ -219,6 +221,7 @@ Carried from v1.0 (open follow-ups, condensed; full wording in the git history o
 - [Carried from v1.0]: Known test caveats are pre-existing, not regressions: the macOS fork SIGTRAP class in subprocess tests, and the deselected `tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway`.
 - [Carried from v1.0]: The live `visit-downstream` DLQ holds poison records for deleted test visits. Never run `scripts/replay_dlq.py --apply` without `--event-id` or `--error-type`.
 - [Carried from v1.0]: The Temporal Schedule `scheduling-schedule-change-poller` is paused on the live stack (user decision 2026-11-10). Unpause it before any demo that relies on schedule-change propagation into Scheduling.
+- Phase 7 gate: tests/e2e/test_knowledge_freshness.py::test_deactivated_clinic_leaves_search fails intermittently (cause not established; module also hung once in the replay test); owner decision needed before Phase 7 is closed. Leftovers from killed runs: throwaway admin phase7-e2e-throwaway-6b622e2f, p3test.* Kafka topics, one dirty_sources marker.
 
 ### Roadmap Evolution
 
@@ -244,8 +247,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-13T18:47:13.299Z
-Stopped at: Completed 07-09-PLAN.md
+Last session: 2026-12-14T01:39:01.572Z
+Stopped at: Completed 07-10-PLAN.md with status partial (e2e escalation)
 Resume file: None
 
 ## Operator Next Steps
