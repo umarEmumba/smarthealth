@@ -93,7 +93,7 @@ Dates are the completion dates in the ROADMAP Progress table.
 | 6 | Scoped semantic search and relevance: cited search, filtered HNSW, golden set, bounds, LangChain adapter | RET-01 to RET-05, RET-07 | Complete | 2026-12-13 |
 | 7 | Index freshness: scheduled catalog sync and the `provider.schedule_changed` consumer | FRESH-01, FRESH-02 | Executed; verification human_needed | - |
 | 8 | Retrieval observability and measured NFRs: metrics, traces, dashboard, NFR measurements, end-to-end test | KOBS-01, KOBS-02, RET-06, RET-08 | Complete, with caveats: KNFR-02 and KNFR-04 not met, drills not run | 2026-12-14 |
-| 9 | Part B documentation and decision record: architecture docs, README, ERD, dashboard, runbook, this PRD | KDOC-01 to KDOC-03 | Verified 2026-12-14, with an accepted deviation: criterion 2 rollback half (no re-activation tool, no live rehearsal); D-15 not run; ROADMAP completion pending | - |
+| 9 | Part B documentation and decision record: architecture docs, README, ERD, dashboard, runbook, this PRD | KDOC-01 to KDOC-03 | Complete, with an accepted deviation: criterion 2 rollback half (no re-activation tool, no live rehearsal); D-15 not run | 2026-12-14 |
 
 ## Part B decisions
 
