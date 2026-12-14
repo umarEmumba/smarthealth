@@ -269,7 +269,7 @@ Plans:
 
 - The docs state only what the code does and what was measured, with unverified items listed next to the claims they qualify (v1.0 practice).
 
-**Plans**: 4/7 plans executed
+**Plans**: 5/7 plans executed
 
 Plans:
 
@@ -277,7 +277,7 @@ Plans:
 - [x] 09-02-PLAN.md — architecture.md section 11 and the architecture.html Part B view, RBAC equal to ROLE_AUDIENCES, name guards (KDOC-01)
 - [x] 09-03-PLAN.md — knowledge_db in the ERD (md and html) and Part B in the README with settings and count guards (KDOC-01)
 - [x] 09-04-PLAN.md — decision record PB-1 to PB-9 with assumptions and tradeoffs, Phase 9 part, stale dashboard-check wording fixed (KDOC-01)
-- [ ] 09-05-PLAN.md — re-embed and rollback runbook per OD-9-1, model-change hash test, runbook guards (KDOC-02)
+- [x] 09-05-PLAN.md — re-embed and rollback runbook per OD-9-1, model-change hash test, runbook guards (KDOC-02)
 - [ ] 09-06-PLAN.md — Architecture & Decision dashboard v5 · Part B: roadmap, nine decision cards, three flow figures, Q&A, rewritten tests (KDOC-02)
 - [ ] 09-07-PLAN.md — consistency guard, KDOC trace rows, REQUIREMENTS note fix, Phase 9 decisions, Semgrep, code review, gate record with D-15 not run (KDOC-01..03)
 
@@ -295,4 +295,4 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
 | 7. Index Freshness | v2.0 | 10/10 | In Progress|  |
 | 8. Retrieval Observability and Measured NFRs | v2.0 | 9/9 | Complete    | 2026-12-14 |
-| 9. Part B Documentation and Decision Record | v2.0 | 4/7 | In Progress|  |
+| 9. Part B Documentation and Decision Record | v2.0 | 5/7 | In Progress|  |

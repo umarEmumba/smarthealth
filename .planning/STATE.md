@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 09
 current_phase_name: Part B Documentation and Decision Record
 status: executing
-stopped_at: Completed 09-04-PLAN.md
-last_updated: "2026-12-14T13:44:41.492Z"
+stopped_at: Completed 09-05-PLAN.md
+last_updated: "2026-12-14T13:49:05.716Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 09 execution started
-state_head: 4eac7c34b558db36094ff64d7b54caba2c1381a0
+state_head: 9428c249576f216cebd5ddb4954d42caec7631ec
 progress:
   total_phases: 6
   completed_phases: 4
   total_plans: 57
-  completed_plans: 54
+  completed_plans: 55
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 09 (Part B Documentation and Decision Record) — EXECUTING
-Plan: 5 of 7
+Plan: 6 of 7
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 09 execution started
 
@@ -118,6 +118,7 @@ Progress: [███████░░░] 67%
 | Phase 09 P02 | about 3h (incl. session pause) | 2 tasks | 3 files |
 | Phase 09 P03 | 20min | 2 tasks | 4 files |
 | Phase 09 P04 | 25 min | 2 tasks | 3 files |
+| Phase 09 P05 | 30min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -208,6 +209,7 @@ Recent decisions affecting current work:
 - [Phase 09]: 09-02: Part B checks live in tests/docs/test_part_b_docs.py; test_phase3_docs.py unedited; section 11 inherits Phase 3 guards
 - [Phase 09]: 09-03: README Part B defaults are compared with the field defaults the settings classes declare, not only with a text search of the code
 - [Phase 09]: 09-04: OD-9-1 and OD-9-4 recorded as owner decisions of 2026-12-14; OD-9-2, OD-9-3, OD-9-5 and guard design recorded as planner resolutions pending owner acceptance in docs/knowledge-retrieval-decisions.md P9.1
+- [Phase 09]: 09-05: runbook states rollback as it exists (OD-9-1): automatic for a failed run, revert and re-ingest after activation, no re-activation tool, not rehearsed; criterion-2 deviation recorded in the runbook for owner acceptance at 09-07
 
 ### Pending Todos
 
@@ -275,8 +277,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T13:44:41.389Z
-Stopped at: Completed 09-04-PLAN.md
+Last session: 2026-12-14T13:49:05.603Z
+Stopped at: Completed 09-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
