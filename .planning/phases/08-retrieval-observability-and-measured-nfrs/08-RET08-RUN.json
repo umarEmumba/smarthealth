@@ -1,0 +1,52 @@
+{
+  "plan": "08-06",
+  "owner_answer": {
+    "option": "go-create",
+    "owner": "Umar Hanif Khan (the user)",
+    "date": "2026-12-14",
+    "reply_verbatim": "go-create",
+    "a": "A2 throwaway admin",
+    "b": "B2 test-created accounts",
+    "d_backup": "not approved",
+    "recorded_before_run": true,
+    "recorded_at": "2026-12-14T07:14:13.150009+00:00"
+  },
+  "credentials": {
+    "admin": "throwaway",
+    "users": "created"
+  },
+  "pre_run": {
+    "env_vars_set": [],
+    "schedules_unpaused_before": true,
+    "stack": "gateway healthy"
+  },
+  "runs": [
+    {
+      "run": 1,
+      "started_at": "2026-12-14T07:14:39Z",
+      "ended_at": "2026-12-14T07:14:59Z",
+      "command": "SMARTHEALTH_E2E_REQUIRE_STACK=1 OTEL_SDK_DISABLED=true .venv/bin/python -m pytest tests/e2e/test_knowledge_ingest.py -m e2e -q -s -k scoped_answers",
+      "passed": true,
+      "pytest_result": "1 passed, 3 deselected in 18.76s",
+      "cli": "cli_run_seconds=14.6",
+      "ret08_summary_line": "ret08 staff_hits=20 staff_restricted_cited=['clinic-b-front-desk-procedures', 'staff-escalation-refund-procedure'] public_hits=40 public_restricted_cited=0 public_abstained=2",
+      "generations_created_since_start": {
+        "by_source_kind_and_status": [],
+        "total": 0,
+        "source_ids": [],
+        "baseline_knowledge_db_now": "2026-12-14 07:14:39.400413+00"
+      },
+      "staff_hits": 20,
+      "staff_restricted_cited": [
+        "clinic-b-front-desk-procedures",
+        "staff-escalation-refund-procedure"
+      ],
+      "public_hits": 40,
+      "public_restricted_cited": 0,
+      "public_abstained": 2,
+      "failure": null
+    }
+  ],
+  "passed": true,
+  "d16_note": "No staff positive-control miss on run 1; no re-run made; D-16 live ANN recall question not triggered."
+}
