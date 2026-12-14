@@ -2,7 +2,8 @@
 
 The graph talks to an `LLMProvider`, never to a vendor SDK, so every test runs against the
 deterministic `FakeProvider` and the real Anthropic implementation (10-03) sits behind the same
-protocol in its own module. This module imports no AI library.
+protocol in its own module. This module imports no AI library (the Anthropic module is imported
+lazily inside `build_provider`).
 
 Failures are a closed family: each `ProviderError` subclass carries a fixed `code` and a
 `retryable` flag and is built with no arguments and a fixed message, so nothing from a vendor
@@ -143,19 +144,17 @@ class FakeProvider:
         yield StreamEnd("end_turn")
 
 
-class UnconfiguredProvider:
-    """Stands in for the Anthropic provider when no key is set: the app boots, every chat gets one error."""
-
-    async def stream(self, request: LLMRequest) -> AsyncIterator[StreamItem]:
-        raise ProviderNotConfigured
-        yield  # pragma: no cover - makes this an async generator
-
-
 def build_provider(settings: Any) -> LLMProvider:
-    """Fake for `fake`; for `anthropic` the unconfigured stand-in (10-03 replaces this branch)."""
+    """The fake for `fake`, the Anthropic implementation for `anthropic` (10-03).
+
+    Both are lazy about the key, so the app boots without one; an `anthropic` provider with no key
+    fails each call with `ProviderNotConfigured`. 10-03 Task 2 wraps the result in the bulkhead.
+    """
     if settings.provider == "fake":
         return FakeProvider()
-    return UnconfiguredProvider()
+    from services.knowledge.assistant.providers_anthropic import AnthropicProvider
+
+    return AnthropicProvider(settings)
 
 
 __all__ = [
@@ -174,7 +173,6 @@ __all__ = [
     "StreamEnd",
     "StreamItem",
     "TextDelta",
-    "UnconfiguredProvider",
     "Usage",
     "build_provider",
 ]
