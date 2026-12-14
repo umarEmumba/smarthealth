@@ -698,7 +698,8 @@ Statements the evidence had overtaken, corrected in Phase 9 and cited to a recor
 - `docs/knowledge-retrieval-decisions.md`, P8.5 item 6: reworded the same way.
 - `docs/knowledge-nfr.md`, the "What the evidence shows, and what it does not" paragraph: the visual-check clause only. No KNFR-01 to KNFR-04 requirement row and no verdict was touched.
 - `README.md`: the stale scrape-target and dashboard counts were corrected by plan 09-03.
-- Not corrected here, listed for the 09-07 gate: the dashboard roadmap block that still marks Phase 3 as the active phase (the dashboard plan owns it), and the Phase 8 note and the KOBS-02 row in `.planning/REQUIREMENTS.md` and the matching Key Decisions row in `.planning/PROJECT.md`, which still call the dashboard check pending (planning files that belong to the owner and the verifier).
+- `docs/architecture-dashboard.html`: the roadmap block that marked Phase 3 as the active phase was corrected by plan 09-06 (Phase 8 reads complete with owner overrides, Phase 7 reads executed with verification `human_needed`, Phase 9 is the active phase).
+- `.planning/REQUIREMENTS.md` (the KOBS-02 traceability status and gap (2) of the Phase 8 close-out note) and the matching Phase 8 row of Key Decisions in `.planning/PROJECT.md`: corrected by plan 09-07 to say the owner checked the rendered dashboard, citing `08-VERIFICATION.md`. The owner may keep or revert that wording edit (OD-9-5). No KDOC checkbox was ticked.
 
 ### P9.3 Carried forward
 

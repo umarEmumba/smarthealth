@@ -140,9 +140,9 @@ The traceability gate checks that each mapped path exists and that each test fil
 | RET-08 | Complete: passed on one live run | `services/knowledge/api/search.py`, `services/knowledge/scope.py`, `services/gateway/routing.py` | none | `tests/e2e/test_knowledge_ingest.py::test_staff_and_public_users_get_cited_correctly_scoped_answers_through_the_gateway` |
 | KOBS-01 | Complete: drills not run (diagnosis of an induced failure not shown) | `services/knowledge/search/metrics.py`, `services/embedder/app.py`, `infra/prometheus.yml`, `scripts/knowledge_drill.py` | `tests/knowledge/test_metric_labels.py`, `tests/infra/test_prometheus_config.py`, `tests/knowledge/test_knowledge_drill_script.py` | `tests/e2e/test_knowledge_metrics.py`, `tests/e2e/test_knowledge_trace.py` |
 | KOBS-02 | Complete: owner checked the rendered dashboard, recorded in 08-VERIFICATION | `infra/grafana/dashboards/smarthealth-knowledge-retrieval.json` | `tests/infra/test_grafana_provisioning.py` | none |
-| KDOC-01 | Phase 9 in progress; not yet verified; rows completed at the 09-07 gate | `docs/architecture.md`, `docs/architecture.html`, `README.md`, `docs/erd.md`, `docs/erd.html`, `docs/knowledge-retrieval-decisions.md` | `tests/docs/test_phase3_docs.py` | none |
-| KDOC-02 | Phase 9 in progress; not yet verified; rows completed at the 09-07 gate | `docs/architecture-dashboard.html` | `tests/docs/test_dashboard.py` | none |
-| KDOC-03 | Phase 9 in progress; not yet verified; rows completed at the 09-07 gate | `docs/part-b-prd.md` | `tests/docs/test_part_b_traceability.py` | none |
+| KDOC-01 | Phase 9: documentation and guards in place; not yet verified; verification pending | `docs/architecture.md`, `docs/architecture.html`, `README.md`, `docs/erd.md`, `docs/erd.html`, `docs/knowledge-retrieval-decisions.md` | `tests/docs/test_phase3_docs.py`, `tests/docs/test_part_b_docs.py`, `tests/docs/test_part_b_readme_erd.py`, `tests/docs/test_part_b_decision_record.py`, `tests/docs/test_part_b_consistency.py` | none |
+| KDOC-02 | Phase 9: documentation and guards in place; not yet verified; verification pending | `docs/architecture-dashboard.html`, `docs/knowledge-runbook.md` | `tests/docs/test_dashboard.py`, `tests/docs/test_knowledge_runbook.py`, `tests/knowledge/chunking/test_model_change_hash.py` | none |
+| KDOC-03 | Phase 9: documentation and guards in place; not yet verified; verification pending | `docs/part-b-prd.md` | `tests/docs/test_part_b_traceability.py` | none |
 
 ## Limits of this document
 
