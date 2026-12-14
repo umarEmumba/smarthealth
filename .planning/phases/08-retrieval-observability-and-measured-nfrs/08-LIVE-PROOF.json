@@ -1,0 +1,207 @@
+{
+  "plan": "08-05",
+  "owner_answer": {
+    "option": "go-throwaway",
+    "items": [
+      "A",
+      "B",
+      "C2",
+      "D1"
+    ],
+    "owner": "the user (Umar Hanif Khan)",
+    "date": "2026-12-14",
+    "b_undo_shown": true,
+    "verbatim": "go ahead and start jaeger, reload prometheus, create an admin, leave jaeger running afterwards."
+  },
+  "services_running_before": [
+    "analytics",
+    "analytics-consumer",
+    "billing",
+    "connect",
+    "embedder",
+    "gateway",
+    "grafana",
+    "identity",
+    "kafka",
+    "knowledge",
+    "knowledge-consumer",
+    "knowledge-worker",
+    "mongo",
+    "notification-celery",
+    "notification-consumer",
+    "notification-temporal-worker",
+    "organization",
+    "patient",
+    "postgres",
+    "prometheus",
+    "provider",
+    "rabbitmq",
+    "redis",
+    "scheduling",
+    "scheduling-worker",
+    "schema-registry",
+    "temporal",
+    "temporal-ui",
+    "visit",
+    "visit-consumer",
+    "visit-worker"
+  ],
+  "admin_env_set_before": false,
+  "jaeger_running_before": false,
+  "services_running_after": [
+    "analytics",
+    "analytics-consumer",
+    "billing",
+    "connect",
+    "embedder",
+    "gateway",
+    "grafana",
+    "identity",
+    "jaeger",
+    "kafka",
+    "knowledge",
+    "knowledge-consumer",
+    "knowledge-worker",
+    "mongo",
+    "notification-celery",
+    "notification-consumer",
+    "notification-temporal-worker",
+    "organization",
+    "patient",
+    "postgres",
+    "prometheus",
+    "provider",
+    "rabbitmq",
+    "redis",
+    "scheduling",
+    "scheduling-worker",
+    "schema-registry",
+    "temporal",
+    "temporal-ui",
+    "visit",
+    "visit-consumer",
+    "visit-worker"
+  ],
+  "services_added_vs_before": [
+    "jaeger"
+  ],
+  "services_removed_vs_before": [],
+  "jaeger": {
+    "started": true,
+    "started_at": "2026-12-14T07:09:24Z",
+    "compose_command": "docker compose -f infra/docker-compose.yml up -d jaeger",
+    "answered_within_seconds": 6,
+    "services": [
+      "jaeger-all-in-one",
+      "smarthealth-analytics",
+      "smarthealth-billing",
+      "smarthealth-embedder",
+      "smarthealth-gateway",
+      "smarthealth-identity",
+      "smarthealth-knowledge",
+      "smarthealth-knowledge-worker",
+      "smarthealth-organization",
+      "smarthealth-patient",
+      "smarthealth-provider",
+      "smarthealth-scheduling",
+      "smarthealth-scheduling-worker",
+      "smarthealth-visit",
+      "smarthealth-visit-worker"
+    ],
+    "left_running": true,
+    "note": "Running services already exported to jaeger:4317 and reconnected without any restart (research A2 held); A1 held: embedder spans sit under knowledge.search.embed (asserted by the trace test)."
+  },
+  "trace_e2e": {
+    "passed": 1,
+    "failed": 0,
+    "trace_id": "05921f64b8f353dfcbdb9b0565fa7270",
+    "span_count": 21,
+    "services": [
+      "smarthealth-embedder",
+      "smarthealth-gateway",
+      "smarthealth-identity",
+      "smarthealth-knowledge"
+    ],
+    "stop_condition_reached": null,
+    "command": "SMARTHEALTH_E2E_REQUIRE_STACK=1 OTEL_SDK_DISABLED=true pytest tests/e2e/test_knowledge_trace.py -m e2e -q -s"
+  },
+  "trace_admin": {
+    "mode": "C2 throwaway",
+    "trace_admin_predelete": {
+      "id": "cf43d84d-77c6-4b9d-8db6-829b30bd935e",
+      "role": "admin",
+      "created_at": "2026-12-14 07:09:31.595860+00:00"
+    },
+    "deleted": {
+      "email": "knowledge-trace-throwaway-7f7567e1@example.com",
+      "remaining_rows": 0
+    },
+    "note": "Mongo audit and Redis token state left, as in 07-09"
+  },
+  "prometheus": {
+    "promtool_ok": true,
+    "reload": "sighup",
+    "reload_success": true,
+    "last_config_time": "2026-12-14T07:09:48Z",
+    "container_restarted": false,
+    "consumer_job_loaded": true,
+    "jobs_up": {
+      "smarthealth-knowledge": true,
+      "smarthealth-embedder": true,
+      "smarthealth-knowledge-worker": true,
+      "smarthealth-knowledge-consumer": true
+    },
+    "knowledge_jobs_up_targets": 5
+  },
+  "metrics_e2e": {
+    "passed": 4,
+    "failed": 0,
+    "kobs01_families_checked": 12,
+    "consumer_lag_series": 3,
+    "search_stage_values": [
+      "db",
+      "embed",
+      "total"
+    ],
+    "search_outcome_values": [
+      "ok"
+    ]
+  },
+  "drill_titles_ok": true,
+  "grafana": {
+    "health": 200,
+    "port": "127.0.0.1:3001",
+    "dashboard_status": 200,
+    "title": "SmartHealth · Knowledge retrieval",
+    "provisioned_flag": true,
+    "provisioning_errors": 0,
+    "provisioning_log_note": "One unrelated startup line from 2026-12-06 (provider smarthealth: failed to walk provisioned dashboards, 500 context canceled during index update). It does not name the knowledge dashboard file and predates it; the dashboard is served with meta.provisioned true.",
+    "panels_total": 19,
+    "panels_with_data": 19,
+    "panels_without_data": {},
+    "panel_series_counts": {
+      "Up · knowledge scrape targets": 5,
+      "Search · stage latency p50/p95/p99": 9,
+      "Search · KNFR-01 total latency p95": 1,
+      "Search · KNFR-01 total latency p99": 1,
+      "Search · requests by outcome": 1,
+      "Search · embed stage p95 by outcome": 1,
+      "Search · empty-result rate": 1,
+      "Search · top-score distribution": 3,
+      "Embedder · embed latency p95 by mode": 2,
+      "Embedder · requests by mode and outcome": 2,
+      "Ingest · stage time p95 by stage": 5,
+      "Ingest · KNFR-03 embed throughput": 1,
+      "Ingest · KNFR-03 sync round time p95": 2,
+      "Ingest · records failed by type": 3,
+      "Freshness · dirty backlog": 3,
+      "Freshness · KNFR-04 oldest dirty marker age": 1,
+      "Freshness · KNFR-04 time since last successful full round": 1,
+      "Freshness · sync rounds by mode and outcome": 7,
+      "Freshness · knowledge-index consumer lag": 4
+    },
+    "panel_eval": "instant queries, evaluated 2026-12-14T07:10Z, about 1 minute after the trace test search",
+    "human_check": "pending (end-of-phase): open http://localhost:3001, dashboard SmartHealth · Knowledge retrieval, last 6 hours"
+  },
+  "d15_note": "Only tests/e2e/test_knowledge_trace.py and tests/e2e/test_knowledge_metrics.py were run."
+}
