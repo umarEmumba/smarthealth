@@ -1,8 +1,8 @@
 ---
 phase: 08-retrieval-observability-and-measured-nfrs
 verified: 2026-12-14T10:30:00Z
-status: human_needed
-score: 4/5 must-haves verified
+status: passed
+score: 5/5 must-haves verified (1 by owner override)
 covered_files:
   - .planning/phases/08-retrieval-observability-and-measured-nfrs/08-01-PLAN.md
   - .planning/phases/08-retrieval-observability-and-measured-nfrs/08-01-SUMMARY.md
@@ -33,8 +33,17 @@ covered_files:
   - tests/e2e/test_knowledge_metrics.py
   - tests/e2e/test_knowledge_trace.py
 covered_digest: "v2:sha256:515f3360a4406844c654ff4be88527a33ca347555b98e5872982098688f6796d"
-behavior_unverified: 1
-overrides_applied: 0
+behavior_unverified: 0
+overrides_applied: 1
+overrides:
+  - must_have: "An embedder outage or a slow search stage can be traced to its stage from the dashboard and the trace"
+    reason: "Owner chose to skip the embedder outage and slow-stage drills on the dev stack (08-08); diagnosability is shown for the healthy-path trace and dashboard data only"
+    accepted_by: "owner (umar.hanif@emumba.com), in session"
+    accepted_at: "2026-12-14"
+owner_resolutions:
+  - "Dashboard: owner checked Grafana 'SmartHealth · Knowledge retrieval'; visible and showing data (2026-12-14)"
+  - "Drills: skipped by owner; override above"
+  - "Full regression (D-15): deferred by owner until after the week 5 work; still unverified"
 behavior_unverified_items:
   - truth: "An embedder outage or a slow search stage can be traced to its stage from the dashboard and the trace (ROADMAP Phase 8 criterion 2, second sentence; D-07)"
     test: "Run the owner-gated drills of 08-08 (scripts/knowledge_drill.py outage --execute, then slow --execute) with Jaeger up and both Schedules unpaused"
