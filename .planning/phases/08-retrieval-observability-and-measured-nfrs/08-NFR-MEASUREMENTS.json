@@ -28,5 +28,229 @@
     },
     "compose_ps": "all 32 containers running, health healthy where a healthcheck exists",
     "other_load_running": "no pytest, k6, measure_knowledge_nfr, ingest_cli or live_golden_score process on the host"
+  },
+  "knfr01": {
+    "measured_on": "2026-12-14",
+    "command": ".venv/bin/python scripts/measure_knowledge_nfr.py search --label quiet (three times, about 65 s from the end of one run to the start of the next), then search --label during-sync --duration 60 immediately after the full Schedule trigger",
+    "credentials": "throwaway admin phase8-nfr-throwaway-50bce20e@example.com created and deleted in the driver process (cleanup.throwaway_admins)",
+    "quiet_runs": [
+      {
+        "duration_s": 120,
+        "ended_at": "2026-12-14T07:51:36+00:00",
+        "error_rate": 0.0,
+        "k": 5,
+        "label": "quiet",
+        "max_ms": 392.3,
+        "met": {
+          "error_rate": true,
+          "p95": true,
+          "p99": true
+        },
+        "p50_ms": 29.5,
+        "p95_ms": 67.8,
+        "p99_ms": 245.2,
+        "path": "/api/knowledge/search",
+        "percentile_method": "nearest-rank",
+        "rate_rps": 4,
+        "requests": 480,
+        "started_at": "2026-12-14T07:49:36+00:00",
+        "status": "ok",
+        "status_counts": {
+          "200": 480
+        },
+        "targets": {
+          "search_duration_s": 120,
+          "search_error_rate_max": 0.01,
+          "search_k": 5,
+          "search_p95_ms": 200,
+          "search_p99_ms": 500,
+          "search_rate_rps": 4,
+          "search_runs": 3
+        },
+        "run": 1,
+        "server_side_total_p95_s_3m_window": 0.03625,
+        "server_side_search_count_increase_3m_window": 523.6
+      },
+      {
+        "duration_s": 120,
+        "ended_at": "2026-12-14T07:54:42+00:00",
+        "error_rate": 0.0,
+        "k": 5,
+        "label": "quiet",
+        "max_ms": 423.2,
+        "met": {
+          "error_rate": true,
+          "p95": true,
+          "p99": true
+        },
+        "p50_ms": 30.3,
+        "p95_ms": 53.2,
+        "p99_ms": 284.5,
+        "path": "/api/knowledge/search",
+        "percentile_method": "nearest-rank",
+        "rate_rps": 4,
+        "requests": 480,
+        "started_at": "2026-12-14T07:52:42+00:00",
+        "status": "ok",
+        "status_counts": {
+          "200": 480
+        },
+        "targets": {
+          "search_duration_s": 120,
+          "search_error_rate_max": 0.01,
+          "search_k": 5,
+          "search_p95_ms": 200,
+          "search_p99_ms": 500,
+          "search_rate_rps": 4,
+          "search_runs": 3
+        },
+        "run": 2,
+        "server_side_total_p95_s_3m_window": 0.0248,
+        "server_side_search_count_increase_3m_window": 523.6
+      },
+      {
+        "duration_s": 120,
+        "ended_at": "2026-12-14T07:57:48+00:00",
+        "error_rate": 0.0,
+        "k": 5,
+        "label": "quiet",
+        "max_ms": 266.6,
+        "met": {
+          "error_rate": true,
+          "p95": true,
+          "p99": true
+        },
+        "p50_ms": 28.7,
+        "p95_ms": 51.0,
+        "p99_ms": 152.5,
+        "path": "/api/knowledge/search",
+        "percentile_method": "nearest-rank",
+        "rate_rps": 4,
+        "requests": 480,
+        "started_at": "2026-12-14T07:55:48+00:00",
+        "status": "ok",
+        "status_counts": {
+          "200": 480
+        },
+        "targets": {
+          "search_duration_s": 120,
+          "search_error_rate_max": 0.01,
+          "search_k": 5,
+          "search_p95_ms": 200,
+          "search_p99_ms": 500,
+          "search_rate_rps": 4,
+          "search_runs": 3
+        },
+        "run": 3,
+        "server_side_total_p95_s_3m_window": 0.02489,
+        "server_side_search_count_increase_3m_window": 523.6
+      }
+    ],
+    "invalid_runs": [],
+    "replacement_runs": 0,
+    "valid_quiet_runs": 3,
+    "server_side_total_p95_s": [
+      0.03625,
+      0.0248,
+      0.02489
+    ],
+    "server_side_note": "histogram_quantile 0.95 of the summed increase of knowledge_search_stage_seconds_bucket{stage=total} over 3m, read about 20 s after each run; it is the service-side time inside the knowledge API only (no gateway, no network), which is why it sits below the client-side p95. The 3m increase() counts (about 523.6 against 480 sent) are extrapolated to the window edges by Prometheus; the exact request count is the run's requests field.",
+    "during_sync": {
+      "label": "single sample, does not change the verdict",
+      "report": {
+        "duration_s": 60,
+        "ended_at": "2026-12-14T07:59:55+00:00",
+        "error_rate": 0.0,
+        "k": 5,
+        "label": "during-sync",
+        "max_ms": 339.2,
+        "met": {
+          "error_rate": true,
+          "p95": true,
+          "p99": true
+        },
+        "p50_ms": 25.8,
+        "p95_ms": 43.8,
+        "p99_ms": 127.3,
+        "path": "/api/knowledge/search",
+        "percentile_method": "nearest-rank",
+        "rate_rps": 4,
+        "requests": 240,
+        "started_at": "2026-12-14T07:58:56+00:00",
+        "status": "ok",
+        "status_counts": {
+          "200": 240
+        },
+        "targets": {
+          "search_duration_s": 120,
+          "search_error_rate_max": 0.01,
+          "search_k": 5,
+          "search_p95_ms": 200,
+          "search_p99_ms": 500,
+          "search_rate_rps": 4,
+          "search_runs": 3
+        }
+      },
+      "full_schedule_triggered_at": "2026-12-14T07:58:55Z",
+      "round": {
+        "workflow_id": "knowledge-catalog-sync-full-run-2026-12-14T07:58:55Z",
+        "start": "2026-12-14T07:58:55Z",
+        "close": "2026-12-14T07:59:08Z",
+        "duration_s_temporal": 13.149,
+        "duration_s_prometheus_counter_delta": 13.103,
+        "rounds_counted": 1,
+        "increase_5m_extrapolated_s": 13.793,
+        "ingest_corpus_child_duration_s": 13.059
+      },
+      "overlap": "the search load ran 07:58:56 to 07:59:55, so the 13.1 s round overlapped the first 13 s of the 60 s (about 22 percent, 52 of 240 searches at 4 per second); the other 47 s were quiet",
+      "generations_created_since_trigger": {
+        "by_source_kind_and_status": [],
+        "total": 0,
+        "source_ids": [],
+        "baseline_knowledge_db_now": "2026-12-14 07:58:54.447202+00",
+        "note": "read-only count; the triggered round changed nothing in knowledge_db (unchanged sources), so no rollback is needed"
+      },
+      "extra_observation": "the full Schedule also fired once on its own cadence at 08:00:00Z (13.9 s) after the sample; it is not part of the sample"
+    },
+    "verdict_rule": "met only if every valid quiet run has p95 <= 200 ms, p99 <= 500 ms and error rate <= 0.01; at least three valid runs; the during-sync run is a labelled single sample",
+    "verdict": "met",
+    "verdict_detail": "p95 67.8 / 53.2 / 51.0 ms, p99 245.2 / 284.5 / 152.5 ms, error rate 0 / 0 / 0 over 480 requests each; no 429; b2 not run"
+  },
+  "host_state": {
+    "measured_at": "2026-12-14T07:48:50Z",
+    "uptime_load_averages_1_5_15m": [
+      2.49,
+      4.86,
+      5.63
+    ],
+    "cpu_count": 8,
+    "docker_vm_cpus": 8,
+    "docker_vm_memory_bytes": 8217665536,
+    "docker_stats_no_stream": {
+      "smarthealth-gateway-1": "0.74% 162.3MiB / 7.653GiB",
+      "smarthealth-knowledge-1": "0.62% 217.4MiB / 384MiB",
+      "smarthealth-embedder-1": "0.43% 274.3MiB / 768MiB",
+      "smarthealth-postgres-1": "0.32% 386.6MiB / 7.653GiB"
+    },
+    "other_load": "no pytest, k6, ingest, drill or other measurement process on the host; the owner's other users on the machine not visible",
+    "classification": "quiet",
+    "classification_rule": "no other run in progress and the 1-minute load average (2.49) below the CPU count (8)",
+    "host_os": "macOS (Darwin 25.2.0), Docker Desktop VM of 8 CPUs and 7.65 GiB; every service is a container on this one host"
+  },
+  "cleanup": {
+    "task1_admin": {
+      "task": 1,
+      "email": "phase8-nfr-throwaway-50bce20e@example.com",
+      "created_at": "2026-12-14T07:49:35Z",
+      "predelete_row": {
+        "id": "7f05a542-b33f-40a7-9bce-4de0b6701026",
+        "role": "admin",
+        "created_at": "2026-12-14 07:49:35.272667+00:00"
+      },
+      "deleted_at": "2026-12-14T08:00:25.297615+00:00",
+      "remaining": 0,
+      "deleted_by": "driver EXIT trap (_delete_admin)",
+      "secret_in_outputs_count": 0
+    }
   }
 }

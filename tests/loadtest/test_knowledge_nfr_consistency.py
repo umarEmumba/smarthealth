@@ -207,3 +207,28 @@ def test_doc_states_the_single_source_demand_model_and_known_limits() -> None:
     ):
         assert needle in doc, needle
     assert "never lowered" in doc and "not met" in doc
+
+
+MEASURED = re.compile(r"^\*\*Measured \d{4}-\d{2}-\d{2}, (met|not met)\*\*")
+SAMPLE_SIZE = re.compile(r"\bn=\d+")
+
+
+def _status_and_samples(knfr_id: str) -> tuple[str, str]:
+    rows = [
+        line
+        for line in DOC.read_text(encoding="utf-8").splitlines()
+        if re.match(rf"^\|\s*{knfr_id}\s*\|", line)
+    ]
+    assert len(rows) == 1, f"{knfr_id}: expected one requirements row, found {len(rows)}"
+    cells = [c.strip() for c in rows[0].strip().strip("|").split("|")]
+    assert len(cells) == 6, f"{knfr_id}: expected ID, Requirement, Target, How, Status, Samples"
+    return cells[4], cells[5]
+
+
+def test_every_measured_status_names_a_sample_size() -> None:
+    """A row that claims a measurement must say how many samples stand behind it (D-10)."""
+    for knfr_id in KNFR_IDS:
+        status, samples = _status_and_samples(knfr_id)
+        if status.startswith("**Measured"):
+            assert SAMPLE_SIZE.search(samples), f"{knfr_id}: samples cell {samples!r} has no n=<count>"
+

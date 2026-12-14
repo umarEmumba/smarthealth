@@ -21,7 +21,7 @@ The figures are an engineering estimate, not observed traffic. If the real deman
 
 | ID | Requirement | Target | How it is measured | Status | Samples |
 |----|-------------|--------|--------------------|--------|---------|
-| KNFR-01 | Search latency | p95 at most 200 ms and p99 at most 500 ms through the gateway, error rate at most 1 percent, at 4 requests per second for 120 s, 3 runs, 5 results per search | `scripts/measure_knowledge_nfr.py search` sends the reviewed golden-set queries through the gateway at `search_rate_rps` for `search_duration_s`, `search_runs` times, open loop; nearest-rank percentiles; every run is reported | Not yet measured (plan 08-07 measures it) | none yet |
+| KNFR-01 | Search latency | p95 at most 200 ms and p99 at most 500 ms through the gateway, error rate at most 1 percent, at 4 requests per second for 120 s, 3 runs, 5 results per search | `scripts/measure_knowledge_nfr.py search` sends the reviewed golden-set queries through the gateway at `search_rate_rps` for `search_duration_s`, `search_runs` times, open loop; nearest-rank percentiles; every run is reported | **Measured 2026-12-14, met**: p95 67.8, 53.2 and 51.0 ms against 200 ms; p99 245.2, 284.5 and 152.5 ms against 500 ms; error rate 0, 0 and 0 percent against 1 percent; no 429 | n=3 runs of 480 requests each (quiet), plus n=1 during-sync run of 240 requests (single sample, see Single samples) |
 | KNFR-02 | Golden relevance on the live index | hit@3, hit@5 and MRR at or above the floors in `relevance_bar.json` (0.85, 0.9, 0.75) | the live scorer of plan 08-02 runs the reviewed golden set through the production search path, mode ann, ef_search 40, against the live index | Not yet measured (plan 08-07 measures it) | none yet |
 | KNFR-03 | Ingest throughput | embed stage at least 10 chunks per embed-second; full sync rounds finish within the 60 s round allowance | `scripts/measure_knowledge_nfr.py prom` reads Prometheus history: chunks embedded divided by embed-stage seconds, and the share of full sync rounds finishing within the allowance | Not yet measured (plan 08-07 measures it) | none yet |
 | KNFR-04 | Freshness delay | event path searchable within 120 s of the Kafka produce; scheduled path within 960 s | the event path is timed from the Kafka produce to searchable, including the overlap case with a full round in progress, once with the Schedules unpaused; the scheduled bound is derived from the measured full-round cadence and round time, because the 900 s wait itself is not observed end to end | Not yet measured (plan 08-07 measures it) | none yet |
@@ -55,9 +55,17 @@ These are stated now so a miss later is read against them and not explained away
 - **Unverified first leg of the event path.** The measured event path starts at the Kafka produce. The Provider-outbox-to-Kafka leg is unverified while Debezium is down (OD-7-3), so the 120 s promise is measured from the produce, not from the database commit.
 - **Gateway budget.** The gateway's per-client budget caps any single-client through-gateway load at 5 requests per second, so KNFR-01 cannot be measured above that rate through the gateway from one client.
 
+## Host state
+
+Every number here was measured on one developer host: macOS with a Docker Desktop VM of 8 CPUs and 7.65 GiB, all 32 containers of the Compose stack on it (gateway, knowledge, embedder and Postgres included). It is a laptop-class host, not production hardware, and the load generator ran on the same host.
+
+- **KNFR-01, 2026-12-14 07:48 UTC, classified quiet:** load averages 2.49 / 4.86 / 5.63 (1, 5 and 15 minutes) on 8 CPUs; no other test, load, drill or ingest run in progress; `docker stats` idle for the gateway (0.74 percent CPU, 162 MiB), knowledge (0.62 percent, 217 MiB of 384), embedder (0.43 percent, 274 MiB of 768) and Postgres (0.32 percent, 387 MiB). The three quiet runs were about 65 s apart so the gateway's per-minute budget window reset between them. The raw record is `.planning/phases/08-retrieval-observability-and-measured-nfrs/08-NFR-MEASUREMENTS.json`.
+
 ## Single samples
 
-None yet. Plan 08-07 records every run here with its date, count and verdict, including the runs that miss.
+Each is one measurement, listed with its date, count and what it is. A single sample never changes a verdict.
+
+- **KNFR-01, during a full sync round (2026-12-14):** one run of 240 searches at 4 per second for 60 s, started 1 s after the full Schedule was triggered. The triggered round took 13.1 s (07:58:55 to 07:59:08 UTC) and overlapped the first 13 s of the run (about 52 of the 240 searches). p95 43.8 ms, p99 127.3 ms, max 339.2 ms, error rate 0, no 429. The round changed nothing in the index (0 generations created), so it was a light round; a round that re-embeds many records would load the embedder and could look different.
 
 ## The honesty rule
 
