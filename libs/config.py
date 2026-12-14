@@ -126,5 +126,8 @@ class SharedSettings(PlatformSettings):
     # --- Knowledge service (Phase 4; read-only status API on the gateway, D-10) ---
     knowledge_service_url: str = "http://knowledge:8000"
 
+    # --- Assistant service (Phase 10; routed at /api/assistant, SSE streaming) ---
+    assistant_service_url: str = "http://assistant:8000"
+
 
 shared_settings = SharedSettings()

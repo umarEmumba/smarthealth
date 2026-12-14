@@ -21,7 +21,13 @@ import pytest_asyncio
 from services.gateway.app import create_app
 from services.gateway.config import GatewaySettings
 from services.gateway.proxy import HOP_BY_HOP_HEADERS
-from services.gateway.routing import ROUTE_TABLE, is_safe_path, resolve_upstream
+from services.gateway.routing import (
+    ROUTE_TABLE,
+    STREAMING_ROUTES,
+    is_safe_path,
+    is_streaming_route,
+    resolve_upstream,
+)
 
 CLIENT_HOST = "203.0.113.7"
 
@@ -79,6 +85,7 @@ def test_route_table_maps_owners_and_has_no_internal_prefix() -> None:
         "/api/visits": "visit",
         "/api/analytics": "analytics",
         "/api/knowledge": "knowledge",
+        "/api/assistant": "assistant",
     }
     assert not [prefix for prefix in table if prefix.startswith("/internal")]
 
@@ -110,6 +117,9 @@ def test_route_table_maps_owners_and_has_no_internal_prefix() -> None:
         ("/api/knowledge", "knowledge"),
         ("/api/knowledge/status", "knowledge"),
         ("/api/knowledgeX", None),
+        ("/api/assistant", "assistant"),
+        ("/api/assistant/chat", "assistant"),
+        ("/api/assistantX", None),
         ("/internal/catalog/clinics", None),
         ("/internal/analytics/summary", None),
         ("/internal/billing/prechecks", None),
@@ -132,6 +142,26 @@ def test_resolve_upstream_matches_on_segment_boundary(path: str, expected: str |
         name, base_url = resolved  # type: ignore[misc]
         assert name == expected
         assert base_url == getattr(GatewaySettings(_env_file=None), f"{expected}_service_url")
+
+
+def test_only_the_assistant_chat_post_is_a_streaming_route() -> None:
+    assert STREAMING_ROUTES == {("POST", "/api/assistant/chat")}
+    assert is_streaming_route("POST", "/api/assistant/chat")
+    assert is_streaming_route("post", "/api/assistant/chat")
+    assert not is_streaming_route("GET", "/api/assistant/chat")
+    assert not is_streaming_route("POST", "/api/assistant/other")
+    assert not is_streaming_route("POST", "/api/assistant/chat/")
+    assert not is_streaming_route("POST", "/api/assistant")
+    for prefix, _ in ROUTE_TABLE:
+        for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):
+            assert not is_streaming_route(method, prefix)
+
+
+def test_gateway_stream_and_assistant_rate_defaults() -> None:
+    settings = GatewaySettings(_env_file=None)
+    assert settings.gateway_stream_idle_timeout_seconds == 45
+    assert settings.gateway_stream_max_seconds == 120
+    assert settings.gateway_rate_limit_assistant_per_minute == 30
 
 
 @pytest.mark.parametrize(
