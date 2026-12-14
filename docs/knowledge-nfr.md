@@ -49,11 +49,33 @@ The targets are checked against the same keys in this table, which must equal `l
 
 These are stated now so a miss later is read against them and not explained away.
 
-- **Live ANN overlap.** After Phase 7 the live ANN-vs-exact overlap was about 0.614 in ann mode at ef_search 40 (a single read-only measurement). The golden floors were set on a near-exact clean eval store, so a live miss on KNFR-02 is plausible and will be recorded as not met. Choosing exact mode or a REINDEX is an owner decision (D-16), not a step of this phase.
+- **Live ANN overlap (now seen in the measurement).** After Phase 7 the live ANN-vs-exact overlap was about 0.614 in ann mode at ef_search 40 (a single read-only measurement). The golden floors were set on a near-exact clean eval store, and KNFR-02 on the live index missed all three floors (hit@3 0.6389, hit@5 0.6944, MRR 0.5542; 17 of 36 in-scope queries abstained against about 0.22 on the clean store). The overlap is the leading suspect and is not proven. Choosing exact mode or a REINDEX is an owner decision (D-16), not a step of this phase, and no floor was lowered.
 - **Catalog entities failing the name-safety rule.** 1,691 catalog entities (592 clinics, 492 departments and 607 providers) are absent from the index because their names fail the name-safety rule (no patient-shaped digit runs, no `@`, no phone). This was established in `07-VERIFICATION.md` as predating Phase 7, from Phase 5 records. It is a deliberate PHI safeguard, visible as the "records failed by type" panel, and it is not counted as an ingest error.
-- **A flaky Phase 7 test.** `test_deactivated_clinic_leaves_search` is flaky and is carried forward unexplained; the likely contributor is the retrieval quality limit above, not a freshness defect.
+- **A flaky Phase 7 test.** `test_deactivated_clinic_leaves_search` is flaky and is carried forward unexplained; it passed on the one Phase 8 run (25.0 s), which does not explain the flakiness. The likely contributor is the retrieval quality limit above, not a freshness defect, but that is unproven.
 - **Unverified first leg of the event path.** The measured event path starts at the Kafka produce. The Provider-outbox-to-Kafka leg is unverified while Debezium is down (OD-7-3), so the 120 s promise is measured from the produce, not from the database commit.
 - **Gateway budget.** The gateway's per-client budget caps any single-client through-gateway load at 5 requests per second, so KNFR-01 cannot be measured above that rate through the gateway from one client.
+- **Cadence over 24 h is not shown.** KNFR-04 is not met on the fixed cadence rule (68 ok full rounds in the last 24 h against 90 of 96) because the full Schedule had run for only about 14.2 h. This is a duration condition and not necessarily a defect; re-measure after 24 h with both Schedules unpaused. The 900 s wait is derived, not observed.
+- **One full round over the allowance.** 0.98529 of full rounds (about 67 of 68) finished within 60 s; one did not, and its cause was not examined.
+- **Chunk count.** The registry justification for KNFR-03 quotes about 35,160 active chunks; the live index held 38,361 when measured. A full re-embed at 55.1 chunks per embed-second is about 696 s, still inside the one-hour reasoning.
+- **Idle drain cost.** 756.284 drain Schedule executions were recorded in the last 24 h (the Schedule existed for about 14.2 h of them), fewer than the 30 s interval alone would give; the reason was not examined and Temporal history volume was not measured.
+- **Four older Freshness test clinics** from Phase 7 are still active and indexed; they were only read.
+- **Failure diagnosis was not exercised.** The embedder outage and slow-stage drills were not run (owner declined); see "How a failure is localised".
+- **Jaeger keeps traces in memory** (unverified: no storage variable is set in the Compose service and the all-in-one image defaults to memory).
+
+## How a failure is localised
+
+The dashboard is `smarthealth-knowledge-retrieval` ("SmartHealth · Knowledge retrieval", file `infra/grafana/dashboards/smarthealth-knowledge-retrieval.json`, provisioned from files, default range the last 6 hours, Grafana on `127.0.0.1:3001`). It has 19 panels built only on metrics the services already emit. Read them in this order, which follows the pipeline:
+
+1. **Up · knowledge scrape targets.** A target at 0 is a dead service (the knowledge API, the embedder, the worker or the consumer).
+2. **Search · stage latency p50/p95/p99** and the two KNFR-01 total-latency panels. Compare the `embed` stage with the `db` stage: whichever has grown is where the time went. The `total` stage carries the KNFR-01 thresholds.
+3. **Search · requests by outcome** and **Search · embed stage p95 by outcome.** A rise in a non-ok outcome points at the stage that produced it; an embedder outage shows as the embed stage failing.
+4. **Search · empty-result rate** and **top-score distribution.** These show quality moving without an error (relevant to KNFR-02).
+5. **Embedder · embed latency p95 by mode** and **requests by mode and outcome.** The embedder's own view, to tell a slow or failing embedder from a slow client call to it.
+6. **Ingest** panels (stage time, KNFR-03 throughput and round time, records failed by type) and **Freshness** panels (dirty backlog, KNFR-04 oldest dirty marker age and time since last successful full round, rounds by mode and outcome, consumer lag).
+
+A trace then names the stage: one search is one trace across the gateway, knowledge and the embedder, with child spans `knowledge.search.embed` and `knowledge.search.db` under `knowledge.search`, carrying counts and enums only, never query text. Open the trace in the Jaeger UI (port 16686) and look for the child span with the error status or the long duration.
+
+**What the evidence shows, and what it does not.** Shown (`08-LIVE-PROOF.json`): the dashboard is served and all 19 panel expressions returned series for healthy searches; one search produced one connected 21-span trace (id `05921f64b8f353dfcbdb9b0565fa7270`) across the embedder, gateway, identity and knowledge services. **Not shown:** the embedder outage drill and the slow-stage drill were not run, because the owner declined them in plan 08-08 (`08-DRILLS.json`: both `executed` false, status "not shown"). No failing search has been traced on the live stack, and the search outcome series carried only `ok` at the time of the proof. So the reading order above is the design of the dashboard, not a demonstrated diagnosis, and the human visual check of the dashboard is still pending. The drill steps, rollbacks and preconditions to run them later are in `08-08-SUMMARY.md`.
 
 ## Host state
 

@@ -103,8 +103,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RET-07 | Phase 6 | Complete |
 | FRESH-01 | Phase 7 | Complete |
 | FRESH-02 | Phase 7 | Complete |
-| KOBS-01 | Phase 8 | Complete |
-| KOBS-02 | Phase 8 | Complete |
+| KOBS-01 | Phase 8 | Complete, with a gap: see note below (diagnosability drills not shown) |
+| KOBS-02 | Phase 8 | Complete, with a gap: see note below (human dashboard check pending) |
 | RET-06 | Phase 8 | Complete |
 | RET-08 | Phase 8 | Complete |
 | KDOC-01 | Phase 9 | Pending |
@@ -118,6 +118,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 - Unmapped: 0
 
 Notes on placement: the golden-query set behind RET-04 is written in Phase 5 alongside the corpus and scored in Phase 6. KOBS-01 metrics are added as each component lands (Phases 4-7) and completed and verified in Phase 8. RET-06 and RET-08 sit in Phase 8 so that search, ingestion and freshness all exist to be measured.
+
+**Phase 8 close-out note (plan 08-09, 2026-12-14).** KOBS-01 and KOBS-02 stay ticked because their stated content is met on the live stack: four knowledge jobs up, the listed metric families present, spans carrying counts and ids only, one connected 21-span trace, and a provisioned dashboard whose 19 panels all returned data (`08-LIVE-PROOF.json`). Two gaps are open and are NOT closed by that tick: (1) roadmap criterion 2, that an embedder outage or a slow search stage can be traced to its stage from the dashboard and the trace, is **not shown**: the owner declined the drills in plan 08-08 (`08-DRILLS.json`); (2) the human check of the rendered dashboard is **pending**. RET-06 is complete as defined (each NFR is measured and recorded met or not met): KNFR-01 and KNFR-03 are met, KNFR-02 and KNFR-04 are **not met** (`08-NFR-MEASUREMENTS.json`). RET-08 passed on one live run (`08-RET08-RUN.json`).
 
 ---
 *Requirements defined: 2026-12-06*
