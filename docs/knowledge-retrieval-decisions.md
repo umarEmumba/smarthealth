@@ -14,7 +14,7 @@ All data is synthetic. Nothing here is claimed as production-hardened.
 
 ## Part B stack decisions (PB-1 to PB-9)
 
-These nine choices were made in Phases 4 to 7 and are compiled here with their reasons, so a reviewer can read the whole stack argument in one place. This part copies reasons that already exist in `.planning/PROJECT.md` (Key Decisions), the Phase 4 and 5 context files, `.planning/research/` and the Phase 6 and 7 parts of this record; it does not add new ones. "Decided by" names the owner answer or planner resolution as the source records it. A planner resolution with no owner answer on record reads "pending owner acceptance". Nothing here claims a control is in place or assesses any compliance standard; all data is synthetic.
+These nine choices were made in Phases 4 to 7 and are compiled here with their reasons, so a reviewer can read the whole stack argument in one place. This part copies reasons that already exist in `.planning/PROJECT.md` (Key Decisions), the Phase 4 and 5 context files, `.planning/research/` and the Phase 6 and 7 parts of this record; it does not add new ones. "Decided by" names the owner answer or planner resolution as the source records it. A planner resolution with no owner answer on record reads "pending owner acceptance". No control is claimed as implemented here and no compliance standard is assessed; all data is synthetic.
 
 **The defined stack they are judged against.** The project's mandated stack is Python, FastAPI, PostgreSQL, a NoSQL database, Redis, Celery with RabbitMQ, Kafka with Schema Registry, Temporal, Docker Compose, and Prometheus, Grafana, Jaeger and OpenTelemetry for observability; deviations must be justified (`.claude/CLAUDE.md`, Constraints). The Part B problem statement (`docs/smarthealth_part_b.md`, Tech Stack) names LangGraph and LangChain, an LLM provider and a Vector DB. This milestone is Week 4: data preparation and retrieval. LangGraph and the LLM provider are Week 5 and are not built here (REQUIREMENTS.md, Out of Scope).
 
@@ -638,7 +638,7 @@ Shown on the live stack by plan 08-05 (`08-LIVE-PROOF.json`, 2026-12-14):
 
 - **The embedder outage drill and the slow-stage drill were not run.** In plan 08-08 the owner answered no-go on 2026-12-14 after the live actions were listed; nothing was stopped, paused or probed, no admin was created and no search was sent (`08-DRILLS.json`: `outage` and `slow` both `executed` false, `status` "not shown", `reason` "owner declined"). So the D-07 demonstration, and roadmap success criterion 2's second sentence ("an embedder outage or a slow search stage can be traced to its stage from the dashboard and the trace"), are **not shown** by this phase. The dashboard and trace are built and show data for healthy searches; whether they localise a failure was not exercised. No naturally slow stage was cited either.
 - **No failure outcome has been seen on the live metrics.** The search outcome series carried only `ok` at the time of the proof, so the panels for non-ok outcomes have not been exercised.
-- **The human dashboard check is pending.** Open Grafana, dashboard "SmartHealth · Knowledge retrieval", last 6 hours, and confirm the Up, Search, Embedder and Freshness panels draw lines and the KNFR threshold lines are visible. The executor evaluated the panel expressions; nobody has looked at the rendered page.
+- **The dashboard was checked by the owner, as a statement and not a test.** The owner checked the Grafana dashboard "SmartHealth · Knowledge retrieval" and found it visible and showing data; this is recorded in `08-VERIFICATION.md` (`owner_resolutions`, 2026-12-14). The executor had only evaluated the panel expressions as instant queries. The owner statement does not say which panels or threshold lines were inspected, and no test checks the rendered page.
 - **RET-08 passed once** (`08-RET08-RUN.json`, one run, `1 passed`): a front_desk user with the clinic-b claim got cited answers including both expected staff documents (`staff_hits` 20); a patient user was cited no restricted document and received no chunk matching a restricted fingerprint (`public_hits` 40, `public_restricted_cited` 0, `public_abstained` 2). One sample on a 38,361-chunk ANN index; the staff positive control did not miss on this run.
 
 ### P8.4 Deviations
@@ -660,7 +660,7 @@ Listed, not fixed (D-16):
 3. **Four Phase 7 Freshness test clinics are still active, and so still indexed:** 6392624e-f677-456e-9703-5c4cdb37b751, 7016b622-7ae1-4a5b-819a-40a9ca82dd00, e454c374-bfe2-4627-9dae-1da23e27331c and 1d0d7d64-18ba-4f5c-a966-c686acab083d. They were only read. Deactivating them is an owner decision.
 4. **Chunk count drift.** The registry justification for ingest throughput quotes about 35,160 chunks; the live index holds 38,361. A full re-embed at the measured 55.1 chunks per embed-second is about 696 s, inside the one-hour reasoning.
 5. **One full round exceeded the 60 s allowance** (share 0.98529, about 67 of 68); the cause was not examined.
-6. **Human dashboard check pending** (P8.3).
+6. **Dashboard check:** the owner checked the Grafana dashboard and found it visible and showing data (`08-VERIFICATION.md`, `owner_resolutions`, 2026-12-14); an owner statement, not a test (P8.3).
 7. **Drills not run** (P8.3). The steps to run them later (outage, slow stage, rollbacks, preconditions) are in `08-08-SUMMARY.md`.
 8. **Phase 7 items unchanged:** the flaky `test_deactivated_clinic_leaves_search` (passed once in Phase 8, 25.0 s, cause still unknown), Phase 7's `human_needed` status, the Debezium leg (OD-7-3: the Provider-outbox-to-Kafka leg is still unverified, so the 120 s promise is measured from the Kafka produce), the Phase 7 leftovers (`p3test.*` topics, one `dirty_sources` marker), and the 1,691 catalog entities that fail the name-safety rule.
 9. **Jaeger keeps traces in memory** (an unverified qualifier: the Compose service sets no storage variable, and the all-in-one image defaults to memory), so traces do not survive a Jaeger restart. It was left running at the owner's request.
@@ -673,3 +673,43 @@ Listed, not fixed (D-16):
 ### P8.6 Pending owner acceptance
 
 These were resolved by the planner and have no owner answer on record in a plan summary: the registry shape with referenced numbers (P8.1 #1); the demand model and the 4 requests per second load rate (#2); the proposed targets (search p95 200 ms and p99 500 ms, error rate 0.01, 10 chunks per embed-second, 120 s event promise, 960 s scheduled bound, the three golden floors) as the numbers the verdicts are judged against; the verdict rules, including the fixed 90 of 96 cadence condition for KNFR-04 and the three-run rule for KNFR-01 (#10); the live golden scorer approach (#3); the dashboard design and its threshold lines (#4); the RET-08 test design and its query ids (#7); the overlap-case method (#8); and the drill method (#11, the method only, the owner declined running it). The two KOBS requirement annotations in `.planning/REQUIREMENTS.md` also await the owner's reading.
+
+
+## Phase 9: Part B documentation
+
+Phase 9 writes documentation and tests, no product code. This part records the decisions the phase took, the corrections it made to statements the evidence had overtaken, and the items it carries forward without changing their status. "Pending owner acceptance" has the same meaning as in P7.4 and P8.6: the planner resolved the question and no owner answer is on record. The full non-e2e and e2e regression (D-15) was not run in Phase 9; see OD-9-4. The mapping of every Part B requirement to code and tests is in `docs/part-b-prd.md`; the re-embed and revert procedure is in `docs/knowledge-runbook.md`.
+
+### P9.1 Decisions
+
+| # | Question | Resolution | Decided by |
+|---|----------|-----------|------------|
+| OD-9-1 | What the runbook says about rolling back | The runbook documents what exists: revert the embedder build arguments and the setting, then re-ingest (a second full re-embed), the automatic rollback of a run that fails or is killed before activation, and `RETIRED_KEEP` retention (documents keep one retired generation, catalog sources none). It says plainly that no re-activation or rollback tool exists. No tool is built and no live rehearsal is run. Recorded as a known deviation from ROADMAP Phase 9 criterion 2: "rolls back to the previous generation" is met only as the documented revert-and-re-ingest plus the automatic rollback of a failed run, for the owner to accept at the 09-07 review | owner, 2026-12-14 |
+| OD-9-2 | Where the Part B PRD lives and what gates it | `docs/part-b-prd.md`; the traceability gate parses the PRD table, so the document and the gate cannot drift | planner, pending owner acceptance |
+| OD-9-3 | Header of the runbook | Purpose, Objectives and Scope at the top, with Scope listing HR, Admin, Finance and IT & Cyber Security, to follow the organization's document structure even though the runbook is an engineering document | planner, pending owner acceptance |
+| OD-9-4 | The D-15 full regression in Phase 9 | Not run in Phase 9. The owner runs one full non-e2e and e2e regression after the Week 5 work; until then the full suites stay unverified | owner, 2026-12-14 |
+| OD-9-5 | Who ticks the KDOC requirement boxes | The plans do not tick KDOC-01 to KDOC-03 in `.planning/REQUIREMENTS.md`; the verifier does. The plans do correct the stale statements the research named (P9.2) | planner, pending owner acceptance |
+| Guard design | How the Part B guards are added | New Part B test modules import the Phase 3 helpers and do not edit `tests/docs/test_phase3_docs.py`, so one existing test file keeps one owner | planner, pending owner acceptance |
+
+### P9.2 Corrections
+
+Statements the evidence had overtaken, corrected in Phase 9 and cited to a record rather than to a test:
+
+- `docs/knowledge-retrieval-decisions.md`, P8.3: the bullet that called the dashboard check pending now says the owner checked the Grafana dashboard and found it visible and showing data, citing `08-VERIFICATION.md` (`owner_resolutions`, 2026-12-14). It is an owner statement, not a test.
+- `docs/knowledge-retrieval-decisions.md`, P8.5 item 6: reworded the same way.
+- `docs/knowledge-nfr.md`, the "What the evidence shows, and what it does not" paragraph: the visual-check clause only. No KNFR-01 to KNFR-04 requirement row and no verdict was touched.
+- `README.md`: the stale scrape-target and dashboard counts were corrected by plan 09-03.
+- Not corrected here, listed for the 09-07 gate: the dashboard roadmap block that still marks Phase 3 as the active phase (the dashboard plan owns it), and the Phase 8 note and the KOBS-02 row in `.planning/REQUIREMENTS.md` and the matching Key Decisions row in `.planning/PROJECT.md`, which still call the dashboard check pending (planning files that belong to the owner and the verifier).
+
+### P9.3 Carried forward
+
+Each item keeps the status it had before Phase 9. Phase 9 closes none of them.
+
+- **KNFR-02 and KNFR-04 are not met** (P8.2). No target or floor was lowered.
+- **The embedder outage and slow-stage drills were not run** (owner override recorded in Phase 8, P8.3); failure diagnosis is not shown.
+- **The D-15 full regression was not run** (OD-9-4).
+- **Phase 7 is still `human_needed`,** including the flaky `test_deactivated_clinic_leaves_search`.
+- **The Debezium leg is unverified** (OD-7-3).
+- **OD-7-2 to OD-7-8 and the P8.6 items are pending owner acceptance.**
+- **Live HNSW recall and the exact-mode decision are open** (P8.5 item 1).
+- **No re-activation tool exists** for a retired generation (OD-9-1); a model change is rolled back by reverting and re-ingesting, and a full model-change re-embed was never run on the live stack.
+- **Design intent on synthetic data only:** no part of this record has been assessed against a compliance standard.

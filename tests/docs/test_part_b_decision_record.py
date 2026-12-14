@@ -208,3 +208,160 @@ def test_the_record_carries_no_stale_phase_3_claim() -> None:
     flat = re.sub(r"\s+", " ", record_text()).lower()
     hits = [pattern for pattern in STALE_CLAIMS if re.search(pattern, flat)]
     assert hits == []
+
+
+# --------------------------------------------------------------------------- Phase 9 part (plan 09-04, task 2)
+
+PHASE9_HEADING = "## Phase 9: Part B documentation"
+PHASE8_HEADING = "## Phase 8: retrieval observability and measured NFRs"
+PENDING = "pending owner acceptance"
+
+# Distinct email addresses in the record at the pre-edit HEAD. Measured on 2026-12-14 with
+# `git show b765d6c513d20284671e71a941f058d05ac6945d:docs/knowledge-retrieval-decisions.md` piped through the
+# same regular expression as below (PRE_EDIT_SHA of plan 09-04); the one address is the owner's, in P7.4.
+# Never re-measure on the working tree: it already holds this plan's edits.
+PRE_EDIT_SHA = "b765d6c513d20284671e71a941f058d05ac6945d"
+PRE_EDIT_DISTINCT_EMAILS = 1
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+STALE_DASHBOARD_PHRASES = (
+    "human dashboard check is pending",
+    "human dashboard check pending",
+    "the human visual check of the dashboard is still pending",
+)
+
+
+def phase9_part() -> str:
+    text = record_text()
+    assert PHASE9_HEADING in text, f"missing heading {PHASE9_HEADING!r}"
+    assert PHASE8_HEADING in text
+    assert text.index(PHASE8_HEADING) < text.index(PHASE9_HEADING), "the Phase 9 part must follow the Phase 8 part"
+    return text[text.index(PHASE9_HEADING) :]
+
+
+def table_row(text: str, row_id: str) -> str:
+    lines = [line for line in text.splitlines() if line.startswith(f"| {row_id} ")]
+    assert len(lines) == 1, f"expected exactly one table row for {row_id}, found {len(lines)}"
+    return lines[0]
+
+
+def sentences_with(text: str, needle: str) -> list[str]:
+    flat = re.sub(r"\s+", " ", text)
+    return [s for s in re.split(r"(?<=[.!?;])\s+", flat) if needle in s]
+
+
+def test_the_phase_9_part_has_its_three_subsections() -> None:
+    part = phase9_part()
+    for heading in ("### P9.1 Decisions", "### P9.2 Corrections", "### P9.3 Carried forward"):
+        assert heading in part, f"missing {heading!r}"
+
+
+@pytest.mark.parametrize("od", ["OD-9-1", "OD-9-4"])
+def test_the_two_owner_decisions_say_owner_and_the_date(od: str) -> None:
+    row = table_row(phase9_part(), od)
+    assert "owner" in row.lower()
+    assert "2026-12-14" in row
+    assert PENDING not in row.lower()
+
+
+@pytest.mark.parametrize("od", ["OD-9-2", "OD-9-3", "OD-9-5"])
+def test_the_three_planner_resolutions_read_pending_owner_acceptance(od: str) -> None:
+    assert PENDING in table_row(phase9_part(), od).lower()
+
+
+def test_the_guard_design_resolution_is_recorded_as_pending() -> None:
+    row = table_row(phase9_part(), "Guard design")
+    assert PENDING in row.lower()
+    assert "test_phase3_docs.py" in row
+
+
+def test_od_9_1_says_no_reactivation_tool_exists_and_names_the_roadmap_deviation() -> None:
+    row = table_row(phase9_part(), "OD-9-1").lower()
+    assert "no re-activat" in row or "no reactivat" in row
+    assert "criterion 2" in row and "deviation" in row
+
+
+def test_od_9_4_says_the_full_regression_was_not_run() -> None:
+    row = table_row(phase9_part(), "OD-9-4").lower()
+    assert "d-15" in row and "not run" in row
+
+
+def p74_table() -> str:
+    text = record_text()
+    return text[text.index("### P7.4 Open decisions") : text.index("#### Pending owner acceptance")]
+
+
+def p74_pending_list() -> str:
+    text = record_text()
+    return text[text.index("#### Pending owner acceptance") : text.index("### P7.5 Retention")]
+
+
+def test_od_7_2_to_od_7_8_still_read_pending_owner_acceptance() -> None:
+    text = record_text()
+    for number in range(2, 9):
+        row = table_row(p74_table(), f"OD-7-{number}")
+        assert PENDING in row.lower(), f"OD-7-{number} lost its pending owner acceptance wording"
+        assert f"| OD-7-{number} |" in p74_pending_list(), f"OD-7-{number} left the pending list"
+    assert "### P8.6 Pending owner acceptance" in text
+
+
+def test_od_7_1_is_still_the_owners_answer() -> None:
+    row = table_row(p74_table(), "OD-7-1")
+    assert row.count("owner") >= 1 and "2026-12-13" in row and PENDING not in row.lower()
+
+
+def test_the_p8_6_list_is_not_rewritten_as_accepted() -> None:
+    text = record_text()
+    p86 = text[text.index("### P8.6 Pending owner acceptance") : text.index(PHASE9_HEADING)]
+    assert "no owner answer on record" in p86
+    assert "owner accepted" not in p86.lower()
+
+
+@pytest.mark.parametrize("path", [RECORD, NFR_PAGE], ids=["record", "nfr page"])
+def test_the_stale_dashboard_check_wording_is_gone_and_08_verification_is_cited(path: Path) -> None:
+    flat = re.sub(r"\s+", " ", path.read_text(encoding="utf-8")).lower()
+    for phrase in STALE_DASHBOARD_PHRASES:
+        assert phrase not in flat, f"{path.name} still says {phrase!r}"
+    assert "08-verification" in flat
+    assert "owner" in flat and "grafana" in flat
+
+
+def test_the_record_still_says_knfr_02_and_knfr_04_are_not_met() -> None:
+    text = record_text()
+    for nfr in ("KNFR-02", "KNFR-04"):
+        assert any("not met" in s.lower() for s in sentences_with(text, nfr)), f"{nfr}: no sentence says not met"
+
+
+def test_no_record_sentence_says_knfr_02_or_knfr_04_met_without_a_negation() -> None:
+    flat = re.sub(r"\s+", " ", record_text())
+    offenders = [
+        s
+        for s in re.split(r"(?<=[.!?;])\s+", flat)
+        if re.search(r"KNFR-0[24][^.]{0,40}\bmet\b", s) and not re.search(r"\bnot\b", s, re.IGNORECASE)
+    ]
+    assert offenders == []
+
+
+def test_the_record_still_says_the_drills_were_not_run_or_not_shown() -> None:
+    flat = record_text().lower()
+    assert "not run" in flat and "not shown" in flat
+
+
+def test_the_four_knfr_status_cells_on_the_nfr_page_are_unchanged() -> None:
+    rows = {line.split("|")[1].strip(): line for line in NFR_PAGE.read_text(encoding="utf-8").splitlines() if line.startswith("| KNFR-0")}
+    assert set(rows) == {"KNFR-01", "KNFR-02", "KNFR-03", "KNFR-04"}
+    for nfr in ("KNFR-02", "KNFR-04"):
+        assert "not met" in rows[nfr].lower()
+    for nfr in ("KNFR-01", "KNFR-03"):
+        assert "not met" not in rows[nfr].lower()
+
+
+def test_the_record_adds_no_email_address() -> None:
+    found = set(_EMAIL.findall(record_text()))
+    assert len(found) <= PRE_EDIT_DISTINCT_EMAILS, f"new address(es) since {PRE_EDIT_SHA}: {sorted(found)}"
+
+
+def test_the_record_makes_no_compliance_claim_without_a_negation() -> None:
+    from tests.docs.test_part_b_docs import compliance_claims
+
+    assert compliance_claims(record_text()) == []
