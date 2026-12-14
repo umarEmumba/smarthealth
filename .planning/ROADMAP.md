@@ -44,7 +44,7 @@ Full details: `.planning/milestones/v1.0-ROADMAP.md`. Requirements: `.planning/m
 - [x] **Phase 5: Corpus and Ingestion** - Seeded synthetic clinic PDFs with hard cases, structure-aware parsing and chunking, operational catalog records, idempotent Temporal ingestion with generation swap, PHI canary, golden-query set v0 (completed 2026-12-11)
 - [x] **Phase 6: Scoped Semantic Search and Relevance** - Cited top-k search with role and clinic scope in the same SQL statement, filtered-HNSW correctness, golden-set evaluation against baselines, input bounds and 503, LangChain retriever adapter (completed 2026-12-13)
 - [ ] **Phase 7: Index Freshness** - Scheduled catalog sync with hash diff and deactivation handling, idempotent `provider.schedule_changed` consumer with a dead-letter topic
-- [ ] **Phase 8: Retrieval Observability and Measured NFRs** - Retrieval metrics and traces, provisioned Grafana dashboard, retrieval NFRs defined and measured on the real stack, real-stack end-to-end test
+- [x] **Phase 8: Retrieval Observability and Measured NFRs** - Retrieval metrics and traces, provisioned Grafana dashboard, retrieval NFRs defined and measured on the real stack, real-stack end-to-end test (completed 2026-12-14)
 - [ ] **Phase 9: Part B Documentation and Decision Record** - Architecture docs, README and ERD, decision record, Architecture & Decision dashboard and re-embed runbook, Part B PRD with feature traceability
 
 ## Phase Details
@@ -288,5 +288,5 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
 | 7. Index Freshness | v2.0 | 10/10 | In Progress|  |
-| 8. Retrieval Observability and Measured NFRs | v2.0 | 9/9 | In Progress|  |
+| 8. Retrieval Observability and Measured NFRs | v2.0 | 9/9 | Complete    | 2026-12-14 |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |
