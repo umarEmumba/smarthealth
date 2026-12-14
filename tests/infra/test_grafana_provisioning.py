@@ -15,10 +15,18 @@ from typing import Any
 import pytest
 import yaml
 
+from services.knowledge.config import settings as knowledge_settings
+from services.knowledge.schedules import (
+    EVENT_DELAY_PROMISE_SECONDS,
+    ROUND_ALLOWANCE_S,
+    scheduled_delay_bound_seconds,
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 GRAFANA = REPO_ROOT / "infra" / "grafana"
 COMPOSE_FILE = REPO_ROOT / "infra" / "docker-compose.yml"
 NFR = json.loads((REPO_ROOT / "loadtest" / "nfr.json").read_text())
+KNOWLEDGE_NFR = json.loads((REPO_ROOT / "loadtest" / "knowledge_nfr.json").read_text())["targets"]
 DASHBOARD_PATH = GRAFANA / "dashboards" / "smarthealth-booking-nfr.json"
 
 
@@ -110,6 +118,7 @@ DASHBOARD_FILES = sorted(DASHBOARDS_DIR.glob("*.json"))
 EXPECTED_DASHBOARD_UIDS = {
     "smarthealth-booking-nfr",
     "smarthealth-events",
+    "smarthealth-knowledge-retrieval",
     "smarthealth-notifications",
     "smarthealth-operations",
 }
@@ -139,9 +148,9 @@ def _load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text())
 
 
-def test_there_are_exactly_the_four_expected_dashboards() -> None:
+def test_there_are_exactly_the_five_expected_dashboards() -> None:
     assert {_load(p)["uid"] for p in DASHBOARD_FILES} == EXPECTED_DASHBOARD_UIDS
-    assert len(DASHBOARD_FILES) == 4
+    assert len(DASHBOARD_FILES) == 5
 
 
 def test_dashboard_uids_and_titles_are_unique_and_the_files_are_read_only_dashboards() -> None:
@@ -236,7 +245,8 @@ def _emitted_metric_names() -> set[str]:
 
 
 def _is_known_metric(name: str, emitted: set[str]) -> bool:
-    return name in emitted or name.startswith(("temporal_", "rabbitmq_"))
+    # `up` is the synthetic series Prometheus writes for every scrape target, not a code metric.
+    return name == "up" or name in emitted or name.startswith(("temporal_", "rabbitmq_"))
 
 
 _PROMQL_WORDS = {
@@ -340,3 +350,115 @@ def test_the_operations_dashboard_has_one_panel_per_metric_over_the_analytics_vi
     assert len(queried) == 5  # exactly one query panel per metric
     assert any("check-in" in p["description"] and "visit start" in p["description"] for p in queried)
     assert any("denominator" in p["description"] for p in queried)
+
+
+# --- Plan 08-01: the knowledge retrieval dashboard (KOBS-02) -----------------------------
+
+KNOWLEDGE_DASHBOARD_PATH = DASHBOARDS_DIR / "smarthealth-knowledge-retrieval.json"
+KNOWLEDGE_JOBS = (
+    "smarthealth-knowledge",
+    "smarthealth-embedder",
+    "smarthealth-knowledge-worker",
+    "smarthealth-knowledge-consumer",
+)
+
+
+@pytest.fixture(scope="module")
+def knowledge_dashboard() -> dict[str, Any]:
+    return _load(KNOWLEDGE_DASHBOARD_PATH)
+
+
+def test_up_is_a_known_series_and_made_up_names_are_not() -> None:
+    emitted = _emitted_metric_names()
+    assert _is_known_metric("up", set())
+    assert not _is_known_metric("knowledge_made_up_total", emitted)
+    assert _is_known_metric("knowledge_search_requests_total", emitted)
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("KNFR-01 total latency p95", KNOWLEDGE_NFR["search_p95_ms"] / 1000),
+        ("KNFR-01 total latency p99", KNOWLEDGE_NFR["search_p99_ms"] / 1000),
+        ("KNFR-03 embed throughput", KNOWLEDGE_NFR["ingest_embed_chunks_per_s_min"]),
+        ("KNFR-03 sync round time p95", ROUND_ALLOWANCE_S),
+        ("KNFR-04 oldest dirty marker age", EVENT_DELAY_PROMISE_SECONDS),
+        (
+            "KNFR-04 time since last successful full round",
+            scheduled_delay_bound_seconds(knowledge_settings),
+        ),
+    ],
+)
+def test_knowledge_threshold_lines_equal_their_single_sources(
+    knowledge_dashboard: dict[str, Any], title: str, expected: float
+) -> None:
+    panel = _panel(knowledge_dashboard, title)
+    assert _limit(panel) == pytest.approx(expected)
+    assert panel["fieldConfig"]["defaults"]["custom"]["thresholdsStyle"]["mode"] == "line"
+
+
+def test_the_knowledge_dashboard_is_provisioned_read_only_with_the_uid_first() -> None:
+    text = KNOWLEDGE_DASHBOARD_PATH.read_text()
+    assert list(json.loads(text))[0] == "uid"
+    dashboard = json.loads(text)
+    assert dashboard["uid"] == "smarthealth-knowledge-retrieval"
+    assert dashboard["editable"] is False
+    assert all(p["type"] != "row" for p in dashboard["panels"])
+    assert len(dashboard["panels"]) == 19
+
+
+def test_the_knowledge_dashboard_covers_every_kobs01_metric(
+    knowledge_dashboard: dict[str, Any],
+) -> None:
+    expressions = " ".join(
+        t["expr"] for p in _all_panels(knowledge_dashboard) for t in p["targets"]
+    )
+    for needle in (
+        "knowledge_search_stage_seconds_bucket",
+        "knowledge_search_top_score_bucket",
+        "knowledge_search_empty_total",
+        "knowledge_search_requests_total",
+        "knowledge_ingest_stage_seconds_bucket",
+        "knowledge_ingest_chunks_embedded_total",
+        "knowledge_sync_dirty_backlog",
+        "knowledge_sync_dirty_oldest_seconds",
+        "knowledge_sync_last_success_timestamp_seconds",
+        "knowledge_sync_rounds_total",
+        "knowledge_sync_round_seconds_bucket",
+        "embedder_embed_seconds_bucket",
+        "embedder_requests_total",
+        "kafka_consumer_lag",
+    ):
+        assert needle in expressions, needle
+    for job in KNOWLEDGE_JOBS:
+        assert re.search(rf"\bup\{{[^}}]*{job}", expressions), f"no up selector for {job}"
+
+
+def test_an_embedder_outage_is_visible_without_embedder_side_series(
+    knowledge_dashboard: dict[str, Any],
+) -> None:
+    embed_panel = _panel(knowledge_dashboard, "Search · embed stage p95 by outcome")
+    assert 'stage="embed"' in embed_panel["targets"][0]["expr"]
+    assert "client-side" in embed_panel["description"]
+    requests_panel = _panel(knowledge_dashboard, "Search · requests by outcome")
+    assert "knowledge_search_requests_total" in requests_panel["targets"][0]["expr"]
+
+
+ID_LABELS = ("document_id", "chunk_id", "clinic_id", "provider_id", "user_id", "patient_id")
+
+
+def test_the_knowledge_dashboard_has_no_id_labels_and_no_query_text(
+    knowledge_dashboard: dict[str, Any],
+) -> None:
+    from services.knowledge.golden import load_golden
+
+    panels = _all_panels(knowledge_dashboard)
+    for panel in panels:
+        for target in panel["targets"]:
+            for label in ID_LABELS:
+                assert label not in target["expr"], (panel["title"], label)
+        if panel["type"] != "text":
+            assert panel["description"].strip(), panel["title"]
+    raw = KNOWLEDGE_DASHBOARD_PATH.read_text().lower()
+    for query in load_golden().queries:
+        assert query.query.lower() not in raw, query.id
