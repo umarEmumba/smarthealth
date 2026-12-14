@@ -1,4 +1,6 @@
-# Knowledge retrieval: decision record (Phase 6 to Phase 8)
+# Knowledge retrieval: decision record (Part B, Phase 4 to Phase 9)
+
+This is the one decision record for Part B (the knowledge service). It opens with the nine stack choices of Phases 4 to 7 (PB-1 to PB-9), each judged against the defined stack; the Phase 6, Phase 7 and Phase 8 parts below are unchanged except where a part says so, and the Phase 9 part at the end records the documentation phase's own decisions and corrections.
 
 Scoped semantic search over the knowledge store (RET-01 to RET-05, RET-07). This file records the
 decisions taken in Phase 6 with the numbers that justify them. Every number names its source:
@@ -9,6 +11,204 @@ research spike of 2026-12-11 (a throwaway probe, not the shipped pipeline, so it
 **06-NN** is a plan summary. The document names golden queries by id only and quotes no query text.
 
 All data is synthetic. Nothing here is claimed as production-hardened.
+
+## Part B stack decisions (PB-1 to PB-9)
+
+These nine choices were made in Phases 4 to 7 and are compiled here with their reasons, so a reviewer can read the whole stack argument in one place. This part copies reasons that already exist in `.planning/PROJECT.md` (Key Decisions), the Phase 4 and 5 context files, `.planning/research/` and the Phase 6 and 7 parts of this record; it does not add new ones. "Decided by" names the owner answer or planner resolution as the source records it. A planner resolution with no owner answer on record reads "pending owner acceptance". Nothing here claims a control is in place or assesses any compliance standard; all data is synthetic.
+
+**The defined stack they are judged against.** The project's mandated stack is Python, FastAPI, PostgreSQL, a NoSQL database, Redis, Celery with RabbitMQ, Kafka with Schema Registry, Temporal, Docker Compose, and Prometheus, Grafana, Jaeger and OpenTelemetry for observability; deviations must be justified (`.claude/CLAUDE.md`, Constraints). The Part B problem statement (`docs/smarthealth_part_b.md`, Tech Stack) names LangGraph and LangChain, an LLM provider and a Vector DB. This milestone is Week 4: data preparation and retrieval. LangGraph and the LLM provider are Week 5 and are not built here (REQUIREMENTS.md, Out of Scope).
+
+| ID | Decision | Outcome | Decided by |
+|----|----------|---------|------------|
+| PB-1 | Vector store | pgvector inside the existing Postgres, in its own `knowledge_db` | planner under delegation (Phase 4 D-03), pending owner acceptance |
+| PB-2 | Embedding model | Local `all-MiniLM-L6-v2`, 384 dimensions, after a measured comparison with `bge-small-en-v1.5` | owner (Phase 4 owner decision 3, 2026-12-07) |
+| PB-3 | Retrieval code | Own SQL and pgvector retrieval, with a `langchain-core` retriever adapter now; LangGraph and the LLM provider in Week 5 | owner approved the package pin (06-02, 2026-12-12); the shape is the planner's (OD-4) |
+| PB-4 | Orchestration | Temporal for ingestion and sync, Celery not used for them | planner (research, ROADMAP notes), pending owner acceptance |
+| PB-5 | Embedder topology | A separate, memory-capped embedder container | owner confirmed (04-09, `04-TOPOLOGY.json`) |
+| PB-6 | De-identification and appointments | Appointment policy and vocabulary only; no appointment rows, slot state or Patient-service data | recorded at v2.0 start, pending owner acceptance |
+| PB-7 | Availability | Weekly availability templates rendered as sentences, never slot rows | planner (Phase 5 D-19), pending owner acceptance |
+| PB-8 | Authorization | Role and clinic predicates in the same SQL statement as the vector ordering | planner (OD-2), with an owner amendment of 2026-12-12 |
+| PB-9 | Freshness | A scheduled sync plus a Kafka change signal; content re-read from the export routes | planner (Phase 7), except retention (owner, OD-7-1); the rest pending owner acceptance |
+
+### PB-1 pgvector as the vector store
+
+**Decision:** Store vectors in pgvector, inside the existing Postgres server, in a new database `knowledge_db` that only the knowledge service writes. Only the `postgres` service image moved, to `pgvector/pgvector:0.8.7-pg15-trixie`, on the existing volume (same major version and Debian base, so no collation or libc change). The vector column is 384-dimensional with an HNSW index.
+
+**Defined stack:** PostgreSQL is already the system of record, and the Part B statement asks for "a Vector DB" without naming one. pgvector satisfies it with a service the stack already runs and the project already backs up.
+
+**Alternatives considered:** MongoDB vector search (the NoSQL store is mandated, but it holds audit and log documents and has no SQL predicate to put in the same statement as the ordering); a separate vector database or a hosted vector service (another service to run, secure and back up, and a hosted one sends text off the machine; REQUIREMENTS.md lists "A separate vector database" as out of scope).
+
+**Why this:** One fewer service. The role and clinic predicate sits in the same SQL statement as the vector ordering (see PB-8). Backups, roles and the Compose bootstrap are reused. The scale is small (about 38,000 chunks on the live index at the Phase 8 measurement), so pgvector is sufficient.
+
+**Assumptions:** The corpus stays in the tens of thousands of chunks, the knowledge service stays within its share of the Postgres connection budget (pool 3 plus 2 overflow per worker, two workers; 251 of 297 connections in the Compose worst case, derived by a test), and the existing Postgres host can carry the extra index memory.
+
+**Tradeoffs and costs:** The image swap was a blocking, costly-to-reverse change: it needed a full logical backup of every database and a cold volume tarball first, and its rollback is two steps (previous tag, then dump restore). The knowledge service shares the Postgres server, so a heavy sync round competes with other services for the same host. HNSW recall on the live store was below the golden floors (KNFR-02 not met in Phase 8); the cause is unproven and the exact-scan or REINDEX decision is still open.
+
+**Evidence:** `infra/postgres-init/create-service-databases.sh`, `infra/docker-compose.yml`, `services/knowledge/repository/models.py`, `tests/infra/test_pgvector_bootstrap.py`, `tests/knowledge/test_compose_knowledge.py`, `scripts/pg_backup.sh`; PROJECT.md rows "Postgres image for pgvector (Phase 4, D-03)" and "Knowledge connection pools".
+
+**Decided by:** planner under the owner's delegation of the Phase 4 discussion (D-03); no separate owner acceptance is quoted in a plan summary, so pending owner acceptance.
+
+**Open or unverified:** Live HNSW recall (about 0.614 overlap with an exact scan in Phase 7) and the choice between exact mode, a REINDEX and a recall gate are open owner decisions. A `knowledge_db`-only restore from backup was not exercised; Phase 4 tested the backup tooling for the image swap.
+
+### PB-2 Local embedding model
+
+**Decision:** Embed locally with `sentence-transformers/all-MiniLM-L6-v2` (384 dimensions), served by the embedder service. The first choice, `bge-small-en-v1.5`, was replaced after the Phase 4 measurement.
+
+**Defined stack:** The Part B statement asks for an LLM provider, but retrieval needs embeddings, not generation. A local model keeps the text on the machine; REQUIREMENTS.md lists "Hosted embedding APIs" as out of scope for that reason.
+
+**Alternatives considered:** `bge-small-en-v1.5` (14.80 chunks per second at the container limits, 1.3 percent under the 15 threshold, peak RSS 298.6 MiB, hit@1 17); `bge-base` (the research sample showed the same quality at about four times the cost); hosted embedding APIs (text leaves the machine).
+
+**Why this:** Measured on this machine at the embedder container's limits (768 MiB, 2 CPUs, no network, three runs, medians; `04-EMBEDDER-BENCH.json`): MiniLM 25.54 chunks per second, p95 3.78 ms, peak RSS 346.5 MiB, passing every threshold, hit@1 18 against 17. The owner accepted the computed outcome.
+
+**Assumptions:** Quality on the research sample (20 queries over 22 chunks) carries over to the synthetic corpus, which the Phase 6 golden set later supported on a clean store; both candidates are 384-dimensional, so the swap before Phase 5 stored vectors needed no schema change.
+
+**Tradeoffs and costs:** The 256-token window. Chunks are capped near 200 tokens to fit, which limits how much context one chunk can carry. A model change after vectors are stored is a full re-embed (the model is part of every content hash), and during the re-embed the index holds a mixed-vector window: some sources hold new-model vectors while others still hold old-model vectors, and search does not filter by model. The re-embed and its revert are in the runbook. The dimension (384) is fixed by a check constraint and the column type, so a model with another dimension needs a migration. The Dockerfile default model differs from the shipped one: the embedder `Dockerfile` argument default and the `services/embedder/config.py` default still read `bge-small-en-v1.5`, and MiniLM is set by the Compose build arguments; a reader of the code defaults alone gets the wrong model.
+
+**Evidence:** `libs/embedding.py`, `services/embedder/config.py`, `services/embedder/Dockerfile`, `infra/docker-compose.yml`, `scripts/embedder_bench.py`, `tests/embedder/test_bench.py`, `data/golden/relevance_bar.json`, `tests/knowledge/relevance/test_bar_pins.py`; `04-EMBEDDER-BENCH.json`.
+
+**Decided by:** owner (Phase 4 owner decision 3, 2026-12-07: the owner accepted the computed switch-minilm outcome of the D-07 rule).
+
+**Open or unverified:** No full model-change re-embed has been run on the live stack; the roughly 696 s duration is derived from the measured throughput, not observed. A different dimension is a one-way door with no tooling and no test.
+
+### PB-3 Own retrieval code with a LangChain adapter
+
+**Decision:** The search path is the project's own SQL and pgvector code. A `ScopedKnowledgeRetriever` wraps the same search service as the API and implements the `langchain-core` retriever interface, so Week 5 can plug retrieval into LangGraph without a rewrite. LangGraph, the agents and the LLM provider are Week 5.
+
+**Defined stack:** The Part B statement names LangGraph and LangChain. The adapter uses LangChain where it is needed (the retriever contract); the retrieval itself is not built on LangChain.
+
+**Alternatives considered:** LangChain or LlamaIndex end to end (one framework for parsing, chunking, storing and retrieving).
+
+**Why this:** The scope rule has to run in the same SQL statement as the vector ordering, with fail-closed handling of the claims and a no-query-text-logging rule. Own code makes those properties directly testable (PB-8). Research recommended no LangChain or LlamaIndex for ingestion and storage.
+
+**Assumptions:** The Week 5 assistant needs a retriever interface and a principal, not framework-owned storage.
+
+**Tradeoffs and costs:** More own code to maintain than a framework would need. `langchain-core` 1.9.4 lives in a separate `retriever` extra with a 13-package dependency tree that was approved per package, installed in the host environment only; no service image installs it yet. The adapter is async only and refuses to run when a LangChain or LangSmith tracing variable is set, because a tracing callback would receive the query text.
+
+**Evidence:** `services/knowledge/retriever.py`, `tests/knowledge/search/test_retriever_adapter.py`, `services/knowledge/search/repository.py`; section 9 of this record (OD-4).
+
+**Decided by:** owner approved the package pin and tree per package at the 06-02 gate on 2026-12-12; the own-code-plus-adapter shape is the planner's (OD-4) with no separate acceptance quoted, so that part is pending owner acceptance.
+
+**Open or unverified:** The adapter has not been exercised inside a LangGraph graph or with an LLM provider; that is Week 5.
+
+### PB-4 Temporal over Celery for ingestion and sync
+
+**Decision:** Ingestion and catalog sync run as Temporal workflows on the `knowledge-tq` task queue in a `knowledge-worker` service. One `ingest-corpus` run fans out child workflows per document and per catalog entity type; every sync round is such a child, so there is one catalog writer. Two Temporal Schedules drive the sync.
+
+**Defined stack:** Temporal and Celery are both mandated. The project's rule is Temporal for durable multi-step work and Celery for discrete background jobs such as notification sends.
+
+**Alternatives considered:** Celery chains with a beat schedule for ingestion and sync.
+
+**Why this:** Durable per-document status, recovery after a worker kill (a staged generation is not lost and an activity retry cannot duplicate rows), Schedules with an overlap policy, deterministic workflow ids that stop two runs of the same id overlapping, and visibility in the Temporal UI. Research found "Temporal only" the safer choice over mixing both for one pipeline.
+
+**Assumptions:** The Temporal history stays small because chunk text and vectors never travel through it; activities exchange ids, hashes and counts, and data is handed over through staged rows.
+
+**Tradeoffs and costs:** One more worker service to run. The drain Schedule starts about 2,880 idle executions a day by its interval, which is history volume that has not been measured (P8.5 item 11).
+
+**Evidence:** `services/knowledge/workflows/ingest.py`, `services/knowledge/workflows/sync.py`, `services/knowledge/schedules.py`, `tests/knowledge/ingest/test_kill_recovery.py`, `tests/knowledge/sync/test_single_writer.py`.
+
+**Decided by:** planner (research summary conflict table, ROADMAP cross-cutting notes, Phase 5 D-27 to D-30), pending owner acceptance.
+
+**Open or unverified:** Temporal history volume from idle drain rounds, and why the recorded drain count is below what the interval implies, were not examined.
+
+### PB-5 Separate memory-capped embedder
+
+**Decision:** The embedder runs as its own container with a hard memory limit, reached over the Compose network only, with no published host port. The knowledge service calls it over HTTP and returns 503 when it is down.
+
+**Defined stack:** The mandated stack runs every service as a container under Docker Compose with its own Prometheus job; a separate embedder fits that shape and gets its own `embedder_embed_seconds` metric.
+
+**Alternatives considered:** Embedding inside the knowledge process or image with one worker (the D-08 fallback, planned as 04-10 and not built).
+
+**Why this:** The topology rule of Phase 4 D-08 chose a separate container if the Docker VM stayed at or under the band at idle. The projection before deployment was 72.9 percent against 58.2 percent idle, within the 83 percent band, and the owner confirmed it at 04-09. Realized after deployment: 61.16 percent of the VM with 30 containers idle, 11.74 points under the projection (informational, not re-decided). A separate process also keeps the model's memory out of the API workers.
+
+**Assumptions:** The host keeps its memory headroom; the embedder's network hop is small beside the model time (MiniLM p95 3.78 ms at the container limits).
+
+**Tradeoffs and costs:** One more container and a network hop on the search path. When the embedder is down, search is unavailable (503), not degraded. The in-process fallback was not built, so there is no second path.
+
+**Evidence:** `services/embedder/app.py`, `services/knowledge/embedder_client.py`, `tests/embedder/test_compose_limits.py`, `infra/docker-compose.yml`; `04-D08-PROJECTION.json`, `04-TOPOLOGY.json`.
+
+**Decided by:** owner confirmed the topology at 04-09 (`04-TOPOLOGY.json`); the rule and projection method are the planner's (D-08, amended by owner decision 3).
+
+**Open or unverified:** The outage and slow-stage drills of Phase 8 were not run (owner no-go), so the behaviour with the embedder down is covered by unit tests and by design, not by a live drill.
+
+### PB-6 De-identification and the appointment interpretation
+
+**Decision:** The knowledge service embeds appointment policy and vocabulary (statuses, the check-in window, the no-show grace, cancellation rules) from documents only. It holds no appointment rows, no slot state and no Patient-service data, and it has no client for the Patient service. A PHI guard and a canary test keep patient-shaped strings out of the index.
+
+**Defined stack:** The platform keeps PHI confined to the Patient service (Phase 1.1). The knowledge layer is built so it cannot reach it.
+
+**Alternatives considered:** Embedding appointment rows, de-identified appointment aggregates, or slot rows.
+
+**Why this:** Appointment and slot state is both PHI-adjacent and fast-moving. A vector copy of a slot can only be stale or wrong, and live availability belongs to an API call at answer time in Week 5. An allow-list of fields per entity type drops anything else, and a test builds records from a fixture with decoy patient, appointment and slot ids and asserts none reaches the output.
+
+**Assumptions:** The Week 5 assistant will answer "is there a slot" by calling the scheduling API with the caller's own token, not from the index.
+
+**Tradeoffs and costs:** The index cannot answer a question about a specific appointment or free slot. A rule-based PHI scrubber was deliberately not built (the allow-list and the canary cover the requirement; a scrubber is a later extra layer). The name-safety rule refuses some real names: 1,691 catalog entities fail it and are not indexed (P8.5 item 8).
+
+**Evidence:** `services/knowledge/phi_guard.py`, `services/knowledge/records/renderers.py`, `tests/knowledge/ingest/test_phi_canary.py`, `tests/knowledge/test_no_patient_client.py`, `tests/knowledge/test_phi_guard.py`.
+
+**Decided by:** recorded at the start of v2.0 (STATE.md decision list and REQUIREMENTS.md Out of Scope); the research summary left appointment aggregates to an owner decision, and no owner answer is quoted in a plan summary, so pending owner acceptance.
+
+**Open or unverified:** This is design intent on synthetic data only and has not been assessed against HIPAA or ISO/IEC 27001:2022 Annex A; any mapping is for the control owner to verify against the official text.
+
+### PB-7 Availability as templates
+
+**Decision:** Provider availability is indexed as the weekly template ("Mondays 09:00 to 13:00, clinic local time", with the clinic's timezone from the Organization export), never as slot rows, dates or booked or free state. A separate Provider export route carries the templates.
+
+**Defined stack:** Scheduling owns `ProviderSlot` and the conflict-prevention work (holds, reconcilers); the knowledge service must not hold a second copy of slot state.
+
+**Alternatives considered:** Embedding open and booked slot rows ("find the next free slot semantically").
+
+**Why this:** Slot state changes on every booking. A vector copy goes stale at once, and under a peak booking window it would trigger thousands of re-embeds. The template is stable, so it re-embeds only when a provider changes it.
+
+**Assumptions:** Questions about when a provider usually works are answerable from the template; questions about a free slot go to the scheduling API in Week 5.
+
+**Tradeoffs and costs:** No slot-level answer from retrieval. Creating a template emits no event (OD-7-4): the new template reaches the index through the full Schedule only, so it can take up to the scheduled bound (960 s by default) to appear. Provider was not changed to emit one.
+
+**Evidence:** `services/knowledge/records/renderers.py`, `services/provider/api/internal.py`, `tests/knowledge/records/test_renderers.py`, `tests/provider/test_catalog_export.py`.
+
+**Decided by:** planner (Phase 5 D-19 and D-20), pending owner acceptance; OD-7-4 is a planner resolution, pending owner acceptance.
+
+**Open or unverified:** The Provider-outbox-to-Kafka leg was not verified while Debezium was down (OD-7-3), so how fast a template edit reaches the index through the event path is not shown.
+
+### PB-8 SQL-level authorization
+
+**Decision:** The caller's role and clinic come from the verified token, and the audience and clinic predicates are in the same SQL statement as the vector ordering, together with the active-generation join. Filtering is never done after the nearest-neighbour step.
+
+**Defined stack:** Every service verifies the token itself against the cached JWKS (Phase 1.1). The knowledge service applies the four-role RBAC model (patient, provider, front desk, admin) inside the query.
+
+**Alternatives considered:** Post-filtering the top results in application code.
+
+**Why this:** A post-filter after an approximate search can return fewer than k rows or leak a row that was filtered late; with the predicate in the statement, a row a caller may not see is never selected. A malformed clinic claim fails closed (403) and is never read as "no clinic".
+
+**Assumptions:** The role and clinic claims in the token are authoritative; roles outside the four known ones are denied.
+
+**Tradeoffs and costs:** OD-2 is a clinic-unbound exception: a patient with no clinic claim sees public rows of every clinic, because two reviewed golden queries ask that way and expect clinic-specific public documents. Staff and admin rows never cross clinics for a non-admin. The filtered HNSW search needs iterative scan settings per transaction (`relaxed_order` and `ef_search` 40, set with `set_config`, materialized re-sort) and recall under a filter is limited (PB-1).
+
+**Evidence:** `services/knowledge/scope.py`, `services/knowledge/search/repository.py`, `tests/knowledge/search/test_scope_matrix.py`, `tests/knowledge/test_scope.py`, `tests/knowledge/search/test_filtered_hnsw.py`; sections 4 and 6 of this record.
+
+**Decided by:** planner (OD-2 table), with the owner amendment of 2026-12-12 that a malformed clinic claim fails closed; the clinic-unbound patient exception itself has no separate owner answer quoted, so it is pending owner acceptance.
+
+**Open or unverified:** The matrix covers four roles by two clinics against seeded data; it is not a penetration test, and live ANN recall under a filter is below the golden floors.
+
+### PB-9 Sync-plus-event freshness
+
+**Decision:** Two Temporal Schedules (a drain round every 30 s and a full round every 900 s) keep the index in step with Organization and Provider data. The `knowledge-index` Kafka consumer only claims an event and marks a dirty row per provider; index text always comes from the owners' export routes, never from an event payload.
+
+**Defined stack:** Kafka with Schema Registry carries id-only events (Phase 3); Temporal runs the rounds (PB-4). Delivery is at-least-once with an idempotent effect through a processed-event row in the same transaction.
+
+**Alternatives considered:** Using the Kafka payload as the content; an event-only design with no scheduled sync.
+
+**Why this:** Events carry ids and timestamps only and Clinic, Department and provider-profile edits emit none, so content has to be re-read from the owners. The scheduled full round also backstops lost or skipped events. The documented delays are 120 s on the event path and one full interval plus one round (960 s by default) on the scheduled path.
+
+**Assumptions:** A provider-level change is small enough to rewrite that provider's rows, and a full re-walk of the exports every 900 s is affordable.
+
+**Tradeoffs and costs:** Delta activation is deferred (OD-7-2): every changed provider rewrites its rows, with a measured carry-over of about 5 s per change-bearing round. Catalog retention is keep-0 (`RETIRED_KEEP` for the catalog is 0): a catalog rollback is a re-sync, not a re-activation, and rows superseded after the rollout are not recoverable. Template creation emits no event (OD-7-4). The consumer starts from `earliest` in code and `latest` with pinned offsets in Compose (OD-7-6). Every round re-walks all exports, and the idle drain Schedule's Temporal history was not measured.
+
+**Evidence:** `services/knowledge/consumer.py`, `services/knowledge/schedules.py`, `services/knowledge/repository/generations.py`, `tests/knowledge/sync/test_catalog_sync.py`, `tests/knowledge/store/test_generations.py`, `tests/knowledge/consumer/test_consumer.py`; P7.1 to P7.7 of this record.
+
+**Decided by:** owner for retention (OD-7-1, option b-and-c, 2026-12-13) and for skipping the one-time purge (07-08); planner for the rest (OD-7-2 to OD-7-8), pending owner acceptance.
+
+**Open or unverified:** KNFR-04 is not met on the fixed cadence rule (68 ok full rounds in 24 h against 90, because the Schedule had run about 14.2 h); the event path (43.8 s) and the overlap case (13.8 s) are single samples inside 120 s; the 900 s scheduled wait was never observed end to end; the Debezium leg is unverified (OD-7-3); Phase 7 remains `human_needed`.
 
 ## 1. Decisions summary
 
