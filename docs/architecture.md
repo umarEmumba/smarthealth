@@ -1,4 +1,4 @@
-# SmartHealth — Architecture (Part A / Phase 3: event backbone, notifications, analytics, observability)
+# SmartHealth — Architecture (Part A: Phases 1 to 3, platform and event backbone; Part B: Phases 4 to 9, knowledge retrieval)
 
 Foundational healthcare-operations backend. Phase 1.1 re-delivered it as independently deployable
 services (gateway, Identity, Organization, Provider, Patient, Scheduling skeleton), each owning
@@ -1630,3 +1630,63 @@ each stays because events do not subsume it:
 See [`architecture-dashboard.html`](./architecture-dashboard.html) for the interactive decision record
 (alternatives and tradeoffs per decision), [`architecture.html`](./architecture.html) for a standalone
 diagram view, and [`erd.md`](./erd.md) for the per-service schemas.
+
+---
+
+## 11. Part B: knowledge service (Phases 4 to 9)
+
+Part B adds a knowledge service to the Part A platform: scoped semantic search over a small synthetic corpus
+(clinic policy PDFs) and over records rendered from the Organization and Provider catalogs (clinics,
+departments, providers and availability templates). It is a retrieval foundation. The assistant that would
+answer patient questions from it (Week 5: LangGraph and an LLM provider) is not built, and nothing in Part B
+calls a language model. All data is synthetic and the system is local/dev only. This section describes the
+service as built; the measured numbers and every verdict are in [`knowledge-nfr.md`](./knowledge-nfr.md), the
+decisions with their alternatives are in [`knowledge-retrieval-decisions.md`](./knowledge-retrieval-decisions.md),
+the product requirements and the requirement-to-code table are in `docs/part-b-prd.md`, and the operator steps
+are in `docs/knowledge-runbook.md`. Where something is unverified, the limit sits next to the claim it
+qualifies, and 11.10 lists them together.
+
+### 11.1 Services
+
+Four Compose services make up Part B. Three of them run the same `knowledge` image with different commands
+(API, Temporal worker, Kafka consumer); the embedder is a separate image. None publishes a host port; the
+gateway reaches the API at the prefix `/api/knowledge`.
+
+| Part B service | Process | Owns | Talks to |
+|---|---|---|---|
+| `knowledge` | FastAPI under gunicorn with uvicorn workers, behind the gateway prefix `/api/knowledge`; memory limit 384m; runs the Alembic migrations at start | `knowledge_db` (tables `generations`, `documents`, `chunks`, `dirty_sources`, `processed_events`), the search and status routes | the `embedder` for query vectors, `knowledge_db`; token verification uses Identity's JWKS like every Part A service |
+| `knowledge-worker` | Temporal worker (`python -m services.knowledge.worker`) polling the task queue `knowledge-tq`; memory limit 384m; heartbeat-file healthcheck; never runs migrations | the ingestion workflows (corpus, document, catalog), the catalog sync workflow and the two Schedules that start it | Temporal, the `embedder`, the Organization and Provider internal catalog export routes (service tokens), `knowledge_db` |
+| `knowledge-consumer` | Kafka consumer (`python -m services.knowledge.consumer`) in group `knowledge-index`; memory limit 192m; metrics on 9100 | the `processed_events` claim and the `dirty_sources` markers for `provider.schedule_changed` | Kafka topic `smarthealth.provider.events`, dead-letter topic `smarthealth.dlq.knowledge-index`, `knowledge_db` |
+| `embedder` | uvicorn, one worker; memory limit 768m; `EMBEDDER_THREADS` and `EMBEDDER_BATCH_SIZE` set in Compose (2 and 8); the model is baked into the image at build time and `HF_HUB_OFFLINE` is 1, so it downloads nothing at runtime | the embedding model and `POST /embed` | nothing outbound; called by `knowledge` and `knowledge-worker` |
+
+The API process never imports the LangChain retriever, and no Part B service has a client for the Patient
+service: the catalog is read only through guarded `/internal/catalog` export routes (11.3).
+
+### 11.6 RBAC and clinic scope
+
+Role and clinic come from the **verified token** (the role claim and the clinic claim), never from the request
+body. The only thing a request may add is a requested clinic. The scope is resolved in
+`services/knowledge/scope.py` and enforced in the same SQL statement that orders by vector distance: the
+audience predicate (`SCOPE_PREDICATE`), the clinic predicate and the active-generation join (`ACTIVE_JOIN`) sit
+in the one `SELECT` that carries `ORDER BY embedding <=> query LIMIT k`. A filter applied after the `LIMIT`
+would shrink or empty the result, and HNSW also indexes building and retired rows, so the join is not optional.
+The table below is held equal to `ROLE_AUDIENCES` in `services/knowledge/scope.py` by a test.
+
+| Role | Audiences visible | Clinic scope |
+|---|---|---|
+| `patient` | `public` | the token clinic plus network-wide rows; with no clinic claim, public rows of every clinic (OD-2 exception below) |
+| `provider` | `public`, `staff` | the token clinic plus network-wide rows; with no clinic claim, network-wide rows only |
+| `front_desk` | `public`, `staff` | the token clinic plus network-wide rows; with no clinic claim, network-wide rows only |
+| `admin` | `public`, `staff`, `admin` | every clinic when no clinic is requested; a requested clinic gives that clinic plus network-wide rows |
+
+The rules the code applies, in order: a role outside the four is denied; an admin is unrestricted by default; a
+non-admin whose clinic claim is present but malformed is denied (a broken claim is never read as "no clinic");
+a non-admin with a clinic sees that clinic and network-wide rows, and **a request for another clinic answers
+403** (`clinic not in scope`, before any embedding); a non-admin with no claim that requests a clinic is denied.
+
+**OD-2 is an explicit exception** to the requirement wording "none from another clinic": a clinic-unbound
+patient sees the public-audience rows of every clinic, because the reviewed golden queries ask as a patient with
+no clinic and expect clinic-specific public documents. Staff and admin audience rows never cross clinics for any
+non-admin. The decision is recorded in `docs/knowledge-retrieval-decisions.md` (section 6), where the
+fail-closed rule for a malformed claim is an owner amendment of 2026-12-12. This is an access-control design of a synthetic-data system; it has not been assessed against
+any healthcare privacy or security standard.
