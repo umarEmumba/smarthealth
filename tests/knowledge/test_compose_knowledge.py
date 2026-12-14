@@ -275,4 +275,5 @@ def test_consumer_metrics_port_is_the_scraped_one(consumer: dict[str, Any]) -> N
 def test_the_budget_comment_names_the_consumer_term() -> None:
     text = COMPOSE_FILE.read_text()
     assert "knowledge-consumer, 1 process x (2 + 2)" in text
-    assert text.count("Worst-case connection total: 260 of 297") == 1
+    assert "assistant API, 1 gunicorn worker x (2 + 1)" in text
+    assert text.count("Worst-case connection total: 263 of 297") == 1

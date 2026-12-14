@@ -35,12 +35,13 @@ x-app-env: &app-env
   #   knowledge API, 2 gunicorn workers x (3 + 2)                  =  10
   #   knowledge-worker, 1 process x (3 + 2)                        =   5
   #   knowledge-consumer, 1 process x (2 + 2)                      =   4
+  #   assistant API, 1 gunicorn worker x (2 + 1)                   =   3
   #   scheduling-worker + visit-worker, 1 process x (5 + 5) each   =  20
   #   visit-consumer + analytics-consumer, 1 process x (2 + 2) each =   8
   #   Temporal (default + visibility stores, observed)             =  40
   #   Debezium, 4 connectors x 2 connections (assumed)             =   8
   #   Grafana, one datasource, maxOpenConns 5                      =   5
-  # Worst-case connection total: 260 of 297 (max_connections 300 minus 3 reserved)
+  # Worst-case connection total: 263 of 297 (max_connections 300 minus 3 reserved)
   # Change a pool value or add a DB-using service and the test fails until this
   # comment states the new total.
   DB_POOL_SIZE: "5"
@@ -923,6 +924,52 @@ services:
       timeout: 5s
       retries: 6
       start_period: 40s
+
+  # Assistant (Phase 10, plan 10-05, ASST-03, OD-10-1): the grounded Q&A API, a container of its
+  # own so a slow or failing LLM provider, or a stream flood, cannot take the knowledge API, the
+  # gateway or the Part A services with it (C-1: process, memory and pool isolation, not only
+  # code-level limits). Its own image (services/knowledge/Dockerfile.assistant) installs the AI
+  # extras so the knowledge image never gains them. ONE gunicorn worker: the bulkhead, the
+  # per-user counters and the admission tickets are in-process state and must be exact. No
+  # migration step: the knowledge API owns the schema, so this service waits for it (and never
+  # for the embedder). Nothing waits for the assistant, the gateway included: it is reached
+  # directly for now, no host port, and `docker compose stop assistant` removes the whole feature
+  # without touching any other service. Pool: 1 worker x (2 + 1) = 3 connections (budget at
+  # x-app-env). mem_limit is a STARTING value, not a measurement (A-10-5): the knowledge API idles
+  # at about 205 MiB with 2 workers; one worker plus langgraph and the SDK is estimated at 150 to
+  # 250 MiB. Phase 12 measures it. The provider key comes from the host environment only
+  # (`${ANTHROPIC_API_KEY:-}`, empty default, A-10-9): with it absent the container still starts
+  # and every chat returns the provider_not_configured error event. No client secret is mounted
+  # and no Patient setting is present: it reads knowledge_db and calls the embedder, nothing else.
+  assistant:
+    build:
+      context: ..
+      dockerfile: services/knowledge/Dockerfile.assistant
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *app-env
+      DB_POOL_SIZE: "2"
+      DB_MAX_OVERFLOW: "1"
+      KNOWLEDGE_DATABASE_URL: postgresql+asyncpg://knowledge_svc:${KNOWLEDGE_DB_PASSWORD:-changeme-knowledge-local-dev-only}@postgres:5432/knowledge_db
+      KNOWLEDGE_EMBEDDER_URL: http://embedder:8000
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-anthropic}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-claude-opus-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      knowledge:
+        condition: service_healthy
+    healthcheck: *app-healthcheck
+    mem_limit: 320m
+    memswap_limit: 320m
+    restart: unless-stopped
 
   # Embedder (Phase 4, plan 04-09, KNW-03, D-06): turns text into vectors for knowledge.
   # The model is baked into the image at a pinned revision, so no network is needed at

@@ -102,3 +102,9 @@ scrape_configs:
   - job_name: "smarthealth-knowledge-consumer"
     static_configs:
       - targets: ["knowledge-consumer:9100"]
+
+  # --- Phase 10 (plan 10-05): the assistant API, scraped on its gunicorn port inside the Compose
+  # network (not published). Shared HTTP metrics only; AI-specific metrics arrive in Phase 12. ---
+  - job_name: "smarthealth-assistant"
+    static_configs:
+      - targets: ["assistant:8000"]

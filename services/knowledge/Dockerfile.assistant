@@ -1,0 +1,42 @@
+# SmartHealth Assistant image (Phase 10, plan 10-05, OD-10-1; build context = repository root).
+#
+#   docker build -f services/knowledge/Dockerfile.assistant .
+#
+# A second Dockerfile in the knowledge directory on purpose: the knowledge image, which the API,
+# the ingestion worker and the consumer share, never gains the AI libraries (langgraph,
+# langchain-core, anthropic), and the `services/*/Dockerfile` guards keep meaning what they meant.
+# Like every image here it carries ONLY the shared `libs/` package and the knowledge package;
+# never another service's code, never `infra/`, never any key material (.dockerignore keeps
+# `infra/secrets` and `*.pem` out of the build context). The corpus is not copied: only the
+# ingestion worker reads it. The provider key is never a build argument; it reaches the running
+# container as an environment variable from Compose and nowhere else (LD-1).
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# System deps needed to build wheels for asyncpg / cryptography / bcrypt on slim.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml README.md ./
+COPY libs ./libs
+COPY services/__init__.py ./services/__init__.py
+COPY services/knowledge ./services/knowledge
+
+# `knowledge` carries pgvector (the retriever imports the knowledge repository models),
+# `retriever` the approved langchain-core tree and `assistant` langgraph and the Anthropic SDK.
+# No other image installs the retriever or assistant extras.
+RUN pip install --no-cache-dir ".[knowledge,retriever,assistant]"
+
+# Run as a non-root user (T-10-27). The Prometheus multiprocess directory is under /tmp,
+# which this user can write.
+RUN useradd --system --uid 10002 --no-create-home --shell /usr/sbin/nologin assistant
+USER assistant
+
+# No migration step: the knowledge API owns the schema and the assistant waits for it. ONE
+# gunicorn worker by default: the bulkhead, the per-user counters and the admission tickets are
+# in-process state and must be exact (two workers would double every cap), and one worker keeps
+# memory low. The Prometheus multiprocess directory is exported here, in the default command
+# only, before gunicorn starts, like the other API images.
+CMD ["sh", "-c", "export PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-multiproc && mkdir -p \"$PROMETHEUS_MULTIPROC_DIR\" && exec gunicorn -c python:libs.observability.gunicorn_conf -k uvicorn.workers.UvicornWorker -w ${WEB_CONCURRENCY:-1} -b 0.0.0.0:8000 --graceful-timeout 20 services.knowledge.assistant.app:app"]
