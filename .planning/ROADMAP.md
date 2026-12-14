@@ -248,7 +248,7 @@ Plans:
 - [x] 08-06-PLAN.md
 - [x] 08-07-PLAN.md
 - [x] 08-08-PLAN.md
-- [ ] 08-09-PLAN.md
+- [x] 08-09-PLAN.md
 
 - [ ] TBD (run /gsd-plan-phase 8 to break down)
 
@@ -288,5 +288,5 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
 | 7. Index Freshness | v2.0 | 10/10 | In Progress|  |
-| 8. Retrieval Observability and Measured NFRs | v2.0 | 8/9 | In Progress|  |
+| 8. Retrieval Observability and Measured NFRs | v2.0 | 9/9 | In Progress|  |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |
