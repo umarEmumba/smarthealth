@@ -4,17 +4,17 @@ milestone: v2.0
 milestone_name: Part B GenAI Layer
 current_phase: 10
 current_phase_name: Assistant Core and Streaming
-status: executing
-stopped_at: Completed 10-05-PLAN.md
-last_updated: "2026-12-14T17:03:29.336Z"
+status: verifying
+stopped_at: Completed 10-06-PLAN.md
+last_updated: "2026-12-14T17:26:37.776Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 10 execution started
-state_head: ffb484aac5687fc8808ac654cdd6ed268a15b9c1
+state_head: 83568dff136bc8f5d685d13a1bd40152c848474b
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 63
-  completed_plans: 62
+  completed_plans: 63
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 
 Phase: 10 (Assistant Core and Streaming) — EXECUTING
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-14 — Phase 10 execution started
 
 Progress: [███████░░░] 67%
@@ -127,6 +127,7 @@ Progress: [███████░░░] 67%
 | Phase 10 P03 | 20 min | 2 tasks | 6 files |
 | Phase 10 P04 | 6min | 3 tasks | 7 files |
 | Phase 10 P05 | 15min | 3 tasks | 12 files |
+| Phase 10 P06 | 55 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -229,6 +230,9 @@ Recent decisions affecting current work:
 - [Phase 10]: OD-10-5: fixed refusal and clarification texts, one clarifying question per conversation, symptom routing not refused (pending owner acceptance)
 - [Phase 10]: A-10-4: character budgets at about 4 chars per token, no tokenizer dependency (pending owner acceptance)
 - [Phase 10]: 10-05: assistant runs as its own Compose container (Dockerfile.assistant, one gunicorn worker, pool 2+1, budget 263 of 297, 320m cap unmeasured A-10-5); OD-10-1 deployment part, OD-10-9, OD-10-10 pending owner acceptance
+- [Phase 10]: OD-10-2: stateless client-held history bounded server-side (12 messages, 1500 chars each, 4000 total), nothing stored; Redis and Mongo rejected. Pending owner acceptance.
+- [Phase 10]: OD-10-3 (graph) and OD-10-7 (outcome): deterministic gates plus one model call, no tools or checkpointer; one assistant.chat log event and span per stream with counts and labels only. Pending owner acceptance.
+- [Phase 10]: 10-06: the route refuses all four tracing variables before starting the graph, and the graph runs in its own task behind a one-slot queue so a disconnect fully unwinds the provider stream.
 
 ### Pending Todos
 
@@ -298,8 +302,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T17:03:29.162Z
-Stopped at: Completed 10-05-PLAN.md
+Last session: 2026-12-14T17:26:37.655Z
+Stopped at: Completed 10-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
