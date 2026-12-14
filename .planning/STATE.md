@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 08
 current_phase_name: Retrieval Observability and Measured NFRs
 status: executing
-stopped_at: Completed 08-07-PLAN.md
-last_updated: "2026-12-14T09:29:30.846Z"
+stopped_at: Completed 08-08-PLAN.md (no-go path)
+last_updated: "2026-12-14T09:33:32.639Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 08 execution resumed (wave continue)
-state_head: 1feff2810f6fb69b898f55169aba79448e2cab4b
+state_head: 0c00c4fd5a0b9fc74742eccd85724a07527eb4bd
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 50
-  completed_plans: 48
+  completed_plans: 49
   percent: 50
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 08 (Retrieval Observability and Measured NFRs) — EXECUTING
-Plan: 8 of 9
+Plan: 9 of 9
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 08 execution resumed (wave continue)
 
@@ -111,6 +111,7 @@ Progress: [█████░░░░░] 50%
 | Phase 08 P05 | 6min | 3 tasks | 1 files |
 | Phase 08 P06 | 15min | 3 tasks | 1 files |
 | Phase 08 P07 | 95min | 3 tasks | 3 files |
+| Phase 08 P08 | 5min | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -195,6 +196,7 @@ Recent decisions affecting current work:
 - [Phase 08]: 08-04: RET-08 test proves scope on document ids and sha256 chunk fingerprints with a staff positive control; overlap test asserts only the scheduled bound and reports the 120 s promise for 08-07
 - [Phase 08]: 08-06: owner chose go-create (throwaway admin + two test accounts, all deleted); item D backup not approved; RET-08 passed live on first run
 - [Phase 08]: 08-07: owner go (A to F, B2 not approved); KNFR-01 met (p95 67.8/53.2/51.0 ms), KNFR-03 met (55.1 chunks per embed-second), KNFR-02 not met (live hit@3 0.6389, hit@5 0.6944, MRR 0.5542), KNFR-04 not met (cadence 68 of 90 ok full rounds in 24 h; event path 43.8 s, overlap 13.8 s); no target moved
+- [Phase 08]: 08-08: owner answered no-go; embedder outage/slow drills not run, criterion 2 diagnosability recorded NOT SHOWN
 
 ### Pending Todos
 
@@ -262,8 +264,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T09:29:30.740Z
-Stopped at: Completed 08-07-PLAN.md
+Last session: 2026-12-14T09:33:32.548Z
+Stopped at: Completed 08-08-PLAN.md (no-go path)
 Resume file: None
 
 ## Operator Next Steps
