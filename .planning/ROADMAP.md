@@ -241,7 +241,7 @@ Plans:
 
 Plans:
 - [x] 08-01-PLAN.md
-- [ ] 08-02-PLAN.md
+- [x] 08-02-PLAN.md
 - [ ] 08-03-PLAN.md
 - [ ] 08-04-PLAN.md
 - [ ] 08-05-PLAN.md
@@ -288,5 +288,5 @@ Phases execute in numeric order: 4 → 5 → 6 → 7 → 8 → 9
 | 5. Corpus and Ingestion | v2.0 | 10/10 | Complete    | 2026-12-11 |
 | 6. Scoped Semantic Search and Relevance | v2.0 | 10/10 | Complete    | 2026-12-13 |
 | 7. Index Freshness | v2.0 | 10/10 | In Progress|  |
-| 8. Retrieval Observability and Measured NFRs | v2.0 | 1/9 | In Progress|  |
+| 8. Retrieval Observability and Measured NFRs | v2.0 | 2/9 | In Progress|  |
 | 9. Part B Documentation and Decision Record | v2.0 | 0/TBD | Not started | - |
