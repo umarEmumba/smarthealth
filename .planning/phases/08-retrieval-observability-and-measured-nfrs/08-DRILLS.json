@@ -1,0 +1,49 @@
+{
+  "plan": "08-08",
+  "path": "no-go",
+  "owner_answer": {
+    "option": "no-go",
+    "owner": "Umar Hanif Khan (the user)",
+    "date": "2026-12-14",
+    "reply_verbatim": "no-go",
+    "live_actions_table_shown_before_answer": true,
+    "recorded_before_any_docker_action": true
+  },
+  "outage": {
+    "executed": false,
+    "diagnosed": false,
+    "status": "not shown",
+    "reason": "owner declined",
+    "note": "The embedder was not stopped. No dashboard panel expression was evaluated for an outage and no Jaeger trace of a failed search was taken. Diagnosability of an embedder outage (D-07, roadmap criterion 2) is NOT SHOWN by this plan."
+  },
+  "slow": {
+    "executed": false,
+    "diagnosed": false,
+    "status": "not shown",
+    "reason": "owner declined",
+    "note": "The embedder was not paused and no slow embed stage was induced. No naturally slow stage was cited either, because the owner did not choose the go-outage-only path. Diagnosability of a slow stage is NOT SHOWN by this plan."
+  },
+  "docker_actions": [],
+  "live_actions_taken": "none: no stop, start, pause or unpause of any container, no admin created, no search sent, no knowledge_drill.py --execute",
+  "read_only_checks": {
+    "taken_at": "2026-12-14T09:32:46Z",
+    "dry_run_outage": "printed planned_steps, executed false",
+    "dry_run_slow": "printed planned_steps, executed false",
+    "embedder": "running, Up 6 days (healthy), untouched",
+    "jaeger_ui_16686_http_status": 200,
+    "running_services_count": 32
+  },
+  "final_state": {
+    "embedder_healthy": true,
+    "embedder_note": "read-only docker compose ps shows running and healthy; the embedder was never touched",
+    "search_status": null,
+    "search_status_note": "not probed: no search was sent in this plan (no-go). Last measured searches: 08-NFR-MEASUREMENTS.json (08-07).",
+    "schedules_unpaused": null,
+    "schedules_note": "not re-checked in this plan; 08-08 paused nothing. Last recorded unpaused state: 08-NFR-MEASUREMENTS.json pre_check (08-07).",
+    "running_services_unchanged": null,
+    "throwaway_admins": [],
+    "running_services_note": "no action taken, so nothing could change; no before/after comparison was made (32 services running at 09:32Z read-only)"
+  },
+  "failed_rounds_during_drill": null,
+  "criterion_2_diagnosability": "NOT SHOWN"
+}
