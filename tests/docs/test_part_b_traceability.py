@@ -246,9 +246,9 @@ CAVEATS = {
     "RET-08": "one live run",
     "KOBS-01": "not run",
     "KOBS-02": "owner checked",
-    "KDOC-01": "not yet verified",
-    "KDOC-02": "not yet verified",
-    "KDOC-03": "not yet verified",
+    "KDOC-01": "verified 2026-12-14",
+    "KDOC-02": "accepted as a documented deviation",
+    "KDOC-03": "verified 2026-12-14",
 }
 
 
@@ -540,7 +540,10 @@ def test_every_part_b_phase_is_in_the_milestones_table_with_the_roadmap_date() -
         else:
             assert not re.search(r"\d{4}-\d{2}-\d{2}", cells[4]), f"Phase {phase} has a date the ROADMAP does not"
     assert "human_needed" in rows[7][3] and "complete" not in rows[7][3].lower()
-    assert "in progress" in rows[9][3].lower()
+    # Phase 9 closed on 2026-12-14 with an accepted deviation; it never reads as a plain Complete.
+    assert rows[9][3].strip().lower() != "complete"
+    assert "accepted deviation" in rows[9][3].lower() and "d-15 not run" in rows[9][3].lower()
+    assert "in progress" not in rows[9][3].lower()
 
 
 # --------------------------------------------------------------------------- decisions

@@ -158,8 +158,8 @@ a successful activation, the documented revert of the four build arguments and `
 full re-ingest, which builds a new generation with the previous model's content rather than re-activating the old one.
 
 No tool re-activates the retained retired document generation, and catalog sources keep none. The procedure was not
-rehearsed on the live stack. This is recorded as a known deviation for the owner to accept or reject at the phase
-review; the ROADMAP text is unchanged.
+rehearsed on the live stack. This is recorded as a known deviation. The owner accepted it on 2026-12-14; the ROADMAP text is
+unchanged.
 
 ## Evidence and limits
 

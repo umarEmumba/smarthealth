@@ -7,8 +7,8 @@ complete and keeps it from claiming more than the evidence shows:
   comes before "## 1. Decisions summary";
 * each of the nine named choices has the same nine labelled fields, every repo path it cites exists,
   and the tradeoffs a reviewer will challenge are written next to their decision;
-* the Phase 9 part records who decided what, and nothing that is pending owner acceptance is
-  rewritten as accepted;
+* the Phase 9 part records who decided what: OD-9-2, OD-9-3, OD-9-5 and the guard design read accepted by
+  the owner on 2026-12-14, while OD-7-2 to OD-7-8 and the P8.6 items stay pending and are not rewritten as accepted;
 * the stale "human dashboard check pending" wording is gone from the record and the NFR page, which
   cite the owner resolution recorded in 08-VERIFICATION instead;
 * no wire-level exactly-once sentence, no stale Phase 3 claim, no compliance claim without a negation,
@@ -264,15 +264,28 @@ def test_the_two_owner_decisions_say_owner_and_the_date(od: str) -> None:
     assert PENDING not in row.lower()
 
 
-@pytest.mark.parametrize("od", ["OD-9-2", "OD-9-3", "OD-9-5"])
-def test_the_three_planner_resolutions_read_pending_owner_acceptance(od: str) -> None:
-    assert PENDING in table_row(phase9_part(), od).lower()
+ACCEPTED = "accepted by the owner, 2026-12-14"
 
 
-def test_the_guard_design_resolution_is_recorded_as_pending() -> None:
-    row = table_row(phase9_part(), "Guard design")
-    assert PENDING in row.lower()
-    assert "test_phase3_docs.py" in row
+@pytest.mark.parametrize("od", ["OD-9-2", "OD-9-3", "OD-9-5", "Guard design"])
+def test_the_planner_resolutions_read_accepted_by_the_owner_with_the_date(od: str) -> None:
+    """The owner accepted these four on 2026-12-14 (OP-2); the row must say so and stop saying pending."""
+    row = table_row(phase9_part(), od).lower()
+    assert ACCEPTED in row, f"{od} must read {ACCEPTED!r}"
+    assert PENDING not in row, f"{od} still reads pending owner acceptance"
+    assert "planner" in row, f"{od} must still say the planner proposed it"
+
+
+def test_the_guard_design_row_still_names_the_phase3_helpers_file() -> None:
+    assert "test_phase3_docs.py" in table_row(phase9_part(), "Guard design")
+
+
+def test_the_check_for_the_accepted_wording_bites() -> None:
+    """A row that is still pending, or accepted with no date, must fail the same assertions."""
+    still_pending = "| OD-9-2 | q | r | planner, pending owner acceptance |".lower()
+    no_date = "| OD-9-2 | q | r | planner; accepted by the owner |".lower()
+    assert ACCEPTED not in still_pending and PENDING in still_pending
+    assert ACCEPTED not in no_date
 
 
 def test_od_9_1_says_no_reactivation_tool_exists_and_names_the_roadmap_deviation() -> None:

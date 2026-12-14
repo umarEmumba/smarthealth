@@ -294,11 +294,50 @@ def test_kdoc_rows_name_every_artifact_of_this_phase(req_id: str) -> None:
         assert (REPO_ROOT / path).is_file(), f"{path} named by {req_id} does not exist"
 
 
+def kdoc_status_problems(req_id: str, status: str) -> list[str]:
+    """What is wrong with a KDOC status cell. Phase 9 closed on 2026-12-14 after the owner's answers.
+
+    A KDOC row must say it was verified on that date, must keep saying D-15 was not run, and must never read as
+    a plain Complete. KDOC-02 must also keep the accepted criterion 2 deviation: no re-activation tool and no
+    live rehearsal. The old "not yet verified" and "verification pending" wording must be gone.
+    """
+    low = status.strip().lower()
+    problems: list[str] = []
+    if low == "complete" or low.startswith("complete"):
+        problems.append("reads as a plain Complete")
+    if "verified 2026-12-14" not in low:
+        problems.append("does not say 'verified 2026-12-14'")
+    for stale in ("not yet verified", "verification pending"):
+        if stale in low:
+            problems.append(f"still says {stale!r}")
+    if "d-15 not run" not in low:
+        problems.append("does not say 'D-15 not run'")
+    if req_id == "KDOC-02":
+        for needle in ("accepted as a documented deviation", "no re-activation tool", "no live rehearsal"):
+            if needle not in low:
+                problems.append(f"KDOC-02 does not say {needle!r}")
+    return problems
+
+
 @pytest.mark.parametrize("req_id", sorted(KDOC_NEEDED))
 def test_kdoc_status_is_never_a_plain_complete(req_id: str) -> None:
     status = _kdoc_rows()[req_id][0]
-    assert status.strip().lower() != "complete" and not status.strip().lower().startswith("complete"), status
-    assert "verification pending" in status, f"{req_id} status must say the verification is pending: {status!r}"
+    assert not kdoc_status_problems(req_id, status), (req_id, status, kdoc_status_problems(req_id, status))
+
+
+def test_the_kdoc_status_check_bites() -> None:
+    """The check the real rows go through must refuse a plain Complete, or the guard passes vacuously."""
+    good = (
+        "Phase 9: verified 2026-12-14; criterion 2 rollback half accepted as a documented deviation (OD-9-1): "
+        "no re-activation tool, no live rehearsal; D-15 not run (OD-9-4)"
+    )
+    assert kdoc_status_problems("KDOC-02", good) == []
+    assert kdoc_status_problems("KDOC-02", "Complete")
+    assert kdoc_status_problems("KDOC-02", "Complete: verified 2026-12-14; D-15 not run")
+    assert kdoc_status_problems("KDOC-02", "Phase 9: verified 2026-12-14; D-15 not run (OD-9-4)")
+    assert kdoc_status_problems("KDOC-02", good.replace("no live rehearsal", "rehearsed"))
+    assert kdoc_status_problems("KDOC-03", "Phase 9: not yet verified; verification pending")
+    assert kdoc_status_problems("KDOC-01", "Phase 9: verified 2026-12-14; accepted")
 
 
 # --------------------------------------------------------------------------- hygiene

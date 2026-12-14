@@ -67,7 +67,7 @@ One line per v2.0 requirement with its status. The status is the same as in the 
 
 ### Documentation
 
-- KDOC-01, KDOC-02 and KDOC-03: Phase 9 in progress; not yet verified. This PRD is KDOC-03.
+- KDOC-01, KDOC-02 and KDOC-03: Phase 9 verified 2026-12-14. KDOC-02 carries an accepted deviation: the rollback half of ROADMAP criterion 2 is met only as a documented revert-and-re-ingest (no re-activation tool, no live rehearsal), accepted by the owner. The full regression (D-15) was not run (OD-9-4). This PRD is KDOC-03.
 
 ## Non-functional requirements (measured 2026-12-14)
 
@@ -93,7 +93,7 @@ Dates are the completion dates in the ROADMAP Progress table.
 | 6 | Scoped semantic search and relevance: cited search, filtered HNSW, golden set, bounds, LangChain adapter | RET-01 to RET-05, RET-07 | Complete | 2026-12-13 |
 | 7 | Index freshness: scheduled catalog sync and the `provider.schedule_changed` consumer | FRESH-01, FRESH-02 | Executed; verification human_needed | - |
 | 8 | Retrieval observability and measured NFRs: metrics, traces, dashboard, NFR measurements, end-to-end test | KOBS-01, KOBS-02, RET-06, RET-08 | Complete, with caveats: KNFR-02 and KNFR-04 not met, drills not run | 2026-12-14 |
-| 9 | Part B documentation and decision record: architecture docs, README, ERD, dashboard, runbook, this PRD | KDOC-01 to KDOC-03 | In progress | - |
+| 9 | Part B documentation and decision record: architecture docs, README, ERD, dashboard, runbook, this PRD | KDOC-01 to KDOC-03 | Verified 2026-12-14, with an accepted deviation: criterion 2 rollback half (no re-activation tool, no live rehearsal); D-15 not run; ROADMAP completion pending | - |
 
 ## Part B decisions
 
@@ -140,9 +140,9 @@ The traceability gate checks that each mapped path exists and that each test fil
 | RET-08 | Complete: passed on one live run | `services/knowledge/api/search.py`, `services/knowledge/scope.py`, `services/gateway/routing.py` | none | `tests/e2e/test_knowledge_ingest.py::test_staff_and_public_users_get_cited_correctly_scoped_answers_through_the_gateway` |
 | KOBS-01 | Complete: drills not run (diagnosis of an induced failure not shown) | `services/knowledge/search/metrics.py`, `services/embedder/app.py`, `infra/prometheus.yml`, `scripts/knowledge_drill.py` | `tests/knowledge/test_metric_labels.py`, `tests/infra/test_prometheus_config.py`, `tests/knowledge/test_knowledge_drill_script.py` | `tests/e2e/test_knowledge_metrics.py`, `tests/e2e/test_knowledge_trace.py` |
 | KOBS-02 | Complete: owner checked the rendered dashboard, recorded in 08-VERIFICATION | `infra/grafana/dashboards/smarthealth-knowledge-retrieval.json` | `tests/infra/test_grafana_provisioning.py` | none |
-| KDOC-01 | Phase 9: documentation and guards in place; not yet verified; verification pending | `docs/architecture.md`, `docs/architecture.html`, `README.md`, `docs/erd.md`, `docs/erd.html`, `docs/knowledge-retrieval-decisions.md` | `tests/docs/test_phase3_docs.py`, `tests/docs/test_part_b_docs.py`, `tests/docs/test_part_b_readme_erd.py`, `tests/docs/test_part_b_decision_record.py`, `tests/docs/test_part_b_consistency.py` | none |
-| KDOC-02 | Phase 9: documentation and guards in place; not yet verified; verification pending | `docs/architecture-dashboard.html`, `docs/knowledge-runbook.md` | `tests/docs/test_dashboard.py`, `tests/docs/test_knowledge_runbook.py`, `tests/knowledge/chunking/test_model_change_hash.py` | none |
-| KDOC-03 | Phase 9: documentation and guards in place; not yet verified; verification pending | `docs/part-b-prd.md` | `tests/docs/test_part_b_traceability.py` | none |
+| KDOC-01 | Phase 9: verified 2026-12-14; planner resolutions OD-9-2, OD-9-3 and OD-9-5 accepted by the owner; D-15 not run (OD-9-4) | `docs/architecture.md`, `docs/architecture.html`, `README.md`, `docs/erd.md`, `docs/erd.html`, `docs/knowledge-retrieval-decisions.md` | `tests/docs/test_phase3_docs.py`, `tests/docs/test_part_b_docs.py`, `tests/docs/test_part_b_readme_erd.py`, `tests/docs/test_part_b_decision_record.py`, `tests/docs/test_part_b_consistency.py` | none |
+| KDOC-02 | Phase 9: verified 2026-12-14; criterion 2 rollback half accepted as a documented deviation (OD-9-1): no re-activation tool, no live rehearsal; D-15 not run (OD-9-4) | `docs/architecture-dashboard.html`, `docs/knowledge-runbook.md` | `tests/docs/test_dashboard.py`, `tests/docs/test_knowledge_runbook.py`, `tests/knowledge/chunking/test_model_change_hash.py` | none |
+| KDOC-03 | Phase 9: verified 2026-12-14; planner resolutions OD-9-2 and OD-9-5 accepted by the owner; D-15 not run (OD-9-4) | `docs/part-b-prd.md` | `tests/docs/test_part_b_traceability.py` | none |
 
 ## Limits of this document
 
