@@ -32,14 +32,14 @@ from libs.observability.logging import configure_logging, get_logger
 from libs.observability.otel import setup_tracing
 from services.gateway.config import GatewaySettings
 from services.gateway.config import settings as default_settings
-from services.gateway.proxy import forward
+from services.gateway.proxy import forward, forward_stream
 from services.gateway.ratelimit import (
     check_rate_limit,
     get_rate_limit_redis,
     limit_for_group,
     rate_limit_group,
 )
-from services.gateway.routing import is_safe_path, resolve_upstream
+from services.gateway.routing import is_safe_path, is_streaming_route, resolve_upstream
 
 log = get_logger(__name__)
 
@@ -95,6 +95,17 @@ async def gateway_entry(request: Request) -> Response:
             status_code=429,
             content={"detail": "rate limit exceeded"},
             headers={"Retry-After": str(decision.retry_after_seconds)},
+        )
+
+    if is_streaming_route(request.method, request.url.path):
+        return await forward_stream(
+            request,
+            upstream_name=upstream_name,
+            base_url=base_url,
+            http=await get_internal_http_client(request),
+            connect_timeout=settings.gateway_upstream_timeout_seconds,
+            idle_timeout=settings.gateway_stream_idle_timeout_seconds,
+            max_seconds=settings.gateway_stream_max_seconds,
         )
 
     return await forward(
