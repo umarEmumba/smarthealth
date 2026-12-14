@@ -50,6 +50,21 @@ ALLOWED_SPAN_KEYS = frozenset(
         "search.role",
         "search.outcome",
         "error.type",
+        # The assistant's one `assistant.chat` span per stream (Phase 10, 10-06, OD-10-7): fixed labels,
+        # counts, token counts and a duration only; never the question, history, chunks or answer.
+        "assistant.role",
+        "assistant.kind",
+        "assistant.reason",
+        "assistant.code",
+        "assistant.retrieved",
+        "assistant.included",
+        "assistant.released",
+        "assistant.dropped",
+        "assistant.blocked",
+        "assistant.cited",
+        "assistant.input_tokens",
+        "assistant.output_tokens",
+        "assistant.duration_ms",
     }
 )
 

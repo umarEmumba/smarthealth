@@ -49,7 +49,7 @@ from libs.observability.http_metrics import instrument_http
 from libs.observability.logging import configure_logging, get_logger
 from libs.observability.otel import setup_tracing
 from services.knowledge.assistant.config import settings
-from services.knowledge.assistant.graph import GraphDeps, build_graph, tracing_is_on
+from services.knowledge.assistant.graph import STAT_KEYS, GraphDeps, build_graph, tracing_is_on
 from services.knowledge.assistant.guards import normalize_history
 from services.knowledge.assistant.resilience import Ticket, build_runtime
 from services.knowledge.scope import Principal, ScopeDenied, resolve_scope
@@ -146,7 +146,8 @@ class _Outcome:
             self.code = str(data.get("code", "internal"))
 
     def fields(self, duration_ms: int) -> dict[str, Any]:
-        fields: dict[str, Any] = {"role": self.role, "kind": self.kind, **self.stats}
+        counts = {key: int(self.stats.get(key, 0)) for key in STAT_KEYS}
+        fields: dict[str, Any] = {"role": self.role, "kind": self.kind, **counts}
         if self.reason is not None:
             fields["reason"] = self.reason
         if self.code is not None:
@@ -160,9 +161,24 @@ class _Outcome:
 def _record(span: Any, outcome: _Outcome, started: float) -> None:
     fields = outcome.fields(int((time.monotonic() - started) * 1000))
     log.info("assistant.chat", **fields)
+    # Literal keys only (tests/knowledge/test_metric_labels.py pins them): role, kind, reason, code,
+    # counts, token counts and duration. Never the message, history, chunks or answer.
     try:
-        for key, value in fields.items():
-            span.set_attribute(f"assistant.{key}", value)
+        span.set_attribute("assistant.role", fields["role"])
+        span.set_attribute("assistant.kind", fields["kind"])
+        if "reason" in fields:
+            span.set_attribute("assistant.reason", fields["reason"])
+        if "code" in fields:
+            span.set_attribute("assistant.code", fields["code"])
+        span.set_attribute("assistant.retrieved", fields["retrieved"])
+        span.set_attribute("assistant.included", fields["included"])
+        span.set_attribute("assistant.released", fields["released"])
+        span.set_attribute("assistant.dropped", fields["dropped"])
+        span.set_attribute("assistant.blocked", fields["blocked"])
+        span.set_attribute("assistant.cited", fields["cited"])
+        span.set_attribute("assistant.input_tokens", fields["input_tokens"])
+        span.set_attribute("assistant.output_tokens", fields["output_tokens"])
+        span.set_attribute("assistant.duration_ms", fields["duration_ms"])
         span.end()
     except Exception:  # noqa: BLE001, S110 - telemetry must never break a response
         pass
