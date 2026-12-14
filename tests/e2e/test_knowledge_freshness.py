@@ -18,6 +18,18 @@ that reaches the index. Entity names are plain words (research Pitfall 10: names
 digits or long hex runs fail the renderer's safety check and would silently never be indexed).
 Assertions target this module's own entity ids, never global counts.
 
+Overlap case (plan 08-04, D-09): test_event_path_delay_with_a_full_round_in_progress measures the one
+case Phase 7 left unmeasured (07-VERIFICATION human item 3): an id-only event produced while a full
+`ingest-corpus` round is open, so the drain tick that follows it finds the round running and defers.
+Both Schedules stay unpaused. The test prints overlap_event_path_seconds, overlap_drain_busy_ticks (the
+increase of knowledge_sync_rounds_total{mode="drain",outcome="busy"} read from Prometheus, which can
+undercount by one scrape interval), overlap_ingest_running_at_produce and overlap_within_promise, and
+asserts only the hard scheduled bound. The 120 s verdict is NOT asserted here: it is recorded as met or
+not met in docs/knowledge-nfr.md by plan 08-07, so a miss is reported instead of hidden. The event path
+is timed from the Kafka produce (OD-7-3), not from the Provider API call. Recommended live command, so
+the module's own deactivation test removes the entities afterwards:
+`pytest tests/e2e/test_knowledge_freshness.py -m e2e -s -k "template_edit or full_round_in_progress or deactivated_clinic"`.
+
 Run (stack up): `SMARTHEALTH_E2E_REQUIRE_STACK=1 pytest tests/e2e/test_knowledge_freshness.py -m e2e -s`.
 Without a reachable gateway the tests skip, unless `SMARTHEALTH_E2E_REQUIRE_STACK=1`, in which
 case they fail so a missing stack is never green. All data is synthetic.
@@ -51,14 +63,22 @@ from confluent_kafka.serialization import MessageField, SerializationContext
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import create_async_engine
 from temporalio.client import Client
+from temporalio.service import RPCError
+from temporalio.api.enums.v1 import WorkflowExecutionStatus
 
 from libs.config import shared_settings
 from libs.events.catalog import EventType, topic_for
 from libs.events.consumer import Outcome
 from libs.events.registry import serializer_for
 from scripts.emit_provider_schedule_changed import build_record, produce
+from services.knowledge.config import settings as knowledge_settings
 from services.knowledge.consumer import GROUP_ID, build_consumer
-from services.knowledge.schedules import DRAIN_SCHEDULE, EVENT_DELAY_PROMISE_SECONDS, FULL_SCHEDULE
+from services.knowledge.schedules import (
+    DRAIN_SCHEDULE,
+    EVENT_DELAY_PROMISE_SECONDS,
+    FULL_SCHEDULE,
+    scheduled_delay_bound_seconds,
+)
 from tests.conftest import insert_admin_user
 from tests.e2e.phase3_stack import (
     consume_matching,
@@ -87,6 +107,10 @@ TOKEN_REFRESH_SECONDS = 240
 WINDOW_START = "09:00"
 WINDOW_END_BEFORE = "13:00"
 WINDOW_END_AFTER = "16:45"
+WINDOW_END_OVERLAP = "15:15"
+OVERLAP_START_WAIT_SECONDS = 60  # a failure bound: the triggered full round must open ingest-corpus by then
+TEMPORAL_CALL_TIMEOUT_SECONDS = 30  # a failure bound for one Temporal call
+PROMETHEUS_URL = os.environ.get("SMARTHEALTH_PROMETHEUS_URL", "http://localhost:9090").rstrip("/")
 # Plain words only: the renderer refuses names with digit runs or long hex runs (Pitfall 10).
 WORDS = (
     "amber", "birch", "cedar", "dune", "ember", "fjord", "garnet", "harbor", "ivory", "juniper",
@@ -116,14 +140,18 @@ def _poll(
         time.sleep(interval_s)
 
 
-def _temporal_run(operation: Callable[[Client], Any]) -> Any:
-    """Run one async Temporal operation on a fresh client (sync tests, no shared loop)."""
+def _temporal_run(operation: Callable[[Client], Any], timeout_s: float | None = None) -> Any:
+    """Run one async Temporal operation on a fresh client (sync tests, no shared loop).
+
+    With `timeout_s` set the whole call (connect included) fails with TimeoutError instead of hanging."""
 
     async def go() -> Any:
         client = await Client.connect(TEMPORAL_ADDRESS)
         return await operation(client)
 
-    return asyncio.run(go())
+    if timeout_s is None:
+        return asyncio.run(go())
+    return asyncio.run(asyncio.wait_for(go(), timeout_s))
 
 
 def _schedule_paused(schedule_id: str) -> bool:
@@ -168,6 +196,29 @@ def _wait_for_idle_rounds(timeout_s: float = 180) -> None:
     cannot be mistaken for the round that observed it."""
     open_rounds, _ = _poll(lambda: True if _open_sync_rounds() == 0 else None, timeout_s=timeout_s, interval_s=3)
     assert open_rounds, f"a CatalogSyncWorkflow run was still open after {timeout_s}s"
+
+
+def _ingest_corpus_running() -> bool:
+    """True while the `ingest-corpus` workflow has an open run (a full sync round's child)."""
+
+    async def op(client: Client) -> bool:
+        try:
+            description = await client.get_workflow_handle("ingest-corpus").describe()
+        except RPCError:
+            return False  # never started on this stack
+        return bool(
+            description.status is not None
+            and description.status.value == WorkflowExecutionStatus.WORKFLOW_EXECUTION_STATUS_RUNNING
+        )
+
+    return bool(_temporal_run(op, TEMPORAL_CALL_TIMEOUT_SECONDS))
+
+
+def _prom_sum(expr: str) -> float:
+    """Read-only Prometheus instant query; the sum of the result values, 0.0 when the result is empty."""
+    response = httpx.get(f"{PROMETHEUS_URL}/api/v1/query", params={"query": expr}, timeout=10.0)
+    assert response.status_code == 200, f"prometheus answered {response.status_code}"
+    return float(sum(float(item["value"][1]) for item in response.json()["data"]["result"]))
 
 
 @contextmanager
@@ -646,6 +697,62 @@ def test_malformed_message_is_dead_lettered_on_per_test_topics() -> None:
         delete_topics(topic, dlq)
     remaining = AdminClient({"bootstrap.servers": kafka_bootstrap()}).list_topics(timeout=10).topics
     assert topic not in remaining and dlq not in remaining, "a per-test topic was left behind"
+
+
+def test_event_path_delay_with_a_full_round_in_progress(
+    admin_token: AdminSession, temporal: str, freshness_entities: Entities
+) -> None:
+    """D-09: one id-only event produced while a full round is open, both Schedules unpaused.
+
+    Reports the delay; asserts only that the edit became searchable within the scheduled hard bound."""
+    entities = freshness_entities
+    bound = scheduled_delay_bound_seconds(knowledge_settings)
+    busy_expr = 'sum(knowledge_sync_rounds_total{mode="drain",outcome="busy"})'
+
+    _wait_for_idle_rounds()
+    _wait_for_no_marker(entities.provider_id, bound)
+    assert f"{WINDOW_START} to {entities.end}" in _provider_text(admin_token, entities)
+    busy_before = _prom_sum(busy_expr)
+
+    _temporal_run(lambda client: client.get_schedule_handle(FULL_ID).trigger(), TEMPORAL_CALL_TIMEOUT_SECONDS)
+    opened, _ = _poll(
+        lambda: True if _ingest_corpus_running() else None,
+        timeout_s=OVERLAP_START_WAIT_SECONDS,
+        interval_s=0.5,
+    )
+    assert opened, "the overlap case was not exercised: ingest-corpus never opened after the full trigger"
+
+    _api(
+        admin_token, "PATCH", f"/api/providers/{entities.provider_id}/availability/{entities.template_id}", 200,
+        json={"end_time": f"{WINDOW_END_OVERLAP}:00"},
+    )  # fmt: skip
+    entities.end = WINDOW_END_OVERLAP
+    new_window = f"{WINDOW_START} to {WINDOW_END_OVERLAP}"
+
+    record = build_record(entities.provider_id, change_type="template_updated", template_id=entities.template_id)
+    produced_at = time.monotonic()
+    produce(record, bootstrap=kafka_bootstrap(), registry_url=registry_url())
+    running_at_produce = _ingest_corpus_running()
+
+    def searchable() -> str | None:
+        found = _provider_text(admin_token, entities)
+        return found if new_window in found else None
+
+    found, _ = _poll(searchable, timeout_s=bound)
+    elapsed = time.monotonic() - produced_at
+    busy_after = _prom_sum(busy_expr)
+    busy_ticks = int(busy_after - busy_before)
+    print(
+        f"overlap_event_path_seconds={elapsed:.1f} overlap_drain_busy_ticks={busy_ticks} "
+        f"overlap_ingest_running_at_produce={running_at_produce} "
+        f"overlap_within_promise={elapsed <= EVENT_DELAY_PROMISE_SECONDS}"
+    )
+    print(f"freshness_clinic_id={entities.clinic_id}")
+    try:
+        assert found is not None, f"the edit was not searchable within the scheduled bound of {bound}s"
+    finally:
+        # Leave no marker behind for the next test, whether or not the bound held.
+        _wait_for_no_marker(entities.provider_id, bound)
 
 
 def test_deactivated_clinic_leaves_search(admin_token: AdminSession, temporal: str, freshness_entities: Entities) -> None:
