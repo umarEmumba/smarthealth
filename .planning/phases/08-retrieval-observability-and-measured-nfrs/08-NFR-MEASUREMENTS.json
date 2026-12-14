@@ -238,19 +238,512 @@
     "host_os": "macOS (Darwin 25.2.0), Docker Desktop VM of 8 CPUs and 7.65 GiB; every service is a container on this one host"
   },
   "cleanup": {
-    "task1_admin": {
-      "task": 1,
-      "email": "phase8-nfr-throwaway-50bce20e@example.com",
-      "created_at": "2026-12-14T07:49:35Z",
-      "predelete_row": {
-        "id": "7f05a542-b33f-40a7-9bce-4de0b6701026",
-        "role": "admin",
-        "created_at": "2026-12-14 07:49:35.272667+00:00"
+    "throwaway_admins": [
+      {
+        "task": 1,
+        "email": "phase8-nfr-throwaway-50bce20e@example.com",
+        "created_at": "2026-12-14T07:49:35Z",
+        "predelete_row": {
+          "id": "7f05a542-b33f-40a7-9bce-4de0b6701026",
+          "role": "admin",
+          "created_at": "2026-12-14 07:49:35.272667+00:00"
+        },
+        "deleted_at": "2026-12-14T08:00:25.297615+00:00",
+        "remaining": 0,
+        "deleted_by": "driver EXIT trap (_delete_admin)",
+        "credential_matches_in_outputs": 0
       },
-      "deleted_at": "2026-12-14T08:00:25.297615+00:00",
-      "remaining": 0,
-      "deleted_by": "driver EXIT trap (_delete_admin)",
-      "secret_in_outputs_count": 0
+      {
+        "task": 2,
+        "email": "phase8-nfr-throwaway-5a4d3a08@example.com",
+        "created_at": "2026-12-14T08:36:03Z",
+        "predelete_row": {
+          "id": "77acdbe2-89f7-4fc0-8d61-aa8cd1f8c67e",
+          "role": "admin",
+          "created_at": "2026-12-14 08:36:03.325741+00:00"
+        },
+        "deleted_at": "2026-12-14T08:38:43.039003+00:00",
+        "remaining": 0,
+        "deleted_by": "driver EXIT trap (_delete_admin)",
+        "credential_matches_in_outputs": 0
+      }
+    ],
+    "schedules_unpaused": true,
+    "schedules": {
+      "checked_after_F": "2026-12-14T08:38:42Z",
+      "knowledge-catalog-sync-drain": {
+        "paused": false
+      },
+      "knowledge-catalog-sync-full": {
+        "paused": false
+      },
+      "fix_needed": false
+    },
+    "freshness_clinic": {
+      "id": "8187aa3e-8cf2-4faf-927a-67b79ae24e7a",
+      "name": "Freshness Clinic umber yarrow",
+      "row_after": {
+        "is_active": false,
+        "created_at": "2026-12-14 08:36:07.200155+00",
+        "deactivated_at": "2026-12-14 08:38:15.073169+00"
+      },
+      "deactivated_by": "the module's own test (test_deactivated_clinic_leaves_search passed); no extra gateway POST was needed",
+      "department_and_provider": "the module's department (7b1bf814-1c62-4e78-be0b-c3c971f1adc1) and provider (9572807f-450f-419b-a9a9-8f3066e427c7) rows stay is_active true inside the deactivated clinic, as in Phase 7; their chunks left the index (the test asserted zero active chunks). No further deactivation route was used."
+    },
+    "not_touched_outside_authority": {
+      "older_freshness_clinics_still_active": [
+        {
+          "id": "6392624e-f677-456e-9703-5c4cdb37b751",
+          "name": "Freshness Clinic opal garnet",
+          "created_at": "2026-12-13 19:29:42+00"
+        },
+        {
+          "id": "7016b622-7ae1-4a5b-819a-40a9ca82dd00",
+          "name": "Freshness Clinic thistle garnet",
+          "created_at": "2026-12-13 20:17:30+00"
+        },
+        {
+          "id": "e454c374-bfe2-4627-9dae-1da23e27331c",
+          "name": "Freshness Clinic yarrow ivory",
+          "created_at": "2026-12-13 20:17:56+00"
+        },
+        {
+          "id": "1d0d7d64-18ba-4f5c-a966-c686acab083d",
+          "name": "Freshness Clinic umber pebble",
+          "created_at": "2026-12-13 21:34:48+00"
+        }
+      ],
+      "note": "four Phase 7 test clinics from 2026-12-13 are still active in organization_db (and so still indexed). They predate this plan and are outside the authority given for items A to F; read-only SELECT only; an owner decision whether to deactivate them"
+    },
+    "gateway": "not touched (B2 not approved); no restart, no compose change",
+    "credential_scan": "no credential material in this record; each driver compared its generated credential against every output and log file it wrote: 0 matches in both drivers",
+    "driver_scripts_location": "session scratchpad phase8-0807 (outside the repository): commands and ids only"
+  },
+  "knfr02": {
+    "measured_on": "2026-12-14",
+    "command": "docker compose -f infra/docker-compose.yml exec -T knowledge env -u PROMETHEUS_MULTIPROC_DIR python - --embedder service < scripts/live_golden_score.py (three times, one after another)",
+    "runs": [
+      {
+        "run": 1,
+        "measured_at": "2026-12-14T08:09:17+00:00",
+        "exit_code": 1,
+        "embedder": "service",
+        "golden_version": 0,
+        "search_mode": "ann",
+        "ef_search": 40,
+        "active_chunks": 38361,
+        "in_scope_abstained": 17,
+        "metrics_overall": {
+          "hit@1": 0.4444,
+          "hit@3": 0.6389,
+          "hit@5": 0.6944,
+          "mrr": 0.5542,
+          "n": 36
+        },
+        "metrics_by_bucket": {
+          "cross_document": {
+            "hit@1": 0.25,
+            "hit@3": 0.625,
+            "hit@5": 0.75,
+            "mrr": 0.4688,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 0.5,
+            "hit@3": 0.625,
+            "hit@5": 0.625,
+            "mrr": 0.5625,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.375,
+            "hit@3": 0.75,
+            "hit@5": 0.75,
+            "mrr": 0.5625,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.5833,
+            "hit@3": 0.5833,
+            "hit@5": 0.6667,
+            "mrr": 0.6,
+            "n": 12
+          }
+        },
+        "floor_check": {
+          "hit_at_3": {
+            "floor": 0.85,
+            "met": false,
+            "value": 0.6389
+          },
+          "hit_at_5": {
+            "floor": 0.9,
+            "met": false,
+            "value": 0.6944
+          },
+          "mrr": {
+            "floor": 0.75,
+            "met": false,
+            "value": 0.5542
+          }
+        },
+        "all_floors_met": false
+      },
+      {
+        "run": 2,
+        "measured_at": "2026-12-14T08:09:31+00:00",
+        "exit_code": 1,
+        "embedder": "service",
+        "golden_version": 0,
+        "search_mode": "ann",
+        "ef_search": 40,
+        "active_chunks": 38361,
+        "in_scope_abstained": 17,
+        "metrics_overall": {
+          "hit@1": 0.4444,
+          "hit@3": 0.6389,
+          "hit@5": 0.6944,
+          "mrr": 0.5542,
+          "n": 36
+        },
+        "metrics_by_bucket": {
+          "cross_document": {
+            "hit@1": 0.25,
+            "hit@3": 0.625,
+            "hit@5": 0.75,
+            "mrr": 0.4688,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 0.5,
+            "hit@3": 0.625,
+            "hit@5": 0.625,
+            "mrr": 0.5625,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.375,
+            "hit@3": 0.75,
+            "hit@5": 0.75,
+            "mrr": 0.5625,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.5833,
+            "hit@3": 0.5833,
+            "hit@5": 0.6667,
+            "mrr": 0.6,
+            "n": 12
+          }
+        },
+        "floor_check": {
+          "hit_at_3": {
+            "floor": 0.85,
+            "met": false,
+            "value": 0.6389
+          },
+          "hit_at_5": {
+            "floor": 0.9,
+            "met": false,
+            "value": 0.6944
+          },
+          "mrr": {
+            "floor": 0.75,
+            "met": false,
+            "value": 0.5542
+          }
+        },
+        "all_floors_met": false
+      },
+      {
+        "run": 3,
+        "measured_at": "2026-12-14T08:09:33+00:00",
+        "exit_code": 1,
+        "embedder": "service",
+        "golden_version": 0,
+        "search_mode": "ann",
+        "ef_search": 40,
+        "active_chunks": 38361,
+        "in_scope_abstained": 17,
+        "metrics_overall": {
+          "hit@1": 0.4444,
+          "hit@3": 0.6389,
+          "hit@5": 0.6944,
+          "mrr": 0.5542,
+          "n": 36
+        },
+        "metrics_by_bucket": {
+          "cross_document": {
+            "hit@1": 0.25,
+            "hit@3": 0.625,
+            "hit@5": 0.75,
+            "mrr": 0.4688,
+            "n": 8
+          },
+          "exact_term": {
+            "hit@1": 0.5,
+            "hit@3": 0.625,
+            "hit@5": 0.625,
+            "mrr": 0.5625,
+            "n": 8
+          },
+          "filtered": {
+            "hit@1": 0.375,
+            "hit@3": 0.75,
+            "hit@5": 0.75,
+            "mrr": 0.5625,
+            "n": 8
+          },
+          "paraphrase": {
+            "hit@1": 0.5833,
+            "hit@3": 0.5833,
+            "hit@5": 0.6667,
+            "mrr": 0.6,
+            "n": 12
+          }
+        },
+        "floor_check": {
+          "hit_at_3": {
+            "floor": 0.85,
+            "met": false,
+            "value": 0.6389
+          },
+          "hit_at_5": {
+            "floor": 0.9,
+            "met": false,
+            "value": 0.6944
+          },
+          "mrr": {
+            "floor": 0.75,
+            "met": false,
+            "value": 0.5542
+          }
+        },
+        "all_floors_met": false
+      }
+    ],
+    "floors": {
+      "hit_at_3": 0.85,
+      "hit_at_5": 0.9,
+      "mrr": 0.75
+    },
+    "runs_identical": true,
+    "runs_note": "the three runs returned identical numbers: the live index did not change between them and the production search path is deterministic, so they are three reads of one state, not three independent samples",
+    "queries": {
+      "scored_in_scope": 36,
+      "total": 43,
+      "out_of_scope_not_in_these_metrics": 7
+    },
+    "clean_store_context_not_rerun": {
+      "source": "06-VERIFICATION.md (Phase 6 clean rebuild)",
+      "hit_at_3": 0.889,
+      "hit_at_5": 0.972,
+      "mrr": 0.8,
+      "in_scope_false_abstain_rate": 0.2222
+    },
+    "live_in_scope_abstain_rate": 0.4722,
+    "note": "Floors missed on the live index. The live ANN-vs-exact overlap (about 0.614 in 07-VERIFICATION) is the leading suspect, unproven here; exact mode or REINDEX is an owner decision (D-16). The relative BM25 bars are a clean-store gate only and are not part of this verdict. No floor, abstain threshold or golden expectation was changed. The embedder_requests_total and embedder_embed_seconds series of the live embedder rose by the 43 query embeds of each run (3 x 43), as stated in the plan; the runs sit outside the KNFR-01 latency windows.",
+    "verdict_rule": "met only if all three live runs meet all three floors",
+    "verdict": "not met",
+    "verdict_detail": "hit@3 0.6389 against 0.85, hit@5 0.6944 against 0.9, MRR 0.5542 against 0.75 in all three runs"
+  },
+  "knfr03": {
+    "measured_on": "2026-12-14",
+    "command": ".venv/bin/python scripts/measure_knowledge_nfr.py prom --window 7d",
+    "prom": {
+      "chunks_embedded": 41630.363,
+      "chunks_per_embed_second": 55.131,
+      "embed_calls": 144.021,
+      "embed_seconds": 755.121,
+      "met": {
+        "embed_throughput": true,
+        "full_round": true
+      },
+      "modes": {
+        "drain": {
+          "mean_s": 13.214,
+          "outcomes_1d": {
+            "busy": 3.001,
+            "failed": 0.0,
+            "idle": 728.274,
+            "ok": 25.009
+          },
+          "p95_s": 19.899,
+          "rounds": 25.009,
+          "share_within_allowance": 1.000018
+        },
+        "full": {
+          "mean_s": 46.105,
+          "outcomes_1d": {
+            "busy": 0.0,
+            "failed": 0.0,
+            "ok": 68.026
+          },
+          "p95_s": 29.44,
+          "rounds": 68.026,
+          "share_within_allowance": 0.98529
+        }
+      },
+      "queried_at": "2026-12-14T08:09:41+00:00",
+      "round_allowance_s": 60,
+      "status": "ok",
+      "targets": {
+        "full_round_share_min": 0.95,
+        "ingest_embed_chunks_per_s_min": 10,
+        "round_allowance_s": 60
+      },
+      "window": "7d"
+    },
+    "series_coverage": {
+      "full_rounds_first_sample": "2026-12-13T17:59:55Z (Phase 7 rollout; the Schedules and round metrics do not exist earlier)",
+      "ingest_chunks_embedded_first_sample": "2026-12-11T10:24:55Z",
+      "counter_resets_full_round_count_7d": 0,
+      "note": "the 7d window is therefore about 14.2 h of round history and about 2.9 days of embed history; Prometheus increase() extrapolates to the window edges, so counts are not exact integers"
+    },
+    "full_round_counts": {
+      "ok_total_since_first_sample": 69,
+      "increase_7d": 68.025,
+      "failed_total": 1,
+      "busy_total": 1
+    },
+    "p7_7_drain_executions_24h": {
+      "sum": 756.284,
+      "by_outcome": {
+        "busy": 3.001,
+        "failed": 0.0,
+        "idle": 728.274,
+        "ok": 25.009
+      },
+      "note": "Phase 7 P7.7 idle-cost figure: drain Schedule executions in the last 24 h (the drain Schedule has existed for about 14.2 h of them). Temporal history volume itself was not measured."
+    },
+    "context": "A full re-embed of the 38,361 active live chunks at the measured 55.1 chunks per embed-second is about 696 s, inside the one-hour reasoning behind the 10 chunks per second floor; the registry justification quotes about 35,160 chunks (08-02 noted the live count).",
+    "verdict_rule": "met only if chunks per embed-second >= 10 AND the share of full rounds within 60 s >= 0.95",
+    "verdict": "met",
+    "verdict_detail": "55.131 chunks per embed-second (41630 chunks over 755.1 embed-seconds, 144 embed calls) against 10; full-round share within 60 s 0.98529 (about 67 of 68 rounds) against 0.95; full-round p95 29.4 s, mean 46.1 s (one round above the allowance, cause not examined here)"
+  },
+  "knfr04": {
+    "measured_on": "2026-12-14",
+    "command": "SMARTHEALTH_E2E_REQUIRE_STACK=1 OTEL_SDK_DISABLED=true .venv/bin/python -m pytest tests/e2e/test_knowledge_freshness.py -m e2e -q -s -k 'template_edit or full_round_in_progress or deactivated_clinic' (once, inside the driver holding the throwaway admin)",
+    "started_at": "2026-12-14T08:36:04Z",
+    "ended_at": "2026-12-14T08:38:40Z",
+    "pytest_result": "3 passed, 5 deselected in 154.65s",
+    "host_state_before": {
+      "uptime_load_averages_1_5_15m": [
+        5.44,
+        11.27,
+        12.57
+      ],
+      "after": [
+        1.8,
+        7.41,
+        10.76
+      ],
+      "classification": "quiet by the plan's rule at the start (1-minute load 5.44 below 8 CPUs); the 5- and 15-minute averages were still elevated by earlier host activity (Spotlight indexing and window server before the wait), which the run followed after about 25 minutes of waiting for the 1-minute load to fall; containers were idle (docker stats)"
+    },
+    "event_path": {
+      "event_path_seconds": 43.8,
+      "promise_s": 120,
+      "within_promise": true,
+      "starts_at": "the Kafka produce (OD-7-3); the Provider outbox to Kafka leg is unverified while Debezium is down",
+      "single_sample": true
+    },
+    "overlap": {
+      "overlap_event_path_seconds": 13.8,
+      "overlap_drain_busy_ticks": 0,
+      "overlap_ingest_running_at_produce": true,
+      "overlap_within_promise": true,
+      "freshness_clinic_id": "8187aa3e-8cf2-4faf-927a-67b79ae24e7a",
+      "single_sample": true,
+      "note": "the full round was open (ingest-corpus running) at the produce, so the overlap was exercised; no drain tick was counted busy during it"
+    },
+    "deactivation_round_seconds": 25.0,
+    "phase7_samples_s_earlier_measurements": [
+      59,
+      54.4,
+      51.7,
+      64.4
+    ],
+    "scheduled_path": {
+      "bound_s": 960,
+      "derivation": "full Schedule interval 900 s plus the 60 s round allowance",
+      "observed_end_to_end": false,
+      "evidence": "derived from the measured cadence and round time only: full rounds mean 46.1 s, p95 29.4 s, share within allowance 0.98529; the Phase 7 scheduled-path observation (round 54.8 to 79.4 s after a trigger, 07-09) did not wait out the 900 s interval",
+      "label": "derived, not observed end to end"
+    },
+    "cadence": {
+      "ok_full_rounds_last_24h": 68.025,
+      "expected_24h": 96,
+      "required_minimum": 90,
+      "met": false,
+      "reason": "the full Schedule has existed since about 2026-12-13T17:59Z, about 14.2 h before this reading, so 24 h of cadence cannot be shown; 69 ok full rounds in those 14.2 h against about 57 scheduled ticks (the rest are rounds triggered by tests)",
+      "full_round_share_within_allowance": 0.98529,
+      "share_met": true
+    },
+    "generations_created_since_start": {
+      "baseline_knowledge_db_now": "2026-12-14 08:36:04.067326+00",
+      "surviving": [
+        {
+          "source_kind": "catalog",
+          "source_id": "clinics",
+          "status": "active",
+          "created_at": "2026-12-14 08:38:25.632767+00"
+        },
+        {
+          "source_kind": "catalog",
+          "source_id": "departments",
+          "status": "active",
+          "created_at": "2026-12-14 08:38:25.910005+00"
+        },
+        {
+          "source_kind": "catalog",
+          "source_id": "providers",
+          "status": "active",
+          "created_at": "2026-12-14 08:38:26.100791+00"
+        }
+      ],
+      "note": "one active catalog generation per type from the round that removed the deactivated clinic; the earlier rounds' generations were retired and pruned (catalog keeps zero retired generations, OD-7-1). Rollback of index content is a re-sync."
+    },
+    "verdict_rule": "met only if the event-path and overlap samples are both <= 120 s AND at least 90 ok full rounds in the last 24 h AND the full-round share within allowance >= 0.95",
+    "verdict": "not met",
+    "verdict_detail": "event path 43.8 s and overlap 13.8 s are inside 120 s and the round share is 0.98529, but only 68 ok full rounds are recorded in the last 24 h against the required 90 of 96 (the Schedule has run for about 14.2 h), so cadence over 24 h is not shown; the scheduled bound of 960 s is derived, not observed"
+  },
+  "verdicts": {
+    "KNFR-01": "met",
+    "KNFR-02": "not met",
+    "KNFR-03": "met",
+    "KNFR-04": "not met"
+  },
+  "single_samples": [
+    {
+      "nfr": "KNFR-01",
+      "what": "during-sync search run",
+      "date": "2026-12-14",
+      "n": 240,
+      "p95_ms": 43.8,
+      "p99_ms": 127.3,
+      "error_rate": 0.0,
+      "note": "overlapped a 13.1 s full round for its first 13 s"
+    },
+    {
+      "nfr": "KNFR-04",
+      "what": "Phase 8 event path (Kafka produce to searchable)",
+      "date": "2026-12-14",
+      "seconds": 43.8,
+      "within_120": true
+    },
+    {
+      "nfr": "KNFR-04",
+      "what": "overlap case, produce while a full round was open",
+      "date": "2026-12-14",
+      "seconds": 13.8,
+      "within_120": true
+    },
+    {
+      "nfr": "KNFR-04",
+      "what": "deactivated clinic removed from search after the next full round",
+      "date": "2026-12-14",
+      "seconds": 25.0,
+      "note": "the Phase 7 flaky test passed on this one run; the flakiness is still unexplained"
     }
-  }
+  ]
 }

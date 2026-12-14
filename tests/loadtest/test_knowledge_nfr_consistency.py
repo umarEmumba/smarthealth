@@ -232,3 +232,10 @@ def test_every_measured_status_names_a_sample_size() -> None:
         if status.startswith("**Measured"):
             assert SAMPLE_SIZE.search(samples), f"{knfr_id}: samples cell {samples!r} has no n=<count>"
 
+
+def test_every_nfr_has_a_measured_status() -> None:
+    """RET-06: no KNFR row may stay 'Not yet measured'; each says met or not met with a date."""
+    for knfr_id in KNFR_IDS:
+        status, samples = _status_and_samples(knfr_id)
+        assert MEASURED.match(status), f"{knfr_id}: status cell {status!r} is not a dated met / not met"
+        assert SAMPLE_SIZE.search(samples), f"{knfr_id}: samples cell {samples!r} has no n=<count>"
