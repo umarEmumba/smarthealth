@@ -2,7 +2,7 @@
 
 **Researched:** 2026-12-14
 **Domain:** Repository documentation, decision record, static HTML dashboard, operator runbook and a requirement-to-code-and-test traceability gate for the Part B knowledge service (a documentation and test phase, no product code)
-**Confidence:** HIGH for what exists and what the guards enforce (every claim below was read in this session); MEDIUM for the plan decomposition (a recommendation); the runbook's rollback semantics are LOW until the owner answers OD-9-1.
+**Confidence:** HIGH for what exists and what the guards enforce (every claim below was read in this session); MEDIUM for the plan decomposition (a recommendation); the runbook's rollback semantics were LOW until the owner answered OD-9-1 (answered 2026-12-14: Option A; see Open Questions (RESOLVED)).
 
 Provenance tags: `[VERIFIED: path:lines]` means I opened the file this session and quote the value verbatim; `[CITED: path]` means read in this session but a prose or aggregate claim, not a single discrete value; `[ASSUMED]` means not verified (collected in the Assumptions Log). No external web source was needed: every finding is repo-internal, so no Context7 or web lookup was made and no package is recommended.
 
@@ -436,18 +436,27 @@ Alternatives and tradeoffs that must be written next to each: Mongo or a hosted 
 | A7 | The Emumba SOP structure rule does not apply to a project engineering runbook (see OD-9-3) | Constraints | If it does, the runbook needs the Purpose, Objectives, Scope header with the four functions listed |
 | A8 | `.planning/phases/*` evidence will be archived under `.planning/milestones/v2.0-phases/` at milestone close, by analogy with `v1.0-phases` | Pattern 1 | Evidence-path gate wording; low |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+Resolutions recorded 2026-12-14 at plan-check revision 1. "Owner" means the owner answered in session; "planner resolution" means the research default is adopted by the plans and stays pending owner acceptance (recorded so in PROJECT.md Key Decisions and decision record P9.1 by plans 09-04 and 09-07, and put to the owner in the 09-07 owner-review human check).
 
 1. **OD-9-1: rollback semantics for the runbook.**
    - Known: no re-activation tool exists; catalog keeps zero retired generations; documents keep one; search ignores `chunks.model`.
    - Unclear: whether the owner reads criterion 2 ("rolls back to the previous generation") as requiring a tool.
    - Recommendation: default to Option A (document what exists, flag the gap); offer Option B as a `checkpoint:decision` and cost it (maintenance subcommand, scratch-schema test, Semgrep, review gate).
+   - **RESOLVED (owner, 2026-12-14): Option A, "document what exists, no rollback tool".** No re-activation or rollback tool is built, and the runbook is not rehearsed on the live stack. Option B is not planned. Because ROADMAP criterion 2 says "rolls back to the previous generation", plans 09-05 and 09-07 record this as a known deviation (rollback is met only as the documented revert-and-re-ingest plus the automatic rollback of a failed run) and 09-07 gives the verifier the exact suggested override wording. The ROADMAP criterion text stays unchanged; accepting the deviation is the owner's call.
 2. **OD-9-2: PRD location.** Recommend `docs/part-b-prd.md`; REQUIREMENTS.md and README link to it.
+   - **RESOLVED (planner resolution, research default, pending owner acceptance):** the PRD is `docs/part-b-prd.md`, the traceability gate parses its table (plan 09-01), the README links it (09-03) and REQUIREMENTS.md gets one link line (09-07).
 3. **OD-9-3: audience and structure of the runbook.** Org rule: SOPs and compliance documents use Purpose, Objectives, Scope with Scope listing HR, Admin, Finance, IT and Cyber Security. This runbook is an engineering runbook for a mentor-reviewed assignment on synthetic data, not an Emumba ISMS SOP. Recommend a Purpose, Objectives, Scope header anyway (Scope = the knowledge service stack) and ask once whether it will be filed as an Emumba SOP; if yes, list the four functions in Scope. Audience for all Part B docs is the mentor and engineers; leadership or client readers would want a shorter executive summary at the top of the PRD.
+   - **RESOLVED (planner resolution, research default, pending owner acceptance):** the runbook opens with Purpose, Objectives, Scope (plan 09-05). Scope gives the technical scope (the four knowledge services and `knowledge_db`) and, so the header is already correct if the owner files it as an Emumba SOP, also lists HR, Admin, Finance, and IT & Cyber Security as organisational scope, of which only IT & Cyber Security has steps. The runbook calls itself a draft engineering runbook, not an approved SOP, and claims no control. The PRD opens with a short summary for leadership or client readers (plan 09-01). The "will it be filed as an Emumba SOP" question goes to the owner in the 09-07 human check.
 4. **OD-9-4: D-15 full regression.** STATE.md says the owner runs it "after all remaining work"; 08-VERIFICATION says "until after the week 5 work". Phase 9 is the last Week 4 phase. Ask whether the full non-e2e and e2e regression runs at the Phase 9 gate. Default: not run, stated plainly in the PRD and decision record.
+   - **RESOLVED (owner, 2026-12-14): the full D-15 regression is not run in Phase 9.** The owner runs it after the Week 5 work. The PRD, the decision record, the README and the 09-07 gate record say so plainly (`full_suites_run` false), and 09-07 runs only the targeted commands.
 5. **OD-9-5: who corrects the stale "human check pending" note in `.planning/REQUIREMENTS.md`.** The docs fix is in scope; the requirements file is the verifier's and owner's.
+   - **RESOLVED (planner resolution, research default, pending owner acceptance):** plans fix the stale wording in `docs/` (plan 09-04). No plan ticks a checkbox or changes a KDOC status in `.planning/REQUIREMENTS.md`; that stays with the verifier and the owner. The one requirements-file text change planned (09-07 Task 2: the KOBS-02 status text and gap (2) of the Phase 8 close-out note, citing 08-VERIFICATION, plus one PRD link line) is not silent: it is listed in decision record P9.2 and put to the owner in the 09-07 human check, who can keep it or revert that single commit.
 6. **Pending owner acceptance items (OD-7-2..OD-7-8, P8.6)** remain pending. Optionally ask the owner to answer them at the gate so the decision record can record answers; do not assume.
+   - **RESOLVED for Phase 9 planning (no decision made): these remain pending owner decisions, carried forward, not Phase 9 work.** Every Phase 9 doc keeps them as "pending owner acceptance" and a test (09-04) fails if one is rewritten as accepted.
 7. **Live ANN recall (KNFR-02 cause).** Still an owner decision (exact mode, REINDEX, a live-recall gate). Phase 9 only documents it.
+   - **RESOLVED for Phase 9 planning (no decision made): remains a pending owner decision, carried forward, not Phase 9 work.** The docs state KNFR-02 not met and the cause unproven (live ANN overlap about 0.614).
 
 ## Environment Availability
 
