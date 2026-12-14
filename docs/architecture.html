@@ -168,6 +168,48 @@
     <p class="note">One-shot jobs: <code>kafka-init</code> (topics), <code>schema-init</code> (subjects), <code>connect-init</code> (registers connectors and waits for their <b style="display:inline">tasks</b> to run), <code>rabbitmq-init</code>. Postgres runs with <code>wal_level=logical</code> and <code>max_slot_wal_keep_size=2GB</code>. Delivery is at-least-once on the wire; every effect happens once because each consumer is idempotent (effect-level exactly-once).</p>
   </div>
 
+  <!-- Part B: knowledge service -->
+  <div class="layer">
+    <h2>Part B — knowledge service (Phases 4 to 9) <span class="tag w">built; see the limits below</span></h2>
+    <div class="row">
+      <div class="box wired"><b><code>knowledge</code> (API)</b><small>FastAPI behind the gateway prefix <code>/api/knowledge</code> · <code>POST /api/knowledge/search</code> and <code>GET /api/knowledge/status</code> · runs the migrations of <code>knowledge_db</code> · memory limit 384m · no host port</small></div>
+      <div class="box wired"><b><code>knowledge-worker</code></b><small>Temporal worker on <code>knowledge-tq</code> · ingestion workflows and the catalog sync workflow · registers the Schedules <code>knowledge-catalog-sync-drain</code> (<code>KNOWLEDGE_SYNC_DRAIN_INTERVAL_SECONDS</code>, 30 s) and <code>knowledge-catalog-sync-full</code> (<code>KNOWLEDGE_SYNC_FULL_INTERVAL_SECONDS</code>, 900 s) · reads the Organization and Provider <code>/internal/catalog</code> export routes</small></div>
+      <div class="box wired"><b><code>knowledge-consumer</code></b><small>Kafka consumer, group <code>knowledge-index</code>, topic <code>smarthealth.provider.events</code>, dead letters to <code>smarthealth.dlq.knowledge-index</code> · claims the event in <code>processed_events</code> and marks the provider in <code>dirty_sources</code> in one transaction · at-least-once delivery with an idempotent effect</small></div>
+      <div class="box wired"><b><code>embedder</code></b><small>uvicorn, <code>POST /embed</code> · ONNX <code>sentence-transformers/all-MiniLM-L6-v2</code> baked at build time, <code>HF_HUB_OFFLINE</code> set · memory limit 768m · called by <code>knowledge</code> and <code>knowledge-worker</code></small></div>
+      <div class="box store"><b><code>knowledge_db</code> (pgvector)</b><small>tables <code>generations</code>, <code>documents</code>, <code>chunks</code> (384-dimension vectors, HNSW index), <code>dirty_sources</code>, <code>processed_events</code> · image <code>pgvector/pgvector:0.8.7-pg15-trixie</code></small></div>
+    </div>
+    <div class="seq-title">Search, ingestion and freshness in short</div>
+    <div class="seq">Search    : client ─▶ gateway ─▶ knowledge ─▶ scope from the verified token (403 for another clinic)
+            ─▶ embedder (503 when it cannot answer) ─▶ ONE scoped SQL statement on knowledge_db
+            ─▶ cited results, abstain flag; no query text logged or traced, no vector returned
+Ingestion : corpus PDFs + catalog export routes ─▶ chunks ─▶ PHI guard ─▶ embedder (batches)
+            ─▶ new generation written, then activated in one transaction (a failed run leaves the old one visible)
+Freshness : Schedule drain (30 s) and full (900 s) ─▶ CatalogSyncWorkflow
+            provider.schedule_changed ─▶ knowledge-consumer ─▶ dirty_sources ─▶ next drain round</div>
+    <p class="note">Role and clinic scope are applied in the same SQL statement as the vector ordering. The audiences below equal <code>ROLE_AUDIENCES</code> in <code>services/knowledge/scope.py</code> (a test holds them equal); a clinic-bound caller sees its clinic plus network-wide rows and a request for another clinic answers 403. OD-2 is an explicit exception: a clinic-unbound patient sees the public rows of every clinic.</p>
+    <table>
+      <tr><th>Role</th><th>Audiences visible</th><th>Clinic scope</th></tr>
+      <tr><td><code>patient</code></td><td><code>public</code></td><td>token clinic plus network-wide rows; no clinic claim: public rows of every clinic (OD-2)</td></tr>
+      <tr><td><code>provider</code></td><td><code>public</code>, <code>staff</code></td><td>token clinic plus network-wide rows; no clinic claim: network-wide rows only</td></tr>
+      <tr><td><code>front_desk</code></td><td><code>public</code>, <code>staff</code></td><td>token clinic plus network-wide rows; no clinic claim: network-wide rows only</td></tr>
+      <tr><td><code>admin</code></td><td><code>public</code>, <code>staff</code>, <code>admin</code></td><td>every clinic, or a requested clinic plus network-wide rows</td></tr>
+    </table>
+    <p class="note">Observability: Prometheus jobs <code>smarthealth-knowledge</code>, <code>smarthealth-embedder</code>, <code>smarthealth-knowledge-worker</code> and <code>smarthealth-knowledge-consumer</code>; Grafana dashboard <code>smarthealth-knowledge-retrieval</code>; metrics such as <code>knowledge_search_stage_seconds</code> and <code>knowledge_sync_rounds_total</code>.</p>
+    <div class="seq-title">Part B decisions</div>
+    <ul>
+      <li>PB-1 pgvector as the vector store</li>
+      <li>PB-2 Local embedding model</li>
+      <li>PB-3 Own retrieval code with a LangChain adapter</li>
+      <li>PB-4 Temporal over Celery for ingestion and sync</li>
+      <li>PB-5 Separate memory-capped embedder</li>
+      <li>PB-6 De-identification and the appointment interpretation</li>
+      <li>PB-7 Availability as templates</li>
+      <li>PB-8 SQL-level authorization</li>
+      <li>PB-9 Sync-plus-event freshness</li>
+    </ul>
+    <p class="note">What is not met or not verified. KNFR-02 is not met on the live index (hit@3 0.6389 against 0.85). KNFR-04 is not met on its fixed cadence rule. The embedder-outage and slow-stage drills were not run. The Debezium leg (Provider outbox to Kafka) is unverified. Phase 7 verification status is human_needed. Synthetic data only, and no compliance assessment of any kind. Details are in section 11.10 of <a href="architecture.md">architecture.md</a> and in <code>docs/knowledge-nfr.md</code>.</p>
+  </div>
+
   <!-- Service breakdown -->
   <div class="layer">
     <h2>Service breakdown</h2>
@@ -395,6 +437,7 @@ Logs    : structlog JSON with trace_id for booking, availability, billing, Celer
       <li><b>Cancel and reschedule billing is still bounded</b> (<code>*_incomplete:billing_pending</code>, for an operator); only visit billing retries open-endedly. Reconcilers are oldest first with a batch cap (50 / 100) and no per-row backoff.</li>
       <li><code>no_show</code> is set by the sweep only; visits created before Phase 2.1 settle their appointment as <code>not_checked_in</code> (no backfill); a <code>checked_in</code> appointment with no visit is not reconciled.</li>
       <li>Refresh tokens are single-use (store the rotated token); tokens issued before the change have no <code>rjti</code>; legacy mixed-case emails are matched, not rewritten. Appointment lists have no <code>X-Total-Count</code>; provider reads need Provider up (503 otherwise).</li>
+      <li><b>Part B (knowledge service):</b> KNFR-02 is not met on the live index and KNFR-04 is not met on its fixed cadence rule (<code>docs/knowledge-nfr.md</code>). The embedder-outage and slow-stage drills were not run. The Debezium leg (Provider outbox to Kafka) is unverified. Phase 7 verification status is human_needed. No tool re-activates a retired generation (see <code>docs/knowledge-runbook.md</code>), and the full regression was not run in Phase 9. Synthetic data only, no compliance assessment.</li>
       <li>Local/dev only, synthetic data only. Logout, PHI log-safety and database isolation are implemented but not fully hardened.</li>
       <li><b>Not verified:</b> real-socket outage behaviour of the synchronous checks, a cold start from an empty volume, a person viewing the trace in the Jaeger UI, and the <code>scripts/bootstrap_admin.py</code> admin-creation branch (tests only cover the no-op path because the harness always has an admin). Key rotation is supported through <code>kid</code> but not exercised.</li>
       <li>Assumptions awaiting mentor confirmation: the provider → department → clinic scope chain relies on write-time validation (ORG-03); overlapping availability templates remain allowed (PPL-03); clients combining services may briefly see stale cross-service state (PPL-04).</li>
