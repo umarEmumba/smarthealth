@@ -1,6 +1,6 @@
 ---
 phase: 09-part-b-documentation-and-decision-record
-verified: 2026-12-14T15:32:41Z
+verified: 2026-12-14T15:34:56Z
 status: passed
 score: 5/5 must-haves resolved: 4 verified, 1 passed by owner override (ROADMAP criterion 2, rollback half, accepted as a documented deviation; not a verified capability)
 covered_files:
@@ -36,7 +36,7 @@ covered_files:
   - tests/docs/test_part_b_readme_erd.py
   - tests/docs/test_part_b_traceability.py
   - tests/knowledge/chunking/test_model_change_hash.py
-covered_digest: "v2:sha256:62e4e7f172f5c26a788bae1020eb6efcf34f6aa0856ca53c7d9cfed7ea50bd65"
+covered_digest: "v2:sha256:c75eff2762fbd5f27e68def523f38f78544ee683183d3161eb690da4e67f77f9"
 behavior_unverified: 0
 overrides_applied: 1
 overrides:
@@ -64,7 +64,7 @@ accepted_deviations_not_passes:
 re_verification:
   previous_status: passed
   previous_score: "5/5 (4 verified, 1 by owner override)"
-  reason: "Report went stale: owner-acceptance commits 7110e73 and 5f395f8 edited covered files (docs/knowledge-runbook.md, docs/knowledge-retrieval-decisions.md, docs/part-b-prd.md, docs/architecture-dashboard.html, tests/docs/test_part_b_consistency.py, test_part_b_decision_record.py, test_part_b_traceability.py)."
+  reason: "Report went stale again: commit d3fe993 (ROADMAP and STATE completion) edited one covered file, docs/part-b-prd.md, only the Phase 9 row of the Delivery milestones table (status 'Verified 2026-12-14 ... ROADMAP completion pending' and date '-' became 'Complete, with an accepted deviation ... ' and '2026-12-14'). Earlier staleness: owner-acceptance commits 7110e73 and 5f395f8 edited docs/knowledge-runbook.md, docs/knowledge-retrieval-decisions.md, docs/part-b-prd.md, docs/architecture-dashboard.html and three guard tests. No verdict changed in this pass."
   gaps_closed: []
   gaps_remaining: []
   regressions: []
@@ -73,9 +73,9 @@ re_verification:
 # Phase 9: Part B Documentation and Decision Record Verification Report
 
 **Phase Goal:** A mentor can understand and challenge the Week 4 design from the repository alone. The architecture docs, README and ERD describe the knowledge service as built. The decision record justifies each choice against the defined stack. The Architecture & Decision dashboard and a re-embed and rollback runbook are current. A Part B PRD maps every requirement to code and tests.
-**Verified:** 2026-12-14T15:32:41Z
+**Verified:** 2026-12-14T15:34:56Z
 **Status:** passed (one criterion carried as an owner-accepted deviation, see Override applied)
-**Re-verification:** Yes, after the owner-acceptance edits (7110e73, 5f395f8). Re-checked goal-backward against the docs and code in this pass, not against the previous report. The previous report was `passed` with no `gaps:`; there were no failed items to close.
+**Re-verification:** Yes, after commit d3fe993, which changed one covered file (`docs/part-b-prd.md`, Phase 9 milestones row only; ROADMAP and STATE were also edited but are not covered files). The previous report was `passed` with no `gaps:`; there were no failed items to close. This pass re-read the d3fe993 diff, re-ran the fast checks, re-read ROADMAP, and confirmed the edit changes no verdict. The criterion 2 override and OP-1 to OP-4 are carried forward unchanged.
 
 ## Goal Achievement
 
@@ -89,7 +89,7 @@ The documents exist, are substantive, name only things that exist in the code, a
 | 2a | SC2 first sentence: the Architecture & Decision dashboard shows the Part B decisions | VERIFIED (owner visual check approved 2026-12-14, OP-1) | `docs/architecture-dashboard.html`: `v5 · Part B` marker (lines 385, 1977), a "Part B decisions (Week 4)" group (line 820), 37 PB- occurrences, KNFR-02 and KNFR-04 stated not met (lines 426, 918, 1489, 1602, 1893), Phase 7 shown as verification `human_needed`, which matches `07-VERIFICATION.md` (`status: human_needed`). Structure guarded by `tests/docs/test_dashboard.py` (passes). Rendered appearance was not checked by this verifier; the owner approved it (OP-1). The only change since the last report is one sentence in the Q&A (deviation now "accepted on 2026-12-14"). |
 | 2b | SC2 second sentence, first half: following the runbook re-embeds the corpus after a model change | VERIFIED | `docs/knowledge-runbook.md` "Re-embed after a model change" lists what changes together (four embedder build args, `KNOWLEDGE_EMBEDDING_MODEL`, `SUPPORTED_MODELS`, relevance pins), prerequisites, steps, the mixed-vector window, and a derived 696 s estimate labelled not measured. Claim that the model is in every hash checked in code: `content_hash(text, CHUNKER_VERSION, ctx.model, ctx.audience, ctx.clinic_id, page)` in `services/knowledge/chunking/chunker.py`; `_document_hash` in `services/knowledge/activities/ingest.py` includes `model`. Schedule ids `knowledge-catalog-sync-drain` and `knowledge-catalog-sync-full` exist in `services/knowledge/schedules.py` and `worker.py`. `tests/knowledge/chunking/test_model_change_hash.py` passes. Not rehearsed on the live stack (stated in the runbook). |
 | 2c | SC2 second sentence, second half: following the runbook "rolls back to the previous generation" | FAILED as literally worded; PASSED BY OWNER OVERRIDE (OD-9-1, accepted 2026-12-14T15:28:20Z). An accepted deviation, not a pass of the literal wording | Re-checked in code: `services/knowledge/repository/generations.py` has `activate_generation` (flips a fully embedded building generation to active, retires the old one), `retire_source`, `prune_retired`, and `RETIRED_KEEP = {"document": 1, "catalog": 0}`; `services/knowledge/maintenance.py` has purge, archive and `restore_purged_catalog` (pre-rollout archive). No function re-activates a retired generation. What the runbook offers: (a) a failed or killed run leaves the previous generation visible; (b) after activation, revert the build args and the setting and re-ingest, which builds a new generation and does not restore the old one. The runbook section "Known deviation from ROADMAP Phase 9 criterion 2" says exactly this and now records the owner acceptance. The documentation is honest; the capability the criterion wording implies does not exist. |
-| 3 | SC3: the Part B PRD lists AI use cases, functional and non-functional requirements with the Phase 8 measured results, delivery milestones and a traceability table mapping each of the 26 requirements to code and tests; a test checks that every mapped path exists | VERIFIED | `docs/part-b-prd.md` has Summary, AI use cases, Functional requirements, Non-functional requirements (measured 2026-12-14), Delivery milestones, Part B decisions, Feature traceability, Limits. Independent parse this pass: 26 rows, 26 unique ids, the id set equals the 26 ids of the `## v2.0 Requirements` section of REQUIREMENTS.md (none missing, none extra; RET-09 and RET-10 are deferred and absent), 163 backticked code, test and doc paths checked, 0 missing, and every `::test_name` suffix occurs in its file. NFR verdicts match `08-NFR-MEASUREMENTS.json` (`KNFR-01 met, KNFR-02 not met, KNFR-03 met, KNFR-04 not met`) and the numbers (hit@3 0.6389, hit@5 0.6944, MRR 0.5542, 68 ok rounds) occur in `docs/knowledge-nfr.md`. `tests/docs/test_part_b_traceability.py` passes and says it checks existence, not that tests pass. The 5f395f8 edit updated the KDOC status cells and the milestones row to "verified 2026-12-14 with an accepted deviation; D-15 not run; ROADMAP completion pending", which is accurate. |
+| 3 | SC3: the Part B PRD lists AI use cases, functional and non-functional requirements with the Phase 8 measured results, delivery milestones and a traceability table mapping each of the 26 requirements to code and tests; a test checks that every mapped path exists | VERIFIED | `docs/part-b-prd.md` has Summary, AI use cases, Functional requirements, Non-functional requirements (measured 2026-12-14), Delivery milestones, Part B decisions, Feature traceability, Limits. Independent parse this pass: 26 rows, 26 unique ids, the id set equals the 26 ids of the `## v2.0 Requirements` section of REQUIREMENTS.md (none missing, none extra; RET-09 and RET-10 are deferred and absent), 163 backticked code, test and doc paths checked, 0 missing, and every `::test_name` suffix occurs in its file. NFR verdicts match `08-NFR-MEASUREMENTS.json` (`KNFR-01 met, KNFR-02 not met, KNFR-03 met, KNFR-04 not met`) and the numbers (hit@3 0.6389, hit@5 0.6944, MRR 0.5542, 68 ok rounds) occur in `docs/knowledge-nfr.md`. `tests/docs/test_part_b_traceability.py` passes and says it checks existence, not that tests pass. The 5f395f8 edit updated the KDOC status cells and the milestones row; d3fe993 then changed the Phase 9 milestones row to "Complete, with an accepted deviation: criterion 2 rollback half (no re-activation tool, no live rehearsal); D-15 not run" with date 2026-12-14. That matches ROADMAP.md (checkbox `[x]`, Progress row `Complete | 2026-12-14`), still states the deviation and D-15 plainly, and touches no requirement id, path or NFR verdict, so the 26-row traceability result above is unchanged (guard tests pass). |
 | 4 | Notes: the docs state only what the code does and what was measured, with unverified items next to the claims they qualify; no compliance claims; KNFR-02 and KNFR-04 stated as not met | VERIFIED | Grep across the PRD, runbook, architecture.md and .html, decision record, README, dashboard and ERD for compliant, certified, certification, "meets HIPAA/ISO", "controls in place": no assertion that Emumba or the system meets any standard (the only "in place" hits are ordinary prose such as "previous generation stays in place" and a sentence that says nothing here claims a control is in place). No sentence found that states KNFR-02 or KNFR-04 met; both are stated not met in README, architecture 11.5 and 11.10, the dashboard and the PRD. Runbook header has Purpose, Objectives and Scope with HR, Admin, Finance, and IT & Cyber Security, says it is a draft engineering runbook, not an approved SOP, claims no control, and leaves ISMS fit to the control owner. No PEM header, key-like string or password assignment in the PRD or runbook. |
 
 **Score:** 5/5 truths resolved: 4 verified; truth 2c passed by owner override (accepted deviation, the literal capability does not exist). D-15 not run and the live rehearsal not done are accepted deviations, not passes.
@@ -145,7 +145,7 @@ None. No new-scope finding was raised in this re-verification pass.
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Phase 9 targeted tests (owner-directed fast check) | `.venv/bin/python -m pytest tests/docs tests/loadtest/test_knowledge_nfr_consistency.py tests/knowledge/chunking/test_model_change_hash.py -q` | 408 passed in 1.74 s (405 in the previous report; the 5f395f8 guard edits added three tests) | PASS |
+| Phase 9 targeted tests (owner-directed fast check) | `.venv/bin/python -m pytest tests/docs tests/loadtest/test_knowledge_nfr_consistency.py tests/knowledge/chunking/test_model_change_hash.py -q` | 408 passed in 1.69 s (re-run after d3fe993; count unchanged) | PASS |
 | PRD trace table independent parse | inline Python `-I`: rows, id set vs v2.0 section, paths, test names | 26 rows, 0 id differences, 163 paths, 0 missing | PASS |
 | No tool re-activates a retired generation | read of `services/knowledge/repository/generations.py` and `maintenance.py` function lists | none found | PASS (confirms the deviation is real) |
 | PB entries complete | inline Python over the PB section | 9 of 9 have the labelled fields incl. Assumptions and Tradeoffs and costs | PASS |
@@ -172,7 +172,7 @@ REQUIREMENTS.md maps only KDOC-01 to KDOC-03 to Phase 9 and all three are claime
 | `tests/knowledge/chunking/test_model_change_hash.py` | docstring of `test_the_hashes_differ_only_because_of_the_model` | overpromises slightly | Info | Recorded earlier by the code reviewer as low; not acted on |
 | `docs/knowledge-retrieval-decisions.md` P7.4, `README.md` demo commands | - | pre-existing owner email and `admin@example.com` placeholder | Info | Not added by Phase 9; allowed by `test_the_record_adds_no_email_address` |
 | `docs/knowledge-runbook.md` | step 2 of "What changes together" | Compose sets `KNOWLEDGE_EMBEDDING_MODEL` only on the worker, so the runbook tells the operator to add it to `knowledge` | Warning | A real operational trap the runbook discloses rather than hides; the procedure as a whole was never rehearsed, so it is unproven |
-| `.planning/ROADMAP.md` | Phase 9 | still "In Progress" at the time of this verification | Info | Orchestrator updates it on phase completion; not edited here |
+| `.planning/ROADMAP.md` | Phase 9 | marked `[x]` Complete, 2026-12-14 by d3fe993 (was "In Progress" in the previous report) | Info | Now consistent with the PRD milestones row; criterion 2 text in ROADMAP is unedited; not edited here |
 
 ### Human Verification Required
 
@@ -195,5 +195,5 @@ Timestamp note: the previous report was stamped 2026-12-14T16:00:00Z, which is l
 
 ---
 
-_Verified: 2026-12-14T15:32:41Z_
+_Verified: 2026-12-14T15:34:56Z_
 _Verifier: Claude (gsd-verifier)_
