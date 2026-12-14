@@ -468,6 +468,7 @@ Listed, not fixed (D-16):
 11. **Idle drain Temporal history volume** was not measured, and the recorded drain executions per day (P8.2) are lower than the interval implies for a reason not examined.
 12. **Alerting rules for the retrieval layer** are not done and not planned (deferred; not in the roadmap criteria).
 13. **No fresh backup.** The Phase 7 backup (07-07) is the restore point.
+14. **Code review notes (non-blocking, `08-SECURITY-GATE.json`).** The Phase 8 review verdict is APPROVED with three non-blocking notes: the e2e `_psql` helper and two `IN (...)` lists build SQL from trusted test ids by string formatting (test-only; parameterising is a hardening task), and the drill's restore has no second attempt if `compose start` itself fails (the drill was never run live). Three info items concern a private import, a bearer token that is only sent and never recorded, and a global settings override restored in `finally`. Semgrep scanned the 13 Python files of the phase: 0 findings.
 
 ### P8.6 Pending owner acceptance
 
