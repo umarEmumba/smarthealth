@@ -1,0 +1,136 @@
+{
+  "phase": "09-part-b-documentation-and-decision-record",
+  "plan": "09-07",
+  "targeted_tests": {
+    "commands": [
+      ".venv/bin/python -m pytest tests/docs tests/loadtest/test_knowledge_nfr_consistency.py tests/knowledge/chunking/test_model_change_hash.py -q",
+      ".venv/bin/python -m pytest tests/knowledge/relevance/test_bar_pins.py tests/infra/test_grafana_provisioning.py tests/infra/test_prometheus_config.py tests/knowledge/test_compose_knowledge.py tests/libs/test_service_isolation.py -q -m \"not e2e\""
+    ],
+    "passed": 518,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "per_command": [
+      {
+        "passed": 405,
+        "failed": 0
+      },
+      {
+        "passed": 113,
+        "failed": 0
+      }
+    ],
+    "note": "Both commands are offline (no Compose stack needed); no e2e, full suite, load test or live rehearsal was run (OD-9-4).",
+    "recorded_at": "2026-12-14T15:13:34Z"
+  },
+  "semgrep": {
+    "status": "passed: 0 findings, 0 errors",
+    "command": "semgrep scan --config p/python --metrics off --json --quiet -o /tmp/phase9-final-gate/semgrep.json <the target_files as explicit paths>",
+    "semgrep_version": "1.178.0",
+    "phase9_base": "827f280de3a4e1b7ce7a3ff845198256805996a2",
+    "target_files": [
+      "tests/docs/test_dashboard.py",
+      "tests/docs/test_knowledge_runbook.py",
+      "tests/docs/test_part_b_consistency.py",
+      "tests/docs/test_part_b_decision_record.py",
+      "tests/docs/test_part_b_docs.py",
+      "tests/docs/test_part_b_readme_erd.py",
+      "tests/docs/test_part_b_traceability.py",
+      "tests/knowledge/chunking/test_model_change_hash.py"
+    ],
+    "files_scanned": 8,
+    "findings": [],
+    "raw_output": "/tmp/phase9-final-gate/semgrep.json",
+    "raw_sha256": "9fa15130ec389a7028e149f3850b462a2e44843452a7b0a0f64594d03a5441e6",
+    "recorded_at": "2026-12-14T15:13:34Z"
+  },
+  "code_review": {
+    "agent": "atlas-code-reviewer-agent",
+    "review_independence": "cli-stdout-redirect",
+    "verdict": "APPROVED",
+    "cli_exit_code": 0,
+    "capture_evidence": {
+      "command": "claude -p --agent atlas-code-reviewer-agent --disallowedTools Write Edit NotebookEdit < /tmp/phase9-final-gate/review-prompt.txt > /tmp/phase9-final-gate/code-review.txt",
+      "exit_code": 0,
+      "git_status_porcelain_sha256_before": "e74f272d2eac1840e0558ab6c9a032b74b245ddbb67deeded2a852ef42d5655a",
+      "git_status_porcelain_sha256_after": "e74f272d2eac1840e0558ab6c9a032b74b245ddbb67deeded2a852ef42d5655a",
+      "failed_first_attempt": "The first run exited 1 with an 81-byte 'API Error: Can't reach the API server (ENOTFOUND)'; it was discarded (kept as code-review.attempt1-failed.txt) and the same CLI command was re-run once, exit 0."
+    },
+    "findings": {
+      "critical": [],
+      "high": [],
+      "medium": [],
+      "low": [
+        "pre-existing owner email at docs/knowledge-retrieval-decisions.md P7.4 OD-7-1 row (not added by Phase 9; allowed by test_the_record_adds_no_email_address)",
+        "pre-existing placeholder admin@example.com in README.md demo commands (not added by Phase 9)",
+        "test_model_change_hash.py::test_the_hashes_differ_only_because_of_the_model docstring overpromises slightly"
+      ]
+    },
+    "coverage_note": "Read-only review of the Phase 9 range (docs, tests, planning edits; no product code). The reviewer did not run the tests or Semgrep itself; it took their counts from the prompt. hipaa_status PASS, hitrust_status PASS, test_coverage ADEQUATE are the reviewer's own words and are design-intent statements on synthetic data, not an assessment of Emumba's controls. The three low findings are non-blocking follow-ups and were not acted on in this plan.",
+    "reviewed_diff": "827f280de3a4e1b7ce7a3ff845198256805996a2..f1f5ce6eb7cd0e742e5c59ae1720aa0979f869c2",
+    "raw_output": "/tmp/phase9-final-gate/code-review.txt",
+    "raw_sha256": "d85dc5cc0b6a73313cb5b8118c7b024eb0bef09205cd4748a1bcaff5f790abbe",
+    "recorded_at": "2026-12-14T15:13:34Z"
+  },
+  "owner_pending": [
+    {
+      "id": "OP-1",
+      "source": "09-06 Task 3",
+      "question": "Dashboard visual check of docs/architecture-dashboard.html: reply 'approved' or say what looks wrong.",
+      "status": "pending"
+    },
+    {
+      "id": "OP-2",
+      "source": "09-07 Task 2 item (1)",
+      "question": "Accept or change the planner resolutions OD-9-2, OD-9-3, OD-9-5 and the guard design, including the REQUIREMENTS.md wording edit (KOBS-02 status and Phase 8 note gap (2)) and the matching PROJECT.md Phase 8 row.",
+      "status": "pending"
+    },
+    {
+      "id": "OP-3",
+      "source": "09-07 Task 2 item (2)",
+      "question": "Accept or reject the known deviation from ROADMAP Phase 9 criterion 2 (OD-9-1): 'rolls back to the previous generation' is met only as the documented revert-and-re-ingest plus the automatic rollback of a failed or killed run.",
+      "must_not_until_accepted": "The criterion 2 override must NOT be applied and criterion 2 must NOT be marked passed until the owner accepts.",
+      "status": "pending"
+    },
+    {
+      "id": "OP-4",
+      "source": "09-07 Task 2 item (3)",
+      "question": "Acknowledge that the D-15 full non-e2e and e2e regression was not run in Phase 9 (OD-9-4).",
+      "status": "pending"
+    }
+  ],
+  "full_suites_run": false,
+  "full_suites_reason": "OD-9-4 (owner, 2026-12-14): the D-15 full non-e2e and e2e regression is not run in Phase 9; the owner runs it after the Week 5 work; a known deviation, not a gap",
+  "known_deviations": [
+    {
+      "id": "D-15",
+      "decision": "OD-9-4",
+      "decided_by": "owner, 2026-12-14",
+      "statement": "The full non-e2e and e2e regression is not run in Phase 9; the owner runs it after the Week 5 work.",
+      "status": "known deviation, not a gap"
+    },
+    {
+      "decision": "OD-9-1",
+      "criterion": "ROADMAP Phase 9 criterion 2",
+      "statement": "'rolls back to the previous generation' is met only as the documented revert-and-re-ingest after activation plus the automatic rollback of a failed or killed run. No tool re-activates a retired generation (catalog sources keep none), and the runbook was not rehearsed on the live stack. The ROADMAP text is not edited.",
+      "status": "pending owner acceptance",
+      "suggested_override": {
+        "overrides": [
+          {
+            "must_have": "Following the runbook re-embeds the corpus after a model change and rolls back to the previous generation",
+            "reason": "Owner decision OD-9-1 (2026-12-14): document what exists, build no rollback tool, run no live rehearsal. Rollback is met only as the automatic rollback of a failed or killed run (one-transaction activation leaves the previous generation visible; tests/knowledge/ingest/test_kill_recovery.py) and, after a successful activation, the documented revert of the four embedder build args and KNOWLEDGE_EMBEDDING_MODEL followed by a full re-ingest, which builds a new generation with the previous model's content (docs/knowledge-runbook.md, 'Known deviation from ROADMAP Phase 9 criterion 2'). No tool re-activates the retained retired document generation, catalog sources keep none, and the runbook was not rehearsed on the live stack.",
+            "accepted_by": "{owner}",
+            "accepted_at": "{ISO timestamp}"
+          }
+        ],
+        "applied": false
+      }
+    }
+  ],
+  "evidence_classification": {
+    "a_what_the_standards_require": "Not assessed here. This record makes no claim about what ISO/IEC 27001:2022 or HIPAA require, and cites no clause or control as satisfied.",
+    "b_general_practice_present_in_the_docs_and_tests": "No secrets, PEM headers, placeholder passwords or PHI in the new docs (guarded by tests); statements are tied to code and tests by path; status is stated honestly (KNFR-02 and KNFR-04 not met, drills not run, D-15 not run, criterion 2 deviation recorded).",
+    "c_what_emumba_actually_operates": "unverified. Nothing here shows which controls Emumba operates; that belongs to the control owner. The Phase 9 documents are design intent on synthetic data and a draft pending verification with the owner."
+  },
+  "recorded_at": "2026-12-14T15:13:34Z"
+}
