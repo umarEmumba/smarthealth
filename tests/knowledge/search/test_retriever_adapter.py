@@ -232,7 +232,8 @@ def test_the_knowledge_api_process_never_imports_langchain() -> None:
         "import services.knowledge.app\n"
         "import services.knowledge.search.service\n"
         "import services.knowledge.api.search\n"
-        "bad = sorted(m for m in sys.modules if m == 'langchain_core' or m.startswith('langchain_core.'))\n"
+        "roots = ('langchain_core', 'langgraph', 'anthropic')\n"
+        "bad = sorted(m for m in sys.modules if any(m == r or m.startswith(r + '.') for r in roots))\n"
         "print('\\n'.join(bad))\n"
         "sys.exit(1 if bad else 0)\n"
     )
@@ -246,7 +247,7 @@ def test_the_knowledge_api_process_never_imports_langchain() -> None:
         env={**_clean_env(), "OTEL_SDK_DISABLED": "true"},
     )
 
-    assert result.returncode == 0, f"langchain_core was imported:\n{result.stdout}\n{result.stderr[-500:]}"
+    assert result.returncode == 0, f"an AI library (langchain_core, langgraph or anthropic) was imported:\n{result.stdout}\n{result.stderr[-500:]}"
 
 
 def _clean_env() -> dict[str, str]:
@@ -275,12 +276,52 @@ def test_retriever_imports_only_the_allowed_langchain_modules() -> None:
     assert langchain, "the adapter must actually import BaseRetriever"
 
 
+ASSISTANT_DIR = KNOWLEDGE_DIR / "assistant"
+
+
 def test_no_other_knowledge_module_imports_langchain() -> None:
+    # retriever.py is checked by the test above; the assistant package (Phase 10) is checked by
+    # the stricter per-file allowlist below. Every other knowledge module imports no AI library.
     offenders = [
         str(path.relative_to(REPO_ROOT))
         for path in sorted(KNOWLEDGE_DIR.rglob("*.py"))
         if path.name != "retriever.py"
+        and ASSISTANT_DIR not in path.parents
         and any(m.split(".")[0].startswith("lang") for m in _imports(path))
     ]
 
     assert offenders == []
+
+
+AI_ROOTS = ("langgraph", "langchain_core", "anthropic")
+
+# Per-file allowlist of AI-library modules the assistant package may import (10-01, T-10-05).
+# Any file not listed may import none of them.
+ASSISTANT_ALLOWED: dict[str, set[str]] = {
+    "graph.py": {"langgraph.graph", "langgraph.config", "langchain_core.documents"},
+    "providers_anthropic.py": {"anthropic"},
+}
+
+
+def _ai_violations(imports: set[str], allowed: set[str]) -> list[str]:
+    return sorted(m for m in imports if m.split(".")[0] in AI_ROOTS and m not in allowed)
+
+
+def test_assistant_package_imports_only_the_allowed_ai_modules() -> None:
+    # A file that does not exist yet is not an error: later plans add providers_anthropic.py.
+    offenders = {
+        str(path.relative_to(REPO_ROOT)): violations
+        for path in sorted(ASSISTANT_DIR.rglob("*.py"))
+        if (violations := _ai_violations(_imports(path), ASSISTANT_ALLOWED.get(path.name, set())))
+    }
+
+    assert offenders == {}
+
+
+def test_the_assistant_scanner_flags_a_violating_snippet(tmp_path: Path) -> None:
+    # Positive control: the scan is not vacuous.
+    snippet = tmp_path / "config.py"
+    snippet.write_text("import anthropic\nfrom langgraph.prebuilt import create_react_agent\nimport json\n")
+
+    assert _ai_violations(_imports(snippet), set()) == ["anthropic", "langgraph.prebuilt"]
+    assert _ai_violations(_imports(snippet), {"anthropic"}) == ["langgraph.prebuilt"]

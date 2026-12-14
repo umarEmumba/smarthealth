@@ -42,6 +42,8 @@ FORBIDDEN_IN_BASE = (
     "reportlab",
     "langchain-core",
     "langsmith",
+    "langgraph",
+    "anthropic",
 )
 TRACING_PREFIXES = ("LANGSMITH_", "LANGCHAIN_")
 
@@ -135,6 +137,25 @@ def test_no_dockerfile_installs_the_retriever_extra() -> None:
         for path in sorted((REPO_ROOT / "services").glob("*/Dockerfile"))
         for line in path.read_text().splitlines()
         if "pip install" in line and "retriever" in line
+    ]
+    assert offenders == []
+
+
+def test_the_assistant_extra_is_exactly_the_approved_pins() -> None:
+    # langgraph and anthropic approved at the 10-01 gate (OD-10-8); the only home of the dependency trees.
+    assert PYPROJECT["project"]["optional-dependencies"]["assistant"] == [
+        "langgraph==1.2.24",
+        "anthropic==1.17.0",
+    ]
+
+
+def test_no_service_dockerfile_installs_the_assistant_extra() -> None:
+    # The assistant image (10-05) will carry the extra; no existing services/*/Dockerfile may.
+    offenders = [
+        str(path.relative_to(REPO_ROOT))
+        for path in sorted((REPO_ROOT / "services").glob("*/Dockerfile"))
+        for line in path.read_text().splitlines()
+        if "pip install" in line and "assistant" in line
     ]
     assert offenders == []
 
