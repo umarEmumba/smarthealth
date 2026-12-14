@@ -50,7 +50,7 @@ Decisions made at milestone start: local open embedding model (`BAAI/bge-small-e
 ### Documentation
 
 - [x] **KDOC-01**: `docs/architecture.md`, the README and the ERD describe the knowledge service, its data flow, event flow and RBAC model, with a decision record that justifies each stack choice against the defined stack (pgvector as the Vector DB, local embedding model, our own retrieval code with a LangChain adapter now and LangGraph plus the LLM provider in Week 5), Temporal over Celery, the separate embedder, de-identification and the appointment interpretation, availability as templates, SQL-level authorization, and the sync-plus-event freshness design, with assumptions and tradeoffs.
-- [ ] **KDOC-02**: The Architecture & Decision dashboard records the Part B decisions, and a runbook explains how to re-embed on a model change and how to roll back.
+- [x] **KDOC-02**: The Architecture & Decision dashboard records the Part B decisions, and a runbook explains how to re-embed on a model change and how to roll back.
 - [x] **KDOC-03**: A Part B PRD section lists the AI use cases, functional and non-functional requirements, delivery milestones and feature traceability (each requirement mapped to code and tests), as the Part B document lists it among the expected outcomes.
 
 ## Future Requirements
@@ -107,9 +107,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | KOBS-02 | Phase 8 | Complete: the owner checked the rendered Grafana dashboard, recorded in 08-VERIFICATION.md (2026-12-14); see the note below for the open drills gap of KOBS-01 |
 | RET-06 | Phase 8 | Complete |
 | RET-08 | Phase 8 | Complete |
-| KDOC-01 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); planner resolutions OD-9-2, OD-9-3, OD-9-5 still await owner acceptance |
-| KDOC-02 | Phase 9 | Pending: runbook and dashboard delivered, but the rollback half of ROADMAP criterion 2 is a known deviation (OD-9-1) awaiting owner acceptance, and the dashboard visual check (OP-1) is open; left unticked until the owner decides |
-| KDOC-03 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); 26 mapped rows, every path exists |
+| KDOC-01 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); planner resolutions OD-9-2, OD-9-3, OD-9-5 were accepted by the owner on 2026-12-14 |
+| KDOC-02 | Phase 9 | Complete, with an accepted deviation: runbook and dashboard delivered and the owner approved the dashboard visual check; the rollback half of ROADMAP criterion 2 is a known deviation (OD-9-1) that the owner accepted on 2026-12-14. No re-activation tool exists and the runbook was not rehearsed live; the ROADMAP text is unchanged |
+| KDOC-03 | Phase 9 | Complete: verified in 09-VERIFICATION.md (2026-12-14); 26 mapped rows, every path exists; planner resolution OD-9-2 (PRD location and gate) and OD-9-5 were accepted by the owner on 2026-12-14 |
 
 **Coverage:**
 
