@@ -1,4 +1,4 @@
-"""Assistant app factory: `POST /api/assistant/chat` and `/drafts` as Server-Sent Events streams (Phase 10, 10-01, 10-06; Phase 11, 11-03).
+"""Assistant app factory: `POST /api/assistant/chat`, `/drafts` and `/reports` as Server-Sent Events streams (Phase 10, 10-01, 10-06; Phase 11, 11-03, 11-04).
 
 Mirrors services/knowledge/app.py (health, a 422 handler that never echoes input, a body cap,
 tracing, HTTP metrics). Every bearer token is verified LOCALLY with the shared `JwksClient`; the
@@ -24,6 +24,10 @@ caller's real principal, then a graph that retrieves public facts with a patient
 returns a draft that is never sent. Admission still precedes the graph (WR-01) and the span is still created
 inside `_event_stream` (IN-01): both carried over, not fixed here.
 
+`POST /api/assistant/reports` (11-04, COMM-03) is gated to front_desk and admin, the roles Part A analytics serves.
+It reads analytics aggregates with the caller's own token, renders the figures by code and streams a narrative held
+to those figures. A front desk user may name only the clinic in the token; an admin any clinic or none.
+
 Hygiene (C-2): one `assistant.chat` log event and one `assistant.chat` span per stream, both with
 role, kind or error code, reason, counts, token counts and duration only, never the message, history,
 chunks or answer. The span is not made the current span: an async generator that yields must not
@@ -33,6 +37,7 @@ hold a context token across suspension (linking it into the gateway trace is Pha
 from __future__ import annotations
 
 import asyncio
+import datetime
 import json
 import time
 import uuid
@@ -56,7 +61,7 @@ from libs.health import build_health_router
 from libs.observability.http_metrics import instrument_http
 from libs.observability.logging import configure_logging, get_logger
 from libs.observability.otel import setup_tracing
-from services.knowledge.assistant.comm_graph import build_draft_graph
+from services.knowledge.assistant.comm_graph import build_draft_graph, build_report_graph
 from services.knowledge.assistant.comms import (
     REFERENCE_PATTERN,
     TEMPLATES,
@@ -69,8 +74,9 @@ from services.knowledge.assistant.config import settings
 from services.knowledge.assistant.graph import STAT_KEYS, GraphDeps, build_graph, tracing_is_on
 from services.knowledge.assistant.guards import normalize_history
 from services.knowledge.assistant.live_reads import reader_for
+from services.knowledge.assistant.reports import ReportKind, report_window
 from services.knowledge.assistant.resilience import Ticket, build_runtime
-from services.knowledge.scope import Principal, ScopeDenied, resolve_scope
+from services.knowledge.scope import Principal, ScopeDenied, parse_clinic_claim, resolve_scope
 from services.knowledge.search.service import SearchService, build_search_service
 
 log = get_logger(__name__)
@@ -160,6 +166,49 @@ class DraftRequest(BaseModel):
     def _topic_is_present_where_required(self) -> "DraftRequest":
         if TEMPLATES[self.kind].topic_required and self.topic is None:
             raise ValueError(TOPIC_REQUIRED_MESSAGE)
+        return self
+
+
+class ReportRequest(BaseModel):
+    """A closed request for an analytics report: a kind, a window and an optional clinic (COMM-03).
+
+    No patient, provider, department or row field exists, so none can be accepted (T-11-22). Every
+    validation message is fixed text; none quotes the input.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: ReportKind
+    day: datetime.date | None = None
+    start: datetime.date | None = None
+    end: datetime.date | None = None
+    clinic_id: uuid.UUID | None = None
+
+    @field_validator("clinic_id", mode="before")
+    @classmethod
+    def _clinic_is_a_uuid(cls, value: Any) -> Any:
+        if value is None or isinstance(value, uuid.UUID):
+            return value
+        if isinstance(value, str):
+            try:
+                return uuid.UUID(value)
+            except ValueError:
+                pass
+        raise ValueError("clinic_id is malformed")
+
+    @model_validator(mode="after")
+    def _window_is_valid(self) -> "ReportRequest":
+        # The rules do not depend on today's date (the default window is always valid), so the clock used
+        # here only has to exist; the route resolves the real window again with the real date.
+        report_window(
+            self.kind,
+            self.day,
+            self.start,
+            self.end,
+            today=datetime.datetime.now(datetime.UTC).date(),
+            default_days=settings.report_default_window_days,
+            max_days=settings.report_window_max_days,
+        )
         return self
 
 
@@ -436,6 +485,55 @@ async def drafts(
     return await _stream(request, user, request.app.state.draft_graph, state)
 
 
+@router.post("/reports", response_model=None)
+async def reports(
+    body: ReportRequest,
+    request: Request,
+    user: AuthenticatedUser = Depends(require_role(Role.FRONT_DESK, Role.ADMIN)),
+) -> StreamingResponse | JSONResponse:
+    """Streamed daily summary or clinic-level utilisation report for front desk and admin (COMM-03, OD-11-4).
+
+    The role gate runs first (a patient or provider gets 403, no token 401), mirroring Part A analytics'
+    `OPERATOR_ROLES`. The clinic scope is then checked as Part A's `resolve_clinic` does, before any
+    stream and any read: a front desk user needs a parseable clinic claim and may name only that clinic;
+    an admin may name any clinic or none (all clinics). Part A re-checks both with the caller's token.
+    """
+    if user.role == Role.ADMIN:
+        clinic = body.clinic_id
+        scope_label = "all clinics" if clinic is None else "the selected clinic"
+    else:
+        try:
+            claim = parse_clinic_claim(user.clinic_id)
+        except ScopeDenied:
+            claim = None
+        if claim is None or (body.clinic_id is not None and body.clinic_id != claim):
+            return JSONResponse(status_code=403, content=_SCOPE_BODY)
+        clinic = claim
+        scope_label = "your clinic"
+
+    try:
+        window = report_window(
+            body.kind,
+            body.day,
+            body.start,
+            body.end,
+            today=datetime.datetime.now(datetime.UTC).date(),
+            default_days=settings.report_default_window_days,
+            max_days=settings.report_window_max_days,
+        )
+    except ValueError as exc:  # only when the date changed between validation and here; the message is fixed text
+        return JSONResponse(status_code=422, content={"detail": [{"loc": ["body"], "msg": str(exc), "type": "value_error"}]})
+    state = {
+        "kind": body.kind,
+        "window": window,
+        "clinic_id": clinic,
+        "scope_label": scope_label,
+        # The figures are read with the caller's own verified token, never one from the body (11-01).
+        "reader": await reader_for(request, user.raw_token, settings),
+    }
+    return await _stream(request, user, request.app.state.report_graph, state)
+
+
 async def _close_quietly(resource: Any, name: str) -> None:
     """Await `resource.aclose()`; a failing closer is logged by class name only and never raised (WR-04)."""
     if resource is None:
@@ -482,6 +580,7 @@ def create_app() -> FastAPI:
     app.state.bulkhead = runtime.bulkhead
     app.state.assistant_graph = build_graph(GraphDeps(provider=runtime.provider, settings=settings))
     app.state.draft_graph = build_draft_graph(GraphDeps(provider=runtime.provider, settings=settings))
+    app.state.report_graph = build_report_graph(GraphDeps(provider=runtime.provider, settings=settings))
     # A seam so the hygiene tests can substitute an in-memory tracer.
     app.state.tracer = trace.get_tracer("services.knowledge.assistant")
 
