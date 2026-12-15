@@ -103,6 +103,8 @@ class LiveReader:
         resource = _RESOURCE_LABELS[path]
         url = self._base_for(ALLOWED_PATHS[path]).rstrip("/") + path
         headers = outgoing_headers({"authorization": f"Bearer {self.token.get_secret_value()}"})
+        failure: str | None = None
+        response: httpx.Response | None = None
         try:
             response = await self.client.get(
                 url,
@@ -112,9 +114,12 @@ class LiveReader:
                 follow_redirects=False,
             )
         except httpx.TimeoutException:
-            raise _failure(resource, LIVE_TIMEOUT) from None
+            failure = LIVE_TIMEOUT
         except Exception:  # noqa: BLE001 - every transport failure is one fixed code; nothing is chained
-            raise _failure(resource, LIVE_UNAVAILABLE) from None
+            failure = LIVE_UNAVAILABLE
+        if response is None:
+            # Raised outside the handler so the lower exception is neither the cause nor the context.
+            raise _failure(resource, failure or LIVE_UNAVAILABLE)
 
         status = response.status_code
         if status in (401, 403):
@@ -125,9 +130,9 @@ class LiveReader:
         if len(response.content) > self.max_bytes:
             raise _failure(resource, LIVE_MALFORMED)
         try:
-            parsed = response.json()
+            parsed: Any = response.json()
         except ValueError:
-            raise _failure(resource, LIVE_MALFORMED) from None
+            parsed = None
         if not isinstance(parsed, list | dict):
             raise _failure(resource, LIVE_MALFORMED)
         return parsed
