@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MongoDB · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink active" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform services</span> / <span>MongoDB</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform service</span>
+  <h1>MongoDB</h1>
+  <p class="lede">Shared document store for two cross-cutting concerns: the append-only, PHI-safe <code>audit_log</code> written by every service through <code>libs/audit</code>, and the notification delivery log.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>mongo</code> (27017, loopback)</strong></div><div><span>Version</span><strong>MongoDB 8, async PyMongo</strong></div><div><span>Collections</span><strong><code>audit_log</code>, <code>notification_*</code></strong></div><div><span>Writer</span><strong><code>libs/audit/writer.py</code></strong></div><div><span>Retention</span><strong>none configured</strong></div><div><span>PHI</span><strong>never — field names only</strong></div></div>
+<section id="how-it-is-used"><h2>How it is used</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    ID[&quot;Identity&quot;]
+    MG[(&quot;MongoDB&quot;)]
+    ORG[&quot;Organization&quot;]
+    PRV[&quot;Provider&quot;]
+    PAT[&quot;Patient&quot;]
+    SCH[&quot;Scheduling&quot;]
+    SW[&quot;scheduling-worker&quot;]
+    VIS[&quot;Visit&quot;]
+    CEL[&quot;notification-celery&quot;]
+    NC[&quot;notification-consumer&quot;]
+    ID --&gt;|&quot;audit&quot;| MG
+    ORG --&gt;|&quot;audit&quot;| MG
+    PRV --&gt;|&quot;audit&quot;| MG
+    PAT --&gt;|&quot;audit&quot;| MG
+    SCH --&gt;|&quot;audit&quot;| MG
+    SW --&gt;|&quot;audit, dedupe_key&quot;| MG
+    VIS --&gt;|&quot;audit&quot;| MG
+    CEL --&gt;|&quot;deliveries, provider calls&quot;| MG
+    NC --&gt;|&quot;appointment state&quot;| MG
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    class MG center
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click PAT &quot;patient.html&quot; &quot;Open Patient&quot;
+    class PAT svc
+    click SCH &quot;scheduling.html&quot; &quot;Open Scheduling&quot;
+    class SCH svc
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    click VIS &quot;visit.html&quot; &quot;Open Visit&quot;
+    class VIS svc
+    click CEL &quot;notification-celery.html&quot; &quot;Open notification-celery&quot;
+    class CEL worker
+    click NC &quot;notification-consumer.html&quot; &quot;Open notification-consumer&quot;
+    class NC worker
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="audit-log-document"><h2>audit_log document</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    AUDIT_LOG {
+        string actor_id
+        string actor_role
+        string action
+        string entity_type
+        string entity_id
+        uuid clinic_id
+        datetime timestamp
+        string trace_id
+        string outcome
+        object changes
+        string dedupe_key UK
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (11 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>audit_log</td><td><code>actor_id</code></td><td>string</td><td></td><td>user id, workflow id or system</td></tr><tr><td>audit_log</td><td><code>actor_role</code></td><td>string</td><td></td><td></td></tr><tr><td>audit_log</td><td><code>action</code></td><td>string</td><td></td><td></td></tr><tr><td>audit_log</td><td><code>entity_type</code></td><td>string</td><td></td><td>ix with entity_id, timestamp</td></tr><tr><td>audit_log</td><td><code>entity_id</code></td><td>string</td><td></td><td></td></tr><tr><td>audit_log</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>ix_audit_clinic_id_timestamp</td></tr><tr><td>audit_log</td><td><code>timestamp</code></td><td>datetime</td><td></td><td></td></tr><tr><td>audit_log</td><td><code>trace_id</code></td><td>string</td><td></td><td>links to Jaeger</td></tr><tr><td>audit_log</td><td><code>outcome</code></td><td>string</td><td></td><td></td></tr><tr><td>audit_log</td><td><code>changes</code></td><td>object</td><td></td><td>fields: [names only]</td></tr><tr><td>audit_log</td><td><code>dedupe_key</code></td><td>string</td><td>UK</td><td>unique, partial: only when present</td></tr></tbody></table></div></details><ul><li>Every mutation writes one entry; workflow steps use <code>dedupe_key = &lt;workflow id&gt;:&lt;step&gt;</code> so a retried activity never double-audits.</li><li>Audit after a committed step is <strong>best effort</strong> (S3): a failure logs <code>audit.write_failed</code> and never changes the outcome; moving audit into the outbox is deferred.</li></ul></section><section id="notification-collections"><h2>Notification collections</h2><div class="tbl"><table class=""><thead><tr><th>Collection</th><th>Unique index</th><th>Purpose</th></tr></thead><tbody><tr><td><code>notification_deliveries</code></td><td><code>dedupe_key</code></td><td>One document per send; status machine that stops a second send</td></tr><tr><td><code>notification_provider_calls</code></td><td><code>dedupe_key</code></td><td>Fake provider's idempotency store</td></tr><tr><td><code>notification_appointment_state</code></td><td><code>appointment_id</code></td><td>Closed appointments; reminders for them are skipped</td></tr></tbody></table></div><p>See <a href="notification.html">Notification pipeline</a> for the full ERD.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip lib" href="shared-libs.html">Shared libraries (libs/)</a><a class="chip service" href="notification.html">Notification pipeline</a><a class="chip worker" href="notification-celery.html">notification-celery</a><a class="chip infra" href="postgresql.html">PostgreSQL</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#how-it-is-used">How it is used</a><a href="#audit-log-document">audit_log document</a><a href="#notification-collections">Notification collections</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

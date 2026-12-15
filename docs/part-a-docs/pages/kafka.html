@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka + Schema Registry · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink active" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform services</span> / <span>Kafka + Schema Registry</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform service</span>
+  <h1>Kafka + Schema Registry</h1>
+  <p class="lede">The Phase 3 event backbone. One topic per aggregate, keyed by aggregate id, carrying Avro records registered in Schema Registry. Services never call Kafka on the request path: Debezium relays their outbox rows.</p>
+</header>
+<div class="glance"><div><span>Containers</span><strong><code>kafka</code> (9092, KRaft), <code>schema-registry</code> (8081)</strong></div><div><span>Images</span><strong><code>cp-kafka</code> / <code>cp-schema-registry</code> 7.6.13</strong></div><div><span>Format</span><strong>Avro, BACKWARD</strong></div><div><span>Partitions</span><strong>3 per topic, RF 1</strong></div><div><span>Retention</span><strong><code>retention.ms=-1</code> (keep all)</strong></div><div><span>Init jobs</span><strong><code>kafka-init</code>, <code>schema-init</code></strong></div></div>
+<section id="event-backbone"><h2>Event backbone</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    SCH[&quot;Scheduling outbox&quot;] --&gt;|&quot;WAL&quot;| DBZ[&quot;Debezium&lt;br/&gt;4 connectors&quot;]
+    VIS[&quot;Visit outbox&quot;] --&gt; DBZ
+    PAT[&quot;Patient outbox&quot;] --&gt; DBZ
+    PRV[&quot;Provider outbox&quot;] --&gt; DBZ
+    DBZ --&gt; TA[&quot;smarthealth.appointment.events&quot;]
+    DBZ --&gt; TV[&quot;smarthealth.visit.events&quot;]
+    DBZ --&gt; TP[&quot;smarthealth.patient.events&quot;]
+    DBZ --&gt; TR[&quot;smarthealth.provider.events&quot;]
+    TA --&gt; NC[&quot;notification-trigger&quot;]
+    TA --&gt; AC[&quot;analytics-projection&quot;]
+    TV --&gt; VC[&quot;visit-downstream&quot;]
+    TV --&gt; NC
+    TV --&gt; AC
+    TP --&gt; AC
+    TR -.-&gt; KI[&quot;knowledge-index (Part B)&quot;]
+    click SCH &quot;scheduling.html&quot;
+    click VIS &quot;visit.html&quot;
+    click PAT &quot;patient.html&quot;
+    click PRV &quot;provider.html&quot;
+    click DBZ &quot;debezium.html&quot;
+    click NC &quot;notification-consumer.html&quot;
+    click AC &quot;analytics-consumer.html&quot;
+    click VC &quot;visit-consumer.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    classDef t fill:#fff7ed,stroke:#f59e0b
+    class NC,AC,VC w
+    class TA,TV,TP,TR t</pre></figure></section><section id="topics"><h2>Topics</h2><div class="tbl"><table class=""><thead><tr><th>Topic</th><th>Key</th><th>Producer (connector)</th><th>Consumer groups</th></tr></thead><tbody><tr><td><code>smarthealth.appointment.events</code></td><td>appointment id</td><td>Scheduling (<code>scheduling-outbox</code>)</td><td>notification-trigger, analytics-projection</td></tr><tr><td><code>smarthealth.visit.events</code></td><td>visit id</td><td>Visit (<code>visit-outbox</code>)</td><td>visit-downstream, notification-trigger, analytics-projection</td></tr><tr><td><code>smarthealth.patient.events</code></td><td>patient id</td><td>Patient (<code>patient-outbox</code>)</td><td>analytics-projection</td></tr><tr><td><code>smarthealth.provider.events</code></td><td>provider id</td><td>Provider (<code>provider-outbox</code>)</td><td>none in Part A (Scheduling still pulls the feed)</td></tr><tr><td><code>smarthealth.dlq.&lt;group&gt;</code></td><td>original key</td><td>the consumer group itself</td><td>operators (<code>scripts/replay_dlq.py</code>)</td></tr><tr><td><code>smarthealth.cdcprobe.events</code></td><td>test aggregate</td><td>tests only</td><td>—</td></tr></tbody></table></div></section><section id="event-catalog-d-07"><h2>Event catalog (D-07)</h2><div class="tbl"><table class=""><thead><tr><th>Event</th><th>Subject / record</th><th>Payload fields (beyond envelope)</th></tr></thead><tbody><tr><td>appointment.booked</td><td>AppointmentBooked</td><td>appointment, clinic, patient, provider, slot ids; slot_start, slot_end, booked_at</td></tr><tr><td>appointment.cancelled</td><td>AppointmentCancelled</td><td>… slot_id, slot_start, cancelled_at</td></tr><tr><td>appointment.rescheduled</td><td>AppointmentRescheduled</td><td>old/new slot ids, old/new slot start, new slot end, rescheduled_at</td></tr><tr><td>appointment.checked_in</td><td>AppointmentCheckedIn</td><td>… slot_start, checked_in_at</td></tr><tr><td>appointment.completed</td><td>AppointmentCompleted</td><td>… slot_start, completed_at</td></tr><tr><td>appointment.no_show</td><td>AppointmentNoShow</td><td>… slot_start, marked_at</td></tr><tr><td>visit.completed</td><td>VisitCompleted</td><td>visit, appointment, clinic, patient, provider ids; checked_in_at, started_at, completed_at</td></tr><tr><td>patient.registered</td><td>PatientRegistered</td><td>patient_id, clinic_id, registered_at</td></tr><tr><td>patient.deactivated</td><td>PatientDeactivated</td><td>patient_id, clinic_id, deactivated_at</td></tr><tr><td>provider.schedule_changed</td><td>ProviderScheduleChanged</td><td>provider_id, change_event_id, change_type, template_id, changed_at</td></tr></tbody></table></div><p>Envelope on every record: <code>event_id</code>, <code>event_type</code>, <code>schema_version</code>, <code>occurred_at</code>, <code>aggregate_id</code>. Schemas live in <code>libs/events/schemas/*.avsc</code>; a test scans them for banned (PHI) field names. Only <code>schema-init</code> registers subjects — services serialize with <code>auto.register.schemas=False</code>.</p></section><section id="delivery-semantics"><h2>Delivery semantics</h2><ul><li><strong>No loss</strong>: an event exists exactly when its state change committed, and the replication slot keeps WAL until Connect confirms it.</li><li><strong>At-least-once on the wire</strong>: a hard kill of Connect can re-emit (measured: 5 duplicates of 11 messages).</li><li><strong>Exactly-once effect</strong>: every consumer is idempotent (processed-event table, deterministic workflow id, or send dedupe key).</li><li>Ordering only within a partition (per aggregate); projections are order-tolerant.</li></ul></section><section id="consumer-base-dlq"><h2>Consumer base &amp; DLQ</h2><p>All consumers share <code>libs/events/consumer.py</code>: decode, run the handler in a child span of the producer, commit the offset only after the effect, an explicit ignore or a confirmed DLQ write. Ordinary errors get 3 attempts; transient infrastructure errors (classified in <code>libs/events/classify.py</code>) are retried until 10 failures over 15 minutes, then dead-lettered as <code>TransientExhausted</code>.</p><pre class="code"><code># dry run (prints coordinates, error type and event id only)
+python scripts/replay_dlq.py --group analytics-projection
+# re-produce selected records to their original topic
+python scripts/replay_dlq.py --group notification-trigger --event-id &lt;id&gt; --apply</code></pre></section><section id="limitations"><h2>Limitations</h2><ul><li>No authentication on the dev event network (plaintext listeners, open Schema Registry and Connect REST).</li><li>Schema Registry is a cached write-path dependency: producers warm their serializers at start-up.</li><li>No retention anywhere — topics, <code>processed_events</code> and outbox tables grow without bound.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip infra" href="debezium.html">Kafka Connect / Debezium</a><a class="chip worker" href="visit-consumer.html">visit-consumer</a><a class="chip worker" href="analytics-consumer.html">analytics-consumer</a><a class="chip worker" href="notification-consumer.html">notification-consumer</a><a class="chip lib" href="shared-libs.html">Shared libraries (libs/)</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#event-backbone">Event backbone</a><a href="#topics">Topics</a><a href="#event-catalog-d-07">Event catalog (D-07)</a><a href="#delivery-semantics">Delivery semantics</a><a href="#consumer-base-dlq">Consumer base &amp; DLQ</a><a href="#limitations">Limitations</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

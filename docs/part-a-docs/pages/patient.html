@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink active" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Patient</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Patient</h1>
+  <p class="lede">Owns patient profiles and is the <strong>only</strong> service that stores PHI (name, date of birth, phone, address). Registration and deactivation are published as id-only events.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>patient</code></strong></div><div><span>Code</span><strong><code>services/patient/</code></strong></div><div><span>Database</span><strong><code>patient_db</code></strong></div><div><span>Produces</span><strong><code>patient.registered</code>, <code>patient.deactivated</code></strong></div><div><span>Kafka topic</span><strong><code>smarthealth.patient.events</code></strong></div><div><span>PHI</span><strong>🔒 only here</strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li>Front-desk staff register patients without a login (PPL-01); self-registered patients link through <code>user_id</code>.</li><li><code>GET /api/patients/me</code> returns the caller's own profile, resolved from the token only (C4).</li><li>Validate <code>clinic_id</code> (Organization) and <code>user_id</code> (Identity) at write time.</li><li>Answer <code>GET /internal/patients/{id}</code> and <code>/internal/patients/by-user/{user_id}</code> for the booking saga.</li><li>Write <code>patient.registered</code> / <code>patient.deactivated</code> outbox rows carrying patient id, clinic id and timestamps — never PHI.</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    GW[&quot;API Gateway :8000&quot;]
+    PAT[&quot;Patient&quot;]
+    D_PAT[(&quot;patient_db&quot;)]
+    ORG[&quot;Organization&quot;]
+    ID[&quot;Identity&quot;]
+    SW[&quot;scheduling-worker&quot;]
+    DBZ[&quot;Kafka Connect / Debezium&quot;]
+    KF[&quot;Kafka + Schema Registry&quot;]
+    AC[&quot;analytics-consumer&quot;]
+    GW --&gt;|&quot;/api/patients&quot;| PAT
+    PAT --&gt; D_PAT
+    PAT -.-&gt;|&quot;clinic check&quot;| ORG
+    PAT -.-&gt;|&quot;user check&quot;| ID
+    SW -.-&gt;|&quot;validate patient&quot;| PAT
+    D_PAT --&gt;|&quot;outbox via WAL&quot;| DBZ
+    DBZ --&gt;|&quot;patient.* events&quot;| KF
+    KF --&gt;|&quot;projection&quot;| AC
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    class PAT center
+    click D_PAT &quot;postgresql.html&quot; &quot;Open patient_db&quot;
+    class D_PAT db
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    click DBZ &quot;debezium.html&quot; &quot;Open Kafka Connect / Debezium&quot;
+    class DBZ infra
+    click KF &quot;kafka.html&quot; &quot;Open Kafka + Schema Registry&quot;
+    class KF infra
+    click AC &quot;analytics-consumer.html&quot; &quot;Open analytics-consumer&quot;
+    class AC worker
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th></tr></thead><tbody><tr><td>POST / GET</td><td><code>/api/patients</code> (paginated, <code>X-Total-Count</code>)</td></tr><tr><td>GET</td><td><code>/api/patients/me</code></td></tr><tr><td>GET / PATCH</td><td><code>/api/patients/{id}</code></td></tr><tr><td>POST</td><td><code>/api/patients/{id}/deactivate</code></td></tr><tr><td>GET (internal)</td><td><code>/internal/patients/{id}</code>, <code>/internal/patients/by-user/{user_id}</code></td></tr></tbody></table></div></section><section id="phi-containment"><h2>PHI containment</h2><ul><li>PHI columns exist only in <code>patient_db</code>; an invariant test fails if one appears elsewhere.</li><li>PHI is never written to logs, traces, internal-call URLs, headers or bodies, other databases, Kafka payloads or the Mongo audit trail (which records field <strong>names</strong> only).</li><li>CR-02: Patient create/update return a generic 500 for any database error and log only the class name, so driver messages cannot echo values.</li></ul></section><section id="erd-patient-db"><h2>ERD — patient_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    PATIENTS {
+        uuid id PK
+        uuid user_id UK
+        uuid clinic_id
+        varchar(255) full_name
+        date date_of_birth
+        varchar(32) phone
+        text address
+        timestamptz created_at
+        boolean is_active
+        timestamptz deactivated_at
+    }
+    OUTBOX {
+        uuid id PK
+        text aggregatetype
+        text aggregateid
+        text type
+        bytea payload
+        text traceparent
+        int schema_version
+        timestamptz occurred_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (18 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>patients</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>patients</td><td><code>user_id</code></td><td>uuid</td><td>UK</td><td>nullable, plain UUID (Identity), no FK — no login required (PPL-01)</td></tr><tr><td>patients</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization), no FK</td></tr><tr><td>patients</td><td><code>full_name</code></td><td>varchar(255)</td><td></td><td>PHI</td></tr><tr><td>patients</td><td><code>date_of_birth</code></td><td>date</td><td></td><td>PHI</td></tr><tr><td>patients</td><td><code>phone</code></td><td>varchar(32)</td><td></td><td>PHI, nullable</td></tr><tr><td>patients</td><td><code>address</code></td><td>text</td><td></td><td>PHI, nullable</td></tr><tr><td>patients</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>patients</td><td><code>is_active</code></td><td>boolean</td><td></td><td></td></tr><tr><td>patients</td><td><code>deactivated_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>outbox</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>deterministic uuid5 event id; ON CONFLICT (id) DO NOTHING</td></tr><tr><td>outbox</td><td><code>aggregatetype</code></td><td>text</td><td></td><td>routes the topic: appointment|visit|patient|provider</td></tr><tr><td>outbox</td><td><code>aggregateid</code></td><td>text</td><td></td><td>message key (the aggregate id)</td></tr><tr><td>outbox</td><td><code>type</code></td><td>text</td><td></td><td>event type, for example appointment.booked</td></tr><tr><td>outbox</td><td><code>payload</code></td><td>bytea</td><td></td><td>Avro bytes, ids and timestamps only, never PHI</td></tr><tr><td>outbox</td><td><code>traceparent</code></td><td>text</td><td></td><td>nullable; W3C trace context of the producing span</td></tr><tr><td>outbox</td><td><code>schema_version</code></td><td>int</td><td></td><td>default 1</td></tr><tr><td>outbox</td><td><code>occurred_at</code></td><td>timestamptz</td><td></td><td>default now(); the transition's own time</td></tr></tbody></table></div></details><p>The <code>outbox</code> table is identical in every producing service: the row is inserted in the same transaction as the state change, the primary key is a deterministic uuid5 event id (<code>ON CONFLICT (id) DO NOTHING</code>), <code>payload</code> is the Avro record as <code>bytea</code>, and the publication <code>dbz_outbox</code> covers this table only, so the <code>debezium</code> role reads nothing else.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="identity.html">Identity</a><a class="chip service" href="organization.html">Organization</a><a class="chip worker" href="scheduling-worker.html">scheduling-worker</a><a class="chip worker" href="analytics-consumer.html">analytics-consumer</a><a class="chip infra" href="mongodb.html">MongoDB</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#api-endpoints">API endpoints</a><a href="#phi-containment">PHI containment</a><a href="#erd-patient-db">ERD — patient_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

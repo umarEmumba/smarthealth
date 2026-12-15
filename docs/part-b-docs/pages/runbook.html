@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runbook: re-embed &amp; roll back · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink active" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>References</span> / <span>Runbook: re-embed &amp; roll back</span></div>
+<header class="pagehead lib">
+  <span class="kind">Reference</span>
+  <h1>Runbook: re-embed &amp; roll back</h1>
+  <p class="lede">How to change the embedding model and how rollback works today. Full procedure in <code>docs/knowledge-runbook.md</code>.</p>
+</header>
+<div class="glance"><div><span>Source</span><strong><code>docs/knowledge-runbook.md</code></strong></div><div><span>Re-embed estimate</span><strong>≈696 s (derived, not run)</strong></div><div><span>Rollback tool</span><strong>none — revert and re-ingest (OD-9-1)</strong></div><div><span>Dimension</span><strong>384 is a one-way door</strong></div></div>
+<section id="change-together"><h2>Change together</h2><ul><li>The four embedder build args (<code>MODEL_NAME</code>, <code>MODEL_REPO</code>, <code>MODEL_REVISION</code>, <code>MODEL_FILES</code>).</li><li><code>KNOWLEDGE_EMBEDDING_MODEL</code> on <code>knowledge-worker</code> <strong>and</strong> <code>knowledge</code> (the client rejects replies from another model).</li><li>The model must be in <code>SUPPORTED_MODELS</code> (<code>libs/embedding.py</code>) with dimension 384.</li><li>Update the pins in <code>data/golden/relevance_bar.json</code> and re-calibrate the abstain threshold.</li></ul></section><section id="steps"><h2>Steps</h2><pre class="code"><code>scripts/pg_backup.sh --logical /path/outside/repo          # never &#x27;docker compose down -v&#x27;
+docker compose -f infra/docker-compose.yml build embedder
+docker compose -f infra/docker-compose.yml up -d embedder knowledge knowledge-worker
+docker compose -f infra/docker-compose.yml exec knowledge-worker python -m services.knowledge.ingest_cli   # full run, not --document</code></pre><div class="callout warn">During the run the index holds a <strong>mixed-vector window</strong>: some sources have new-model vectors, others old; search does not filter by model, so quality is degraded until the run finishes.</div></section><section id="roll-back"><h2>Roll back</h2><div class="tbl"><table class=""><thead><tr><th>Case</th><th>What happens</th></tr></thead><tbody><tr><td>Run failed or killed</td><td>nothing to do: activation never flipped, previous generation still visible</td></tr><tr><td>After a successful activation</td><td>revert the build args, env and pins, rebuild, run a full ingest again</td></tr><tr><td>Catalog</td><td>keeps 0 retired generations → a rollback is a re-sync, not a re-activation</td></tr></tbody></table></div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="embedder.html">embedder</a><a class="chip infra" href="knowledge-db.html">knowledge_db (pgvector)</a><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#change-together">Change together</a><a href="#steps">Steps</a><a href="#roll-back">Roll back</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

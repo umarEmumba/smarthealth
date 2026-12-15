@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink active" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Analytics</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Analytics</h1>
+  <p class="lede">A read-only metrics API over projections that <code>analytics-consumer</code> builds from Kafka events. Serves the five Part A operational metrics to admins and front desk, and the same SQL views to Grafana.</p>
+</header>
+<div class="glance"><div><span>Containers</span><strong><code>analytics</code> (API), <code>analytics-consumer</code></strong></div><div><span>Code</span><strong><code>services/analytics/</code></strong></div><div><span>Database</span><strong><code>analytics_db</code></strong></div><div><span>Consumes</span><strong>patient, appointment and visit topics</strong></div><div><span>Roles</span><strong>admin, front_desk</strong></div><div><span>Grafana role</span><strong><code>grafana_ro</code> (SELECT only)</strong></div></div>
+<section id="flow"><h2>Flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    P[&quot;smarthealth.patient.events&quot;] --&gt; AC[&quot;analytics-consumer&lt;br/&gt;group analytics-projection&quot;]
+    A[&quot;smarthealth.appointment.events&quot;] --&gt; AC
+    V[&quot;smarthealth.visit.events&quot;] --&gt; AC
+    AC --&gt;|&quot;claim event id + upsert&lt;br/&gt;in ONE transaction&quot;| DB[(&quot;analytics_db&lt;br/&gt;3 projections · 5 views&quot;)]
+    DB --&gt; API[&quot;Analytics API&lt;br/&gt;/api/analytics&quot;]
+    DB --&gt; GF[&quot;Grafana&lt;br/&gt;smarthealth-operations&quot;]
+    click AC &quot;analytics-consumer.html&quot;
+    click GF &quot;observability.html&quot;
+    classDef c fill:#e0f2f1,stroke:#14b8a6
+    class API c</pre></figure></section><section id="metrics"><h2>Metrics</h2><div class="tbl"><table class=""><thead><tr><th>Metric</th><th>Definition</th></tr></thead><tbody><tr><td>Total patients</td><td>Registered and not deactivated, per clinic (current count)</td></tr><tr><td>Appointments booked</td><td>Per clinic, by UTC day of <code>booked_at</code>; a later cancel does not remove it</td></tr><tr><td>Completed visits</td><td>One per <code>visit.completed</code>, by UTC day of <code>completed_at</code></td></tr><tr><td>Cancellation rate</td><td><code>sum(cancelled) / sum(booked)</code> over the window (denominator = booked in window)</td></tr><tr><td>Average wait time</td><td>Visit start minus check-in, in seconds, over completed visits</td></tr></tbody></table></div><p>An empty denominator is reported as <code>null</code> (no data), never 0. Counts start at the Phase 3 cutover (D-13).</p></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead><tbody><tr><td>GET</td><td><code>/api/analytics/summary?clinic_id=&amp;from=&amp;to=</code></td><td>All five metrics</td></tr><tr><td>GET</td><td><code>/api/analytics/timeseries?metric=appointments_booked|completed_visits</code></td><td>Zero-filled value per UTC day</td></tr></tbody></table></div><p>Admin reads any or all clinics; front desk only the clinic in its token (another clinic is 403 even with no data). Window defaults to 30 days, max 366 (else 422).</p></section><section id="erd-analytics-db"><h2>ERD — analytics_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    PROCESSED_EVENTS {
+        uuid event_id PK
+        text consumer PK
+        timestamptz processed_at
+    }
+    PATIENTS {
+        uuid patient_id PK
+        uuid clinic_id
+        timestamptz registered_at
+        timestamptz deactivated_at
+    }
+    APPOINTMENTS {
+        uuid appointment_id PK
+        uuid clinic_id
+        uuid patient_id
+        timestamptz booked_at
+        timestamptz slot_start
+        timestamptz cancelled_at
+        timestamptz checked_in_at
+        timestamptz completed_at
+        timestamptz no_show_at
+        int rescheduled_count
+        timestamptz last_event_at
+    }
+    VISITS_COMPLETED {
+        uuid visit_id PK
+        uuid appointment_id
+        uuid clinic_id
+        timestamptz checked_in_at
+        timestamptz started_at
+        timestamptz completed_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (24 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>processed_events</td><td><code>event_id</code></td><td>uuid</td><td>PK</td><td>with consumer</td></tr><tr><td>processed_events</td><td><code>consumer</code></td><td>text</td><td>PK</td><td>analytics-projection</td></tr><tr><td>processed_events</td><td><code>processed_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr><tr><td>patients</td><td><code>patient_id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>patients</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain id, indexed: ix_patients_clinic</td></tr><tr><td>patients</td><td><code>registered_at</code></td><td>timestamptz</td><td></td><td>nullable; patient.registered</td></tr><tr><td>patients</td><td><code>deactivated_at</code></td><td>timestamptz</td><td></td><td>nullable; patient.deactivated</td></tr><tr><td>appointments</td><td><code>appointment_id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>appointments</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain id, indexed: ix_appointments_clinic and (clinic_id, booked_at) and (clinic_id, completed_at)</td></tr><tr><td>appointments</td><td><code>patient_id</code></td><td>uuid</td><td></td><td>nullable</td></tr><tr><td>appointments</td><td><code>booked_at</code></td><td>timestamptz</td><td></td><td>nullable; appointment.booked</td></tr><tr><td>appointments</td><td><code>slot_start</code></td><td>timestamptz</td><td></td><td>nullable; versioned by (occurred_at, slot_start)</td></tr><tr><td>appointments</td><td><code>cancelled_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>appointments</td><td><code>checked_in_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>appointments</td><td><code>completed_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>appointments</td><td><code>no_show_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>appointments</td><td><code>rescheduled_count</code></td><td>int</td><td></td><td>default 0</td></tr><tr><td>appointments</td><td><code>last_event_at</code></td><td>timestamptz</td><td></td><td>latest occurred_at of any appointment event</td></tr><tr><td>visits_completed</td><td><code>visit_id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>visits_completed</td><td><code>appointment_id</code></td><td>uuid</td><td></td><td>nullable</td></tr><tr><td>visits_completed</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain id, indexed: ix_visits_completed_clinic and (clinic_id, completed_at)</td></tr><tr><td>visits_completed</td><td><code>checked_in_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>visits_completed</td><td><code>started_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>visits_completed</td><td><code>completed_at</code></td><td>timestamptz</td><td></td><td>NOT NULL; visit.completed</td></tr></tbody></table></div></details><div class="tbl"><table class=""><thead><tr><th>View</th><th>Purpose</th></tr></thead><tbody><tr><td><code>v_active_patients</code></td><td>Total patients</td></tr><tr><td><code>v_appointments_booked_daily</code></td><td>Appointments booked</td></tr><tr><td><code>v_completed_visits_daily</code></td><td>Completed visits</td></tr><tr><td><code>v_cancellation</code></td><td>Cancellation rate</td></tr><tr><td><code>v_visit_wait</code></td><td>Average wait</td></tr></tbody></table></div></section><section id="rebuild-by-replay"><h2>Rebuild by replay</h2><p>The projections are derived data and can be rebuilt from Kafka (topics keep everything, <code>retention.ms=-1</code>):</p><pre class="code"><code>docker compose -f infra/docker-compose.yml stop analytics-consumer
+docker compose -f infra/docker-compose.yml run --rm --no-deps analytics python -m services.analytics.rebuild          # dry run
+docker compose -f infra/docker-compose.yml run --rm --no-deps analytics python -m services.analytics.rebuild --apply
+docker compose -f infra/docker-compose.yml start analytics-consumer</code></pre></section><section id="design-decision-event-04-deviation"><h2>Design decision (EVENT-04 deviation)</h2><div class="callout info">Projections run on a Kafka consumer, not Celery: a stateful upsert needs the idempotency claim in the <strong>same database transaction</strong> as the effect, which a processed-event table gives and a Celery task does not. Accepted by the user at plan 03-01.</div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="analytics-consumer.html">analytics-consumer</a><a class="chip infra" href="kafka.html">Kafka + Schema Registry</a><a class="chip infra" href="observability.html">Observability</a><a class="chip infra" href="postgresql.html">PostgreSQL</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#flow">Flow</a><a href="#metrics">Metrics</a><a href="#api-endpoints">API endpoints</a><a href="#erd-analytics-db">ERD — analytics_db</a><a href="#rebuild-by-replay">Rebuild by replay</a><a href="#design-decision-event-04-deviation">Design decision (EVENT-04 deviation)</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

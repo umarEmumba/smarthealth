@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka in Part B · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink active" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform & integrations</span> / <span>Kafka in Part B</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform & integration</span>
+  <h1>Kafka in Part B</h1>
+  <p class="lede">Part B consumes one Part A topic, <code>smarthealth.provider.events</code>, as a change signal for the search index. Events carry ids only; content is re-read from the export routes.</p>
+</header>
+<div class="glance"><div><span>Topic</span><strong><code>smarthealth.provider.events</code></strong></div><div><span>Event</span><strong><code>provider.schedule_changed</code> (Avro)</strong></div><div><span>Group</span><strong><code>knowledge-index</code></strong></div><div><span>DLQ</span><strong><code>smarthealth.dlq.knowledge-index</code></strong></div><div><span>Producer</span><strong>Provider outbox → Debezium</strong></div><div><span>Part A page</span><strong><a href="../../part-a-docs/pages/kafka.html">Kafka</a></strong></div></div>
+<section id="event"><h2>Event</h2><div class="tbl"><table class=""><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>provider_id</code></td><td>provider to mark dirty</td></tr><tr><td><code>change_event_id</code></td><td>the Provider feed row id</td></tr><tr><td><code>change_type</code></td><td><code>template_updated</code> · <code>template_deactivated</code> · <code>provider_deactivated</code></td></tr><tr><td><code>template_id</code></td><td>nullable</td></tr><tr><td><code>changed_at</code></td><td>timestamp</td></tr><tr><td>envelope</td><td><code>event_id</code>, <code>event_type</code>, <code>schema_version</code>, <code>occurred_at</code>, <code>aggregate_id</code></td></tr></tbody></table></div></section><section id="freshness-path"><h2>Freshness path</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    P[&quot;Provider edit&lt;br/&gt;template update/deactivate,&lt;br/&gt;provider deactivate&quot;] --&gt; OB[(&quot;Provider outbox&quot;)]
+    OB --&gt;|&quot;Debezium (leg unverified, OD-7-3)&quot;| KT[&quot;smarthealth.provider.events&quot;]
+    KT --&gt; KC[&quot;knowledge-consumer&lt;br/&gt;group knowledge-index&quot;]
+    KC --&gt;|&quot;claim event id + mark provider&lt;br/&gt;in ONE transaction&quot;| DS[(&quot;dirty_sources&quot;)]
+    S1([&quot;Schedule knowledge-catalog-sync-drain&lt;br/&gt;every 30 s&quot;]) --&gt; SW[&quot;CatalogSyncWorkflow&quot;]
+    S2([&quot;Schedule knowledge-catalog-sync-full&lt;br/&gt;every 900 s&quot;]) --&gt; SW
+    DS --&gt;|&quot;due after 20 s debounce&lt;br/&gt;or 120 s max wait&quot;| SW
+    SW --&gt;|&quot;re-read content&quot;| EX[&quot;Organization / Provider&lt;br/&gt;/internal/catalog/*&quot;]
+    SW --&gt;|&quot;re-embed only changed hashes,&lt;br/&gt;activate generation&quot;| KDB[(&quot;knowledge_db&quot;)]
+    KC -.-&gt;|&quot;poison / exhausted&quot;| DLQ[&quot;smarthealth.dlq.knowledge-index&quot;]
+    click KC &quot;knowledge-consumer.html&quot;
+    click SW &quot;knowledge-worker.html&quot;
+    click EX &quot;catalog-export.html&quot;
+    click KDB &quot;knowledge-db.html&quot;
+    click KT &quot;kafka.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class KC,SW w</pre></figure></section><section id="delivery-semantics"><h2>Delivery semantics</h2><p>At-least-once delivery with an idempotent effect: a duplicate finds its <code>processed_events</code> claim and changes nothing. Scheduling still does <strong>not</strong> consume this event; it keeps the Part A pull feed (paused poller).</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="knowledge-consumer.html">knowledge-consumer</a><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a><a class="chip lib" href="nfrs.html">Retrieval NFRs (KNFR)</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#event">Event</a><a href="#freshness-path">Freshness path</a><a href="#delivery-semantics">Delivery semantics</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

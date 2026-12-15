@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identity · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink active" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Identity</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Identity</h1>
+  <p class="lede">Owns accounts (credentials, role, clinic scope), issues RS256 access and refresh tokens, publishes the JWKS, writes the Redis jti denylist and mints 60-second service tokens for worker-to-service calls.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>identity</code></strong></div><div><span>Code</span><strong><code>services/identity/</code></strong></div><div><span>Database</span><strong><code>identity_db</code></strong></div><div><span>Roles</span><strong>patient · provider · front_desk · admin</strong></div><div><span>Secret</span><strong><code>jwt_private.pem</code> (Identity only)</strong></div><div><span>Calls</span><strong>Organization (clinic check), Redis, Mongo</strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li>Register users and let admins create staff accounts; login, refresh, logout.</li><li>Sign access and refresh JWTs with the RSA private key (<code>kid smarthealth-identity-1</code>); only Identity holds the private key and it refuses to start without it.</li><li>Publish public keys at <code>/.well-known/jwks.json</code>; every other service verifies tokens locally from a cached JWKS (300 s TTL).</li><li>Logout puts the access <code>jti</code> and the paired refresh <code>rjti</code> into the Redis denylist with a TTL equal to the token's remaining life.</li><li>Mint short-lived <strong>service tokens</strong> (<code>POST /internal/service-tokens</code>, HTTP Basic with a client secret, one audience) used by Temporal workers.</li><li>Validate <code>users.clinic_id</code> against Organization at write time (422 missing, 503 owner unreachable).</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    GW[&quot;API Gateway :8000&quot;]
+    ID[&quot;Identity&quot;]
+    D_ID[(&quot;identity_db&quot;)]
+    RD[&quot;Redis&quot;]
+    ORG[&quot;Organization&quot;]
+    MG_AUD[(&quot;MongoDB audit_log&quot;)]
+    SW[&quot;scheduling-worker&quot;]
+    VW[&quot;visit-worker&quot;]
+    SCH[&quot;Scheduling&quot;]
+    GW --&gt;|&quot;/api/auth/*&quot;| ID
+    ID --&gt; D_ID
+    ID --&gt;|&quot;denylist writes, refresh claims&quot;| RD
+    ID -.-&gt;|&quot;validate clinic_id&quot;| ORG
+    ID --&gt;|&quot;audit&quot;| MG_AUD
+    SW -.-&gt;|&quot;service tokens&quot;| ID
+    VW -.-&gt;|&quot;service tokens&quot;| ID
+    ORG -.-&gt;|&quot;JWKS fetch&quot;| ID
+    SCH -.-&gt;|&quot;JWKS fetch&quot;| ID
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    class ID center
+    click D_ID &quot;postgresql.html&quot; &quot;Open identity_db&quot;
+    class D_ID db
+    click RD &quot;redis.html&quot; &quot;Open Redis&quot;
+    class RD infra
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click MG_AUD &quot;mongodb.html&quot; &quot;Open MongoDB audit_log&quot;
+    class MG_AUD db
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    click VW &quot;visit-worker.html&quot; &quot;Open visit-worker&quot;
+    class VW worker
+    click SCH &quot;scheduling.html&quot; &quot;Open Scheduling&quot;
+    class SCH svc
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead><tbody><tr><td>POST</td><td><code>/api/auth/register</code></td><td>Self-registration (201)</td></tr><tr><td>POST</td><td><code>/api/auth/admin/users</code></td><td>Admin creates a staff/any-role account (201)</td></tr><tr><td>POST</td><td><code>/api/auth/login</code></td><td>Returns access + refresh token; bcrypt verify on a bounded thread pool</td></tr><tr><td>POST</td><td><code>/api/auth/refresh</code></td><td>Single-use rotation: atomic <code>SET NX EX</code> claim of the old refresh jti</td></tr><tr><td>POST</td><td><code>/api/auth/logout</code></td><td>Denylists access jti and paired refresh jti (204)</td></tr><tr><td>GET</td><td><code>/.well-known/jwks.json</code></td><td>Public keys</td></tr><tr><td>GET</td><td><code>/api/admin/ping</code></td><td>Admin-only RBAC probe</td></tr><tr><td>GET</td><td><code>/internal/users/{id}</code></td><td>Reference check for Patient/Provider (not routed by gateway)</td></tr><tr><td>POST</td><td><code>/internal/service-tokens</code></td><td>60 s service token for one audience</td></tr></tbody></table></div></section><section id="token-verification-flow"><h2>Token verification flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant ID as Identity
+    participant SVC as Any service
+    participant RD as Redis
+
+    U-&gt;&gt;ID: POST /api/auth/login (via gateway)
+    ID-&gt;&gt;ID: sign access + refresh JWT with the RSA private key (kid smarthealth-identity-1)
+    ID--&gt;&gt;U: { access_token, refresh_token }
+
+    U-&gt;&gt;SVC: request + Bearer access token
+    alt JWKS cache empty / older than 300 s / unknown kid (30 s backoff)
+        SVC-&gt;&gt;ID: GET /.well-known/jwks.json
+        ID--&gt;&gt;SVC: public keys
+    end
+    SVC-&gt;&gt;SVC: verify signature by kid, algorithm, claims (sub, role, clinic_id, jti, type)
+    SVC-&gt;&gt;RD: is jti denylisted?
+    alt Redis unreachable
+        SVC--&gt;&gt;U: 503 (fail closed)
+    else denylisted
+        SVC--&gt;&gt;U: 401
+    end
+    SVC--&gt;&gt;U: continue to RBAC and handler
+
+    Note over U,ID: Logout → Identity adds the access jti (TTL = remaining token life) and the paired refresh jti (rjti claim) to the Redis denylist</pre></figure></section><section id="refresh-rotation"><h2>Refresh rotation</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant ID as Identity
+    participant RD as Redis
+
+    U-&gt;&gt;ID: POST /api/auth/refresh { refresh_token }
+    ID-&gt;&gt;ID: verify signature, type and expiry, load the current user row
+    ID-&gt;&gt;RD: SET revoked:{refresh jti} NX EX (atomic claim)
+    alt first claim wins
+        ID--&gt;&gt;U: 200 new access token (carries rjti) and a NEW refresh token
+    else already claimed or denylisted
+        ID--&gt;&gt;U: 401 refresh token already used or revoked
+    else Redis unreachable
+        ID--&gt;&gt;U: 503, the token is not consumed (retry after recovery)
+    end</pre></figure><ul><li><strong>C1</strong> single-use refresh: concurrent reuse yields exactly one winner; a Redis outage fails closed (503) and does not burn the token.</li><li><strong>C2</strong> bcrypt runs on a named pool (<code>IDENTITY_BCRYPT_THREADS</code>, default 4); login verifies a dummy hash for unknown users.</li><li><strong>C3</strong> case-insensitive email: normaliser + <code>uq_users_email_lower</code> unique index on <code>lower(email)</code>; legacy rows are matched, not rewritten.</li></ul></section><section id="service-token-audiences"><h2>Service-token audiences</h2><div class="tbl"><table class=""><thead><tr><th>Client</th><th>May request audiences</th></tr></thead><tbody><tr><td>Scheduling (worker)</td><td>patient, provider, organization, billing, scheduling</td></tr><tr><td>Visit (API + worker)</td><td>scheduling, provider, billing, visit</td></tr><tr><td>Billing</td><td>none — Billing calls nobody and has no client secret</td></tr></tbody></table></div><p>Every internal route declares its own <code>aud</code> and an explicit allowed-caller set. Tokens are cached until shortly before <code>exp</code> (<code>SERVICE_TOKEN_EXPIRE_SECONDS</code>, 60 s).</p></section><section id="erd-identity-db"><h2>ERD — identity_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    USERS {
+        uuid id PK
+        varchar(320) email UK
+        varchar(255) hashed_password
+        varchar(32) role
+        uuid clinic_id
+        timestamptz created_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (6 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>users</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>gen_random_uuid()</td></tr><tr><td>users</td><td><code>email</code></td><td>varchar(320)</td><td>UK</td><td>unique on lower(email): uq_users_email_lower (identity_0002)</td></tr><tr><td>users</td><td><code>hashed_password</code></td><td>varchar(255)</td><td></td><td></td></tr><tr><td>users</td><td><code>role</code></td><td>varchar(32)</td><td></td><td>CHECK: patient|provider|front_desk|admin</td></tr><tr><td>users</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>nullable, plain UUID (Organization), no FK; indexed: ix_users_clinic_id</td></tr><tr><td>users</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td></td></tr></tbody></table></div></details><p>Accounts only. No patient or provider profile data lives here; profiles link back through a nullable plain <code>user_id</code> (D-04).</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="gateway.html">API Gateway</a><a class="chip infra" href="redis.html">Redis</a><a class="chip service" href="organization.html">Organization</a><a class="chip service" href="patient.html">Patient</a><a class="chip service" href="provider.html">Provider</a><a class="chip lib" href="shared-libs.html">Shared libraries (libs/)</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#api-endpoints">API endpoints</a><a href="#token-verification-flow">Token verification flow</a><a href="#refresh-rotation">Refresh rotation</a><a href="#service-token-audiences">Service-token audiences</a><a href="#erd-identity-db">ERD — identity_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

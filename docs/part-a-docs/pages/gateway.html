@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Gateway · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink active" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>API Gateway</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>API Gateway</h1>
+  <p class="lede">The single public entry point (port 8000). A thin FastAPI + httpx reverse proxy that checks path safety, applies per-IP rate limits in Redis and forwards to the owning service. It deliberately does <strong>not</strong> verify JWTs: every service verifies for itself.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>gateway</code></strong></div><div><span>Code</span><strong><code>services/gateway/</code></strong></div><div><span>Port</span><strong>8000 (only app port on the host)</strong></div><div><span>Database</span><strong>none</strong></div><div><span>Depends on</span><strong>Redis (rate limits)</strong></div><div><span>Metrics</span><strong>internal listener :9100</strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li>Route a public path prefix to the owning service using a static route table (<code>services/gateway/routing.py</code>).</li><li>Refuse unsafe paths <strong>before</strong> routing: dot segments, encoded <code>%2e</code> <code>%2f</code> <code>%5c</code> <code>%00</code>, empty segments. A traversal such as <code>/api/clinics/%2e%2e/…/internal/x</code> never reaches a service.</li><li>No <code>/internal</code> prefix exists in the route table, so internal endpoints are absent rather than “routed but blocked”.</li><li>Per-client-IP fixed-window rate limits (60 s) in Redis: a stricter <code>auth</code> budget (default 20/min) and a default budget (300/min). The limiter <strong>fails open</strong> if Redis is down and counts it in <code>gateway_ratelimit_fail_open_total</code>.</li><li>Strip hop-by-hop headers, add the W3C <code>traceparent</code>, return 503 when the upstream is unreachable and 504 on timeout.</li><li>Never retries (a retried POST could double-apply a write) and never aggregates responses.</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    CL[&quot;Clients&lt;br/&gt;patient · front desk · provider · admin&quot;]
+    GW[&quot;API Gateway :8000&quot;]
+    RD[&quot;Redis&quot;]
+    ID[&quot;Identity&quot;]
+    ORG[&quot;Organization&quot;]
+    PRV[&quot;Provider&quot;]
+    PAT[&quot;Patient&quot;]
+    SCH[&quot;Scheduling&quot;]
+    VIS[&quot;Visit&quot;]
+    BIL[&quot;Billing&quot;]
+    AN[&quot;Analytics API&quot;]
+    OBS[&quot;Prometheus · Grafana · Jaeger&quot;]
+    CL --&gt;|&quot;HTTPS + Bearer JWT&quot;| GW
+    GW --&gt;|&quot;INCR rate counters&quot;| RD
+    GW --&gt;|&quot;/api/auth, JWKS&quot;| ID
+    GW --&gt;|&quot;/api/clinics&quot;| ORG
+    GW --&gt;|&quot;/api/providers&quot;| PRV
+    GW --&gt;|&quot;/api/patients&quot;| PAT
+    GW --&gt;|&quot;/api/slots · appointments · waitlist&quot;| SCH
+    GW --&gt;|&quot;/api/visits&quot;| VIS
+    GW --&gt;|&quot;/api/billing&quot;| BIL
+    GW --&gt;|&quot;/api/analytics&quot;| AN
+    GW -.-&gt;|&quot;spans + metrics&quot;| OBS
+    class CL ext
+    class GW center
+    click RD &quot;redis.html&quot; &quot;Open Redis&quot;
+    class RD infra
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click PAT &quot;patient.html&quot; &quot;Open Patient&quot;
+    class PAT svc
+    click SCH &quot;scheduling.html&quot; &quot;Open Scheduling&quot;
+    class SCH svc
+    click VIS &quot;visit.html&quot; &quot;Open Visit&quot;
+    class VIS svc
+    click BIL &quot;billing.html&quot; &quot;Open Billing&quot;
+    class BIL svc
+    click AN &quot;analytics.html&quot; &quot;Open Analytics API&quot;
+    class AN svc
+    click OBS &quot;observability.html&quot; &quot;Open Prometheus · Grafana · Jaeger&quot;
+    class OBS infra
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre><figcaption>Click any box to open that component.</figcaption></figure></section><section id="route-table"><h2>Route table</h2><div class="tbl"><table class=""><thead><tr><th>Public prefix</th><th>Owning service</th></tr></thead><tbody><tr><td><code>/.well-known/jwks.json</code>, <code>/api/auth</code>, <code>/api/admin</code></td><td><a href="identity.html">Identity</a></td></tr><tr><td><code>/api/clinics</code> (incl. <code>/api/clinics/{id}/departments</code>)</td><td><a href="organization.html">Organization</a></td></tr><tr><td><code>/api/providers</code> (incl. <code>/api/providers/{id}/availability</code>)</td><td><a href="provider.html">Provider</a></td></tr><tr><td><code>/api/patients</code></td><td><a href="patient.html">Patient</a></td></tr><tr><td><code>/api/slots</code>, <code>/api/appointments</code>, <code>/api/waitlist</code></td><td><a href="scheduling.html">Scheduling</a></td></tr><tr><td><code>/api/visits</code></td><td><a href="visit.html">Visit</a></td></tr><tr><td><code>/api/billing</code> (read-only)</td><td><a href="billing.html">Billing</a></td></tr><tr><td><code>/api/analytics</code> (read-only)</td><td><a href="analytics.html">Analytics</a></td></tr></tbody></table></div><p>Matching is on a path-segment boundary, so <code>/api/clinicsX</code> does not route to Organization. (<code>/api/knowledge</code> and <code>/api/assistant</code> belong to Part B and are out of scope here.)</p></section><section id="request-flow"><h2>Request flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant GW as Gateway
+    participant RD as Redis
+    participant SVC as Owning service
+    participant PG as Service database
+    participant MG as MongoDB (audit)
+
+    U-&gt;&gt;GW: POST /api/providers (Bearer access token)
+    GW-&gt;&gt;GW: path safety check (no dot segments, encoded / \ NUL)
+    GW-&gt;&gt;GW: route table lookup (no /internal prefix exists)
+    GW-&gt;&gt;RD: INCR rate-limit counter (fixed 60 s window)
+    alt Redis unreachable
+        RD--xGW: error
+        GW-&gt;&gt;GW: fail OPEN (warning log + counter)
+    else over budget
+        GW--&gt;&gt;U: 429 + Retry-After
+    end
+    GW-&gt;&gt;SVC: forward (hop-by-hop headers stripped, traceparent added)
+    SVC-&gt;&gt;SVC: verify RS256 locally · denylist · require_role · clinic scope
+    SVC-&gt;&gt;PG: read / write (one commit per request)
+    SVC-&gt;&gt;MG: append audit_log (field names only)
+    SVC--&gt;&gt;GW: response
+    GW--&gt;&gt;U: response (503 if upstream unreachable, 504 if it timed out)</pre><figcaption>Every public request passes these gates in order.</figcaption></figure></section><section id="design-decisions"><h2>Design decisions</h2><div class="tbl"><table class=""><thead><tr><th>Decision</th><th>Why</th></tr></thead><tbody><tr><td>No JWT check at the edge</td><td>Defence in depth: no service trusts the edge; each verifies RS256 locally.</td></tr><tr><td>Fail-open rate limiting</td><td>Availability over rate protection; the degradation is logged and counted, never silent.</td></tr><tr><td>No retries, no aggregation</td><td>Retries could double-apply writes; reads return ids only and clients combine them (D-07).</td></tr></tbody></table></div></section><section id="known-limitations"><h2>Known limitations</h2><ul><li>Request bodies are buffered whole with no size cap (the limiter bounds count, not size).</li><li>WR-01: the Host header is dropped, so an upstream redirect can leak the internal hostname in <code>Location</code>.</li><li>One shared Redis holds the denylist and rate counters: a flush would also drop revocations.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="identity.html">Identity</a><a class="chip infra" href="redis.html">Redis</a><a class="chip infra" href="observability.html">Observability</a><a class="chip service" href="scheduling.html">Scheduling</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#route-table">Route table</a><a href="#request-flow">Request flow</a><a href="#design-decisions">Design decisions</a><a href="#known-limitations">Known limitations</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

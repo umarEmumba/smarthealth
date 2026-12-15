@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink active" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Billing</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Billing</h1>
+  <p class="lede">A deterministic, simulated billing service behind a real service boundary: pre-checks coverage when a booking is made, and moves the billing record through refund, no-refund, void and finalize as appointments change. It calls nobody.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>billing</code></strong></div><div><span>Code</span><strong><code>services/billing/</code></strong></div><div><span>Database</span><strong><code>billing_db</code></strong></div><div><span>Called by</span><strong>scheduling-worker, visit-worker</strong></div><div><span>Public API</span><strong>read-only <code>/api/billing</code></strong></div><div><span>Idempotency</span><strong><code>Idempotency-Key</code> on every call</strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li><code>POST /internal/billing/prechecks</code>: create the record for an appointment and decide <code>verified</code> or <code>failed</code>.</li><li>Pre-check rule: no reference / <code>SELF-PAY</code> → verified (self_pay); reference starting with the configured <code>DENY-</code> prefix → failed (coverage_denied); anything else → verified (insured).</li><li><code>…/records/{appointment_id}/transitions</code>: move the record through its state machine; every call needs <code>Idempotency-Key</code> and a repeat is a no-op (<code>uq_billing_history_record_key</code>).</li><li><code>…/records/{appointment_id}/relink</code>: after a reschedule, only from <code>verified</code>.</li><li>Stores only the outcome and a coarse <code>coverage_kind</code> — never the coverage reference itself.</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    SW[&quot;scheduling-worker&quot;]
+    BIL[&quot;Billing&quot;]
+    VW[&quot;visit-worker&quot;]
+    GW[&quot;API Gateway :8000&quot;]
+    D_BIL[(&quot;billing_db&quot;)]
+    SW -.-&gt;|&quot;pre-check, void, refund, relink&quot;| BIL
+    VW -.-&gt;|&quot;finalize only&quot;| BIL
+    GW --&gt;|&quot;/api/billing read&quot;| BIL
+    BIL --&gt; D_BIL
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    class BIL center
+    click VW &quot;visit-worker.html&quot; &quot;Open visit-worker&quot;
+    class VW worker
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    click D_BIL &quot;postgresql.html&quot; &quot;Open billing_db&quot;
+    class D_BIL db
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="state-machine"><h2>State machine</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; pending: pre-check
+    pending --&gt; verified
+    pending --&gt; failed
+    pending --&gt; voided
+    verified --&gt; voided: booking compensated
+    verified --&gt; refund_pending: cancel &gt; 24h ahead
+    verified --&gt; no_refund: late cancel / no-show
+    verified --&gt; finalized: visit completed
+    failed --&gt; voided
+    refund_pending --&gt; refunded
+    voided --&gt; [*]
+    refunded --&gt; [*]
+    no_refund --&gt; [*]
+    finalized --&gt; [*]</pre></figure><div class="tbl"><table class=""><thead><tr><th>Caller</th><th>Allowed targets (least privilege)</th></tr></thead><tbody><tr><td>Scheduling</td><td>every state except <code>finalized</code></td></tr><tr><td>Visit</td><td><code>finalized</code> only</td></tr><tr><td>Admin user token</td><td>any target</td></tr></tbody></table></div></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th></tr></thead><tbody><tr><td>GET</td><td><code>/api/billing/records</code>, <code>/api/billing/records/{id}</code></td></tr><tr><td>POST (internal)</td><td><code>/internal/billing/prechecks</code></td></tr><tr><td>POST (internal)</td><td><code>/internal/billing/records/{appointment_id}/transitions</code></td></tr><tr><td>POST (internal)</td><td><code>/internal/billing/records/{appointment_id}/relink</code></td></tr></tbody></table></div></section><section id="erd-billing-db"><h2>ERD — billing_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    BILLING_RECORDS ||--o{ BILLING_STATUS_HISTORY : &quot;record_id (FK)&quot;
+    BILLING_RECORDS {
+        uuid id PK
+        uuid appointment_id UK
+        uuid clinic_id
+        varchar(16) status
+        varchar(16) coverage_kind
+        varchar(64) reason_code
+    }
+    BILLING_STATUS_HISTORY {
+        uuid id PK
+        uuid record_id FK, UK
+        varchar(16) from_status
+        varchar(16) to_status
+        varchar(64) reason_code
+        varchar(200) idempotency_key UK
+        varchar(64) actor
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (13 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>billing_records</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>billing_records</td><td><code>appointment_id</code></td><td>uuid</td><td>UK</td><td>uq_billing_records_appointment_id; plain UUID (Scheduling)</td></tr><tr><td>billing_records</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization)</td></tr><tr><td>billing_records</td><td><code>status</code></td><td>varchar(16)</td><td></td><td>CHECK: pending|verified|failed|voided|refund_pending|refunded|no_refund|finalized</td></tr><tr><td>billing_records</td><td><code>coverage_kind</code></td><td>varchar(16)</td><td></td><td>coarse kind only, never the reference</td></tr><tr><td>billing_records</td><td><code>reason_code</code></td><td>varchar(64)</td><td></td><td></td></tr><tr><td>billing_status_history</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>billing_status_history</td><td><code>record_id</code></td><td>uuid</td><td>FK,UK</td><td>UK with idempotency_key</td></tr><tr><td>billing_status_history</td><td><code>from_status</code></td><td>varchar(16)</td><td></td><td></td></tr><tr><td>billing_status_history</td><td><code>to_status</code></td><td>varchar(16)</td><td></td><td></td></tr><tr><td>billing_status_history</td><td><code>reason_code</code></td><td>varchar(64)</td><td></td><td></td></tr><tr><td>billing_status_history</td><td><code>idempotency_key</code></td><td>varchar(200)</td><td>UK</td><td>with record_id; rows with a NULL key are not constrained</td></tr><tr><td>billing_status_history</td><td><code>actor</code></td><td>varchar(64)</td><td></td><td></td></tr></tbody></table></div></details></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="scheduling-worker.html">scheduling-worker</a><a class="chip worker" href="visit-worker.html">visit-worker</a><a class="chip service" href="scheduling.html">Scheduling</a><a class="chip service" href="visit.html">Visit</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#state-machine">State machine</a><a href="#api-endpoints">API endpoints</a><a href="#erd-billing-db">ERD — billing_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

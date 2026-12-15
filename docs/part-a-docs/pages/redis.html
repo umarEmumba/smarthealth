@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redis · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink active" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform services</span> / <span>Redis</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform service</span>
+  <h1>Redis</h1>
+  <p class="lede">A small, shared Redis 8 used for two things only: the JWT <code>jti</code> denylist (logout and single-use refresh tokens) and the gateway's per-IP rate-limit counters.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>redis</code> (6379, loopback)</strong></div><div><span>Client</span><strong><code>libs/db/redis.py</code></strong></div><div><span>Timeouts</span><strong>2 s connect / read (WR-14)</strong></div><div><span>Writers</span><strong>Identity, Gateway</strong></div><div><span>Readers</span><strong>every service</strong></div><div><span>On outage</span><strong>limits fail open · auth fails closed</strong></div></div>
+<section id="how-it-is-used"><h2>How it is used</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    GW[&quot;API Gateway :8000&quot;]
+    RD[&quot;Redis&quot;]
+    ID[&quot;Identity&quot;]
+    ORG[&quot;Organization&quot;]
+    PRV[&quot;Provider&quot;]
+    PAT[&quot;Patient&quot;]
+    SCH[&quot;Scheduling&quot;]
+    VIS[&quot;Visit&quot;]
+    BIL[&quot;Billing&quot;]
+    GW --&gt;|&quot;INCR rate counters&quot;| RD
+    ID --&gt;|&quot;denylist + refresh claims&quot;| RD
+    ORG -.-&gt;|&quot;denylist check&quot;| RD
+    PRV -.-&gt;|&quot;denylist check&quot;| RD
+    PAT -.-&gt;|&quot;denylist check&quot;| RD
+    SCH -.-&gt;|&quot;denylist check&quot;| RD
+    VIS -.-&gt;|&quot;denylist check&quot;| RD
+    BIL -.-&gt;|&quot;denylist check&quot;| RD
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    class RD center
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click PAT &quot;patient.html&quot; &quot;Open Patient&quot;
+    class PAT svc
+    click SCH &quot;scheduling.html&quot; &quot;Open Scheduling&quot;
+    class SCH svc
+    click VIS &quot;visit.html&quot; &quot;Open Visit&quot;
+    class VIS svc
+    click BIL &quot;billing.html&quot; &quot;Open Billing&quot;
+    class BIL svc
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="key-usage"><h2>Key usage</h2><div class="tbl"><table class=""><thead><tr><th>Use</th><th>Operation</th><th>Behaviour when Redis is down</th></tr></thead><tbody><tr><td>Access-token revocation</td><td><code>revoked:{jti}</code> with TTL = remaining life</td><td>Every service answers <strong>503</strong> (fail closed)</td></tr><tr><td>Refresh rotation</td><td><code>SET revoked:{refresh jti} NX EX</code> — one atomic winner</td><td>503, token not consumed</td></tr><tr><td>Gateway rate limits</td><td>fixed 60 s window counters per IP and group</td><td>Limiter <strong>fails open</strong>, logged and counted</td></tr></tbody></table></div></section><section id="why-not-more"><h2>Why not more</h2><p>Booking idempotency keys are deliberately stored in Postgres, not Redis, so they survive a Redis flush and replay the original answer (D-07/D-08). A flush would, however, drop revocations — a known limitation.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="gateway.html">API Gateway</a><a class="chip service" href="identity.html">Identity</a><a class="chip lib" href="shared-libs.html">Shared libraries (libs/)</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#how-it-is-used">How it is used</a><a href="#key-usage">Key usage</a><a href="#why-not-more">Why not more</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

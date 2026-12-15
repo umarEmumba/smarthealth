@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visit · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink active" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Visit</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Visit</h1>
+  <p class="lede">Runs the in-clinic lifecycle: check-in → in progress → completed. Completion commits a <code>visit.completed</code> outbox row in the same transaction; downstream work (billing finalize, appointment completion, follow-up, analytics) never blocks the provider.</p>
+</header>
+<div class="glance"><div><span>Containers</span><strong><code>visit</code>, <code>visit-worker</code>, <code>visit-consumer</code></strong></div><div><span>Code</span><strong><code>services/visit/</code></strong></div><div><span>Database</span><strong><code>visit_db</code></strong></div><div><span>Task queue</span><strong><code>visit-tq</code></strong></div><div><span>Produces</span><strong><code>visit.completed</code></strong></div><div><span>Kafka topic</span><strong><code>smarthealth.visit.events</code></strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li>Check-in: calls Scheduling's internal check-in first (Visit service token), then inserts the visit (<code>uq_visits_appointment</code>). A repeat returns the existing visit.</li><li>Start and complete visits; only the visit's own provider may act (checked through Provider).</li><li>On completion, commit status change + history row + <code>visit.completed</code> outbox row in one transaction. The API makes <strong>no</strong> Temporal call.</li><li>Track downstream progress with <code>downstream_started_at</code> and settlement markers (<code>billing_settled_at</code>, <code>appointment_settled_at</code>).</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    GW[&quot;API Gateway :8000&quot;]
+    VIS[&quot;Visit&quot;]
+    D_VIS[(&quot;visit_db&quot;)]
+    SCH[&quot;Scheduling&quot;]
+    PRV[&quot;Provider&quot;]
+    DBZ[&quot;Kafka Connect / Debezium&quot;]
+    KF[&quot;Kafka + Schema Registry&quot;]
+    VC[&quot;visit-consumer&quot;]
+    TMP[&quot;Temporal&quot;]
+    VW[&quot;visit-worker&quot;]
+    BIL[&quot;Billing&quot;]
+    GW --&gt;|&quot;/api/visits&quot;| VIS
+    VIS --&gt; D_VIS
+    VIS -.-&gt;|&quot;internal check-in&quot;| SCH
+    VIS -.-&gt;|&quot;is this the provider?&quot;| PRV
+    D_VIS --&gt;|&quot;outbox via WAL&quot;| DBZ
+    DBZ --&gt;|&quot;visit.completed&quot;| KF
+    KF --&gt; VC
+    VC --&gt;|&quot;start visit-completed-id&quot;| TMP
+    TMP --&gt;|&quot;visit-tq&quot;| VW
+    VW -.-&gt;|&quot;finalize&quot;| BIL
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    class VIS center
+    click D_VIS &quot;postgresql.html&quot; &quot;Open visit_db&quot;
+    class D_VIS db
+    click SCH &quot;scheduling.html&quot; &quot;Open Scheduling&quot;
+    class SCH svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click DBZ &quot;debezium.html&quot; &quot;Open Kafka Connect / Debezium&quot;
+    class DBZ infra
+    click KF &quot;kafka.html&quot; &quot;Open Kafka + Schema Registry&quot;
+    class KF infra
+    click VC &quot;visit-consumer.html&quot; &quot;Open visit-consumer&quot;
+    class VC worker
+    click TMP &quot;temporal.html&quot; &quot;Open Temporal&quot;
+    class TMP infra
+    click VW &quot;visit-worker.html&quot; &quot;Open visit-worker&quot;
+    class VW worker
+    click BIL &quot;billing.html&quot; &quot;Open Billing&quot;
+    class BIL svc
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead><tbody><tr><td>POST</td><td><code>/api/visits</code></td><td>Check-in <code>{ appointment_id }</code> → 201 (200 if it already exists)</td></tr><tr><td>GET</td><td><code>/api/visits</code>, <code>/api/visits/{id}</code></td><td>List / detail with history</td></tr><tr><td>POST</td><td><code>/api/visits/{id}/start</code></td><td>checked_in → in_progress</td></tr><tr><td>POST</td><td><code>/api/visits/{id}/complete</code></td><td>in_progress → completed (+ outbox)</td></tr></tbody></table></div></section><section id="check-in-flow"><h2>Check-in flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant FD as Front desk
+    participant VIS as Visit API
+    participant SCH as Scheduling (internal)
+    participant PG as scheduling_db
+    participant VPG as visit_db
+
+    FD-&gt;&gt;VIS: POST /api/visits { appointment_id }
+    alt a visit already exists for the appointment
+        VIS--&gt;&gt;FD: 200 existing visit (Scheduling is not called)
+    end
+    VIS-&gt;&gt;SCH: POST /internal/appointments/{id}/check-in (Visit service token, clinic_id)
+    SCH-&gt;&gt;PG: lock row, window by now(), confirmed -&gt; checked_in, history row
+    alt outside the window or not confirmed
+        SCH--&gt;&gt;VIS: 409 (check-in window not open, check-in window closed, appointment not confirmed)
+        VIS--&gt;&gt;FD: the same three strings, anything else upstream is reported as not confirmed
+    else
+        SCH--&gt;&gt;VIS: 200 (also when it was already checked_in)
+        VIS-&gt;&gt;VPG: insert visit (uq_visits_appointment)
+        VIS--&gt;&gt;FD: 201
+    end</pre></figure><p>Scheduling's transition runs first and the visit insert second; a crash between them converges on the next request (Scheduling answers 200 “already”).</p></section><section id="completion-flow"><h2>Completion flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant P as Provider
+    participant VIS as Visit API
+    participant PG as visit_db
+    participant K as smarthealth.visit.events
+    participant VC as visit-consumer (group visit-downstream)
+    participant T as Temporal
+    participant VW as visit-worker
+    participant NC as notification-consumer
+    participant AC as analytics-consumer
+
+    P-&gt;&gt;VIS: POST /api/visits/{id}/complete
+    VIS-&gt;&gt;PG: one tx: in_progress -&gt; completed + history row + outbox row (visit.completed), downstream_started_at stays NULL
+    VIS--&gt;&gt;P: 200 (the API makes no Temporal call)
+    PG--&gt;&gt;K: Debezium (visit-outbox), key = visit id
+    K-&gt;&gt;VC: visit.completed
+    VC-&gt;&gt;T: start visit-completed-&lt;visit id&gt; (REJECT_DUPLICATE), then set the marker downstream_started_at
+    T-&gt;&gt;VW: VisitCompletedWorkflow (billing finalize, appointment completion, follow-up and analytics intent records)
+    K-&gt;&gt;NC: visit.completed starts followup-&lt;visit id&gt; (a timer)
+    K-&gt;&gt;AC: visit.completed writes the visits_completed row (check-in, start, completion times)</pre></figure><ul><li>Four independent branches in <code>VisitCompletedWorkflow</code>: billing finalize (retried with no time limit), appointment completion, follow-up intent, analytics intent.</li><li>The Phase 2 sweeper is <strong>retired</strong>; the <code>visit-downstream</code> consumer is the only trigger and the visit reconciler restarts lost triggers.</li></ul></section><section id="visit-states"><h2>Visit states</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; checked_in: POST /api/visits
+    checked_in --&gt; in_progress: start
+    in_progress --&gt; completed: complete (+ visit.completed)
+    completed --&gt; [*]</pre></figure></section><section id="erd-visit-db"><h2>ERD — visit_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    VISITS ||--o{ VISIT_STATE_HISTORY : &quot;visit_id (FK)&quot;
+    VISITS ||..o{ OUTBOX : &quot;aggregateid = visit id (same db, no FK)&quot;
+    VISITS {
+        uuid id PK
+        uuid appointment_id UK
+        uuid clinic_id
+        uuid patient_id
+        uuid provider_id
+        varchar(16) status
+        timestamptz checked_in_at
+        timestamptz started_at
+        timestamptz completed_at
+        timestamptz downstream_started_at
+        timestamptz billing_settled_at
+        varchar(32) billing_outcome
+        timestamptz appointment_settled_at
+        varchar(32) appointment_outcome
+        uuid created_by
+    }
+    VISIT_STATE_HISTORY {
+        uuid id PK
+        uuid visit_id FK, UK
+        varchar(16) from_status
+        varchar(16) to_status UK
+        varchar(64) actor
+    }
+    OUTBOX {
+        uuid id PK
+        text aggregatetype
+        text aggregateid
+        text type
+        bytea payload
+        text traceparent
+        int schema_version
+        timestamptz occurred_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (28 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>visits</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>visits</td><td><code>appointment_id</code></td><td>uuid</td><td>UK</td><td>uq_visits_appointment; plain UUID (Scheduling)</td></tr><tr><td>visits</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization)</td></tr><tr><td>visits</td><td><code>patient_id</code></td><td>uuid</td><td></td><td>plain UUID (Patient)</td></tr><tr><td>visits</td><td><code>provider_id</code></td><td>uuid</td><td></td><td>plain UUID (Provider)</td></tr><tr><td>visits</td><td><code>status</code></td><td>varchar(16)</td><td></td><td>CHECK: checked_in|in_progress|completed</td></tr><tr><td>visits</td><td><code>checked_in_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>visits</td><td><code>started_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>visits</td><td><code>completed_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>visits</td><td><code>downstream_started_at</code></td><td>timestamptz</td><td></td><td>NULL after completion until the visit-downstream consumer starts the workflow (the sweeper is retired)</td></tr><tr><td>visits</td><td><code>billing_settled_at</code></td><td>timestamptz</td><td></td><td>nullable; set once when billing finalize landed or reached a terminal outcome (visit_0002)</td></tr><tr><td>visits</td><td><code>billing_outcome</code></td><td>varchar(32)</td><td></td><td>nullable; finalized|no_record|not_finalizable|...</td></tr><tr><td>visits</td><td><code>appointment_settled_at</code></td><td>timestamptz</td><td></td><td>nullable; set once when the appointment completion landed or reached a terminal outcome</td></tr><tr><td>visits</td><td><code>appointment_outcome</code></td><td>varchar(32)</td><td></td><td>nullable; completed|no_appointment|not_checked_in</td></tr><tr><td>visits</td><td><code>created_by</code></td><td>uuid</td><td></td><td>plain UUID (Identity user)</td></tr><tr><td>visit_state_history</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>visit_state_history</td><td><code>visit_id</code></td><td>uuid</td><td>FK,UK</td><td>UK with to_status</td></tr><tr><td>visit_state_history</td><td><code>from_status</code></td><td>varchar(16)</td><td></td><td></td></tr><tr><td>visit_state_history</td><td><code>to_status</code></td><td>varchar(16)</td><td>UK</td><td>with visit_id (uq_visit_history_visit_to)</td></tr><tr><td>visit_state_history</td><td><code>actor</code></td><td>varchar(64)</td><td></td><td></td></tr><tr><td>outbox</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>deterministic uuid5 event id; ON CONFLICT (id) DO NOTHING</td></tr><tr><td>outbox</td><td><code>aggregatetype</code></td><td>text</td><td></td><td>routes the topic: appointment|visit|patient|provider</td></tr><tr><td>outbox</td><td><code>aggregateid</code></td><td>text</td><td></td><td>message key (the aggregate id)</td></tr><tr><td>outbox</td><td><code>type</code></td><td>text</td><td></td><td>event type, for example appointment.booked</td></tr><tr><td>outbox</td><td><code>payload</code></td><td>bytea</td><td></td><td>Avro bytes, ids and timestamps only, never PHI</td></tr><tr><td>outbox</td><td><code>traceparent</code></td><td>text</td><td></td><td>nullable; W3C trace context of the producing span</td></tr><tr><td>outbox</td><td><code>schema_version</code></td><td>int</td><td></td><td>default 1</td></tr><tr><td>outbox</td><td><code>occurred_at</code></td><td>timestamptz</td><td></td><td>default now(); the transition's own time</td></tr></tbody></table></div></details><p>The <code>outbox</code> table is identical in every producing service: the row is inserted in the same transaction as the state change, the primary key is a deterministic uuid5 event id (<code>ON CONFLICT (id) DO NOTHING</code>), <code>payload</code> is the Avro record as <code>bytea</code>, and the publication <code>dbz_outbox</code> covers this table only, so the <code>debezium</code> role reads nothing else.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="visit-worker.html">visit-worker</a><a class="chip worker" href="visit-consumer.html">visit-consumer</a><a class="chip service" href="scheduling.html">Scheduling</a><a class="chip service" href="billing.html">Billing</a><a class="chip infra" href="temporal.html">Temporal</a><a class="chip infra" href="kafka.html">Kafka + Schema Registry</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#api-endpoints">API endpoints</a><a href="#check-in-flow">Check-in flow</a><a href="#completion-flow">Completion flow</a><a href="#visit-states">Visit states</a><a href="#erd-visit-db">ERD — visit_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

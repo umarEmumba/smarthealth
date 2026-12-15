@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink active" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform services</span> / <span>Temporal</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform service</span>
+  <h1>Temporal</h1>
+  <p class="lede">Durable workflow engine used for every multi-step, failure-prone process: booking saga with compensation, cancel, reschedule, waitlist, visit downstream work, reconcilers and notification reminders. Each service owns its own task queue and worker container.</p>
+</header>
+<div class="glance"><div><span>Containers</span><strong><code>temporal</code> (7233), <code>temporal-ui</code> (8080)</strong></div><div><span>SDK</span><strong><code>temporalio</code> 1.34.0</strong></div><div><span>Server</span><strong><code>auto-setup</code> 1.29.7 (dev only)</strong></div><div><span>Task queues</span><strong><code>scheduling-tq</code>, <code>visit-tq</code>, <code>notification-tq</code></strong></div><div><span>Helpers</span><strong><code>libs/temporal.py</code>, <code>libs/temporal_policies.py</code></strong></div><div><span>Retention</span><strong>closed workflows 24 h</strong></div></div>
+<section id="where-it-sits"><h2>Where it sits</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    SCH[&quot;Scheduling API&quot;] --&gt;|&quot;start booking / cancel / reschedule&quot;| T((&quot;Temporal&quot;))
+    VC[&quot;visit-consumer&quot;] --&gt;|&quot;start visit-completed-id&quot;| T
+    NC[&quot;notification-consumer&quot;] --&gt;|&quot;start / signal reminders&quot;| T
+    T --&gt;|&quot;scheduling-tq&quot;| SW[&quot;scheduling-worker&quot;]
+    T --&gt;|&quot;visit-tq&quot;| VW[&quot;visit-worker&quot;]
+    T --&gt;|&quot;notification-tq&quot;| NTW[&quot;notification-temporal-worker&quot;]
+    click SCH &quot;scheduling.html&quot;
+    click VC &quot;visit-consumer.html&quot;
+    click NC &quot;notification-consumer.html&quot;
+    click SW &quot;scheduling-worker.html&quot;
+    click VW &quot;visit-worker.html&quot;
+    click NTW &quot;notification-temporal-worker.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class SW,VW,NTW,VC,NC w</pre></figure></section><section id="all-workflows"><h2>All workflows</h2><div class="tbl"><table class=""><thead><tr><th>Workflow</th><th>Queue</th><th>Id</th><th>Trigger</th></tr></thead><tbody><tr><td>BookingWorkflow</td><td>scheduling-tq</td><td><code>booking-&lt;appointment id&gt;</code></td><td>API, starter Schedule, waitlist child</td></tr><tr><td>CancelWorkflow</td><td>scheduling-tq</td><td><code>cancel-&lt;id&gt;-&lt;version&gt;</code></td><td>API</td></tr><tr><td>RescheduleWorkflow</td><td>scheduling-tq</td><td><code>reschedule-&lt;id&gt;-&lt;version&gt;</code></td><td>API</td></tr><tr><td>WaitlistAdvanceWorkflow</td><td>scheduling-tq</td><td><code>waitlist-advance-&lt;parent&gt;</code></td><td>cancel / reschedule / failure</td></tr><tr><td>HoldReaper / PendingBookingStarter</td><td>scheduling-tq</td><td>Schedules</td><td>60 s / 30 s</td></tr><tr><td>ScheduleChangePoller / ScheduleChange</td><td>scheduling-tq</td><td>Schedule / <code>schedule-change-&lt;event id&gt;</code></td><td>15 s (paused)</td></tr><tr><td>ReconcilerWorkflow</td><td>scheduling-tq</td><td>Schedule <code>scheduling-reconciler</code></td><td>60 s</td></tr><tr><td>VisitCompletedWorkflow</td><td>visit-tq</td><td><code>visit-completed-&lt;visit id&gt;</code></td><td>visit-consumer</td></tr><tr><td>VisitReconcilerWorkflow</td><td>visit-tq</td><td>Schedule <code>visit-reconciler</code></td><td>60 s + start</td></tr><tr><td>ReminderWorkflow</td><td>notification-tq</td><td><code>reminder-&lt;appointment id&gt;</code></td><td>appointment.booked</td></tr><tr><td>FollowUpReminderWorkflow</td><td>notification-tq</td><td><code>followup-&lt;visit id&gt;</code></td><td>visit.completed</td></tr></tbody></table></div></section><section id="why-temporal-and-not-celery-for-sagas"><h2>Why Temporal (and not Celery) for sagas</h2><ul><li>Durable execution and deterministic replay; built-in retries and compensation; Schedules instead of cron.</li><li>Workflow placement (D-05): a workflow lives with its aggregate owner; activities touch only their own database; workers scale and fail independently of the APIs.</li><li>Deterministic ids with <code>USE_EXISTING</code> / <code>REJECT_DUPLICATE</code> make a second start a no-op; database constraints hold beyond the 24 h retention.</li><li>The caller's JWT never enters Temporal: workers obtain 60 s service tokens from Identity (internal-auth contract D-06).</li></ul></section><section id="layered-idempotency"><h2>Layered idempotency</h2><div class="tbl"><table class=""><thead><tr><th>Layer</th><th>Mechanism</th></tr></thead><tbody><tr><td>1. Database</td><td>partial unique indexes, idempotency-key rows, conditional <code>UPDATE … WHERE status = …</code></td></tr><tr><td>2. Workflow id</td><td>deterministic ids + reuse policies</td></tr><tr><td>3. Activities</td><td>conditional updates, <code>Idempotency-Key</code> on Billing, audit <code>dedupe_key</code></td></tr><tr><td>4. Events</td><td>processed-event claim, deterministic workflow id, or send dedupe key</td></tr></tbody></table></div></section><section id="limitations"><h2>Limitations</h2><ul><li><code>temporalio/auto-setup</code> is a local-dev convenience; production would use <code>temporalio/server</code> plus a schema job.</li><li>The reminder's later firing inside the original trace was not exercised (it would take days).</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="scheduling-worker.html">scheduling-worker</a><a class="chip worker" href="visit-worker.html">visit-worker</a><a class="chip worker" href="notification-temporal-worker.html">notification-temporal-worker</a><a class="chip service" href="scheduling.html">Scheduling</a><a class="chip service" href="visit.html">Visit</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#where-it-sits">Where it sits</a><a href="#all-workflows">All workflows</a><a href="#why-temporal-and-not-celery-for-sagas">Why Temporal (and not Celery) for sagas</a><a href="#layered-idempotency">Layered idempotency</a><a href="#limitations">Limitations</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

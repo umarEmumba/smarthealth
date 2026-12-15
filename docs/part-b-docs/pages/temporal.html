@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal in Part B · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink active" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform & integrations</span> / <span>Temporal in Part B</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform & integration</span>
+  <h1>Temporal in Part B</h1>
+  <p class="lede">Part B reuses Part A's Temporal server with a new task queue, <code>knowledge-tq</code>. Ingestion and sync are long, multi-step and must be resumable, so they run as workflows (PB-4); Celery stays with notifications.</p>
+</header>
+<div class="glance"><div><span>Task queue</span><strong><code>knowledge-tq</code></strong></div><div><span>Worker</span><strong><code>knowledge-worker</code></strong></div><div><span>Workflow id</span><strong><code>ingest-corpus</code> (single writer)</strong></div><div><span>Schedules</span><strong><code>knowledge-catalog-sync-drain</code>, <code>knowledge-catalog-sync-full</code></strong></div><div><span>Overlap</span><strong><code>SKIP</code></strong></div><div><span>Part A page</span><strong><a href="../../part-a-docs/pages/temporal.html">Temporal</a></strong></div></div>
+<section id="why-temporal-over-celery-pb-4"><h2>Why Temporal over Celery (PB-4)</h2><ul><li>Durable per-document status and recovery after a worker kill.</li><li>Schedules with an overlap policy and deterministic ids that stop two runs overlapping.</li><li>Visibility in the Temporal UI.</li><li>Cost: one more worker; the drain Schedule starts ~2,880 idle executions a day — history volume not measured.</li></ul></section><section id="workflow-shape"><h2>Workflow shape</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart TB
+    S1([&quot;Schedule drain 30 s&quot;]) --&gt; C[&quot;IngestCorpusWorkflow&lt;br/&gt;id ingest-corpus&quot;]
+    S2([&quot;Schedule full 900 s&quot;]) --&gt; C
+    CLI[&quot;ingest_cli&quot;] --&gt; C
+    C --&gt; D[&quot;IngestDocumentWorkflow × N&quot;]
+    C --&gt; G[&quot;IngestCatalogWorkflow × entity type&quot;]
+    C --&gt; Y[&quot;CatalogSyncWorkflow (sync round)&quot;]
+    click C &quot;knowledge-worker.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class C,D,G,Y w</pre><figcaption>Every sync round is a child of the single <code>ingest-corpus</code> writer.</figcaption></figure></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a><a class="chip lib" href="decisions.html">Decisions PB-1 to PB-9</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#why-temporal-over-celery-pb-4">Why Temporal over Celery (PB-4)</a><a href="#workflow-shape">Workflow shape</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRD &amp; traceability · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink active" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>References</span> / <span>PRD &amp; traceability</span></div>
+<header class="pagehead lib">
+  <span class="kind">Reference</span>
+  <h1>PRD &amp; traceability</h1>
+  <p class="lede">Week 4 requirements mapped to status, phase and code. The full table with offline and live-stack test paths is in <code>docs/part-b-prd.md</code>.</p>
+</header>
+<div class="glance"><div><span>Source</span><strong><code>docs/part-b-prd.md</code></strong></div><div><span>Requirements</span><strong>26 (v2.0)</strong></div><div><span>Phases</span><strong>4 to 9</strong></div><div><span>Week 5</span><strong>assistant not built here</strong></div></div>
+<section id="ai-use-cases"><h2>AI use cases</h2><div class="tbl"><table class=""><thead><tr><th>Use case</th><th>Status</th></tr></thead><tbody><tr><td>Content / data preparation workflow</td><td>Built in Week 4</td></tr><tr><td>Contextual patient Q&amp;A</td><td>Retrieval foundation + adapter built; assistant is Week 5</td></tr><tr><td>Engagement &amp; recommendation support</td><td>Week 5</td></tr><tr><td>Report &amp; summary generation</td><td>Week 5</td></tr><tr><td>Streaming responses</td><td>Week 5</td></tr></tbody></table></div></section><section id="milestones"><h2>Milestones</h2><div class="tbl"><table class=""><thead><tr><th>Phase</th><th>Scope</th><th>Requirements</th><th>Completed</th></tr></thead><tbody><tr><td>4</td><td>Knowledge foundation</td><td>KNW-01..05</td><td>2026-12-08</td></tr><tr><td>5</td><td>Corpus and ingestion</td><td>ING-01..06</td><td>2026-12-11</td></tr><tr><td>6</td><td>Scoped semantic search and relevance</td><td>RET-01..05, RET-07</td><td>2026-12-13</td></tr><tr><td>7</td><td>Index freshness</td><td>FRESH-01, FRESH-02</td><td>executed; verification human_needed</td></tr><tr><td>8</td><td>Observability and measured NFRs</td><td>KOBS-01/02, RET-06, RET-08</td><td>2026-12-14 (caveats)</td></tr><tr><td>9</td><td>Docs and decision record</td><td>KDOC-01..03</td><td>2026-12-14 (accepted deviation)</td></tr></tbody></table></div></section><section id="requirement-code"><h2>Requirement → code</h2><div class="tbl"><table class=""><thead><tr><th>ID</th><th>Status</th><th>Main code</th></tr></thead><tbody><tr><td>KNW-01</td><td>Complete</td><td><code>infra/postgres-init/create-service-databases.sh</code>, <code>infra/docker-compose.yml</code></td></tr><tr><td>KNW-02</td><td>Complete</td><td><code>services/knowledge/app.py</code>, <code>api/status.py</code>, <code>services/gateway/routing.py</code></td></tr><tr><td>KNW-03</td><td>Complete</td><td><code>services/embedder/app.py</code>, <code>libs/embedding.py</code></td></tr><tr><td>KNW-04</td><td>Complete</td><td><code>services/organization/api/internal.py</code>, <code>services/provider/api/internal.py</code>, <code>catalog_client.py</code></td></tr><tr><td>KNW-05</td><td>Complete (no worse than baseline)</td><td><code>infra/docker-compose.yml</code>, <code>infra/prometheus.yml</code></td></tr><tr><td>ING-01..03</td><td>Complete</td><td><code>scripts/generate_corpus.py</code>, <code>parsing/pdf_parser.py</code>, <code>chunking/chunker.py</code></td></tr><tr><td>ING-04</td><td>Complete</td><td><code>records/renderers.py</code>, <code>phi_guard.py</code></td></tr><tr><td>ING-05</td><td>Complete</td><td><code>workflows/ingest.py</code>, <code>activities/ingest.py</code>, <code>repository/generations.py</code></td></tr><tr><td>ING-06</td><td>Complete</td><td>PHI canary over store and logs</td></tr><tr><td>FRESH-01</td><td>Complete (human_needed)</td><td><code>workflows/sync.py</code>, <code>schedules.py</code></td></tr><tr><td>FRESH-02</td><td>Complete (human_needed, Debezium leg unverified)</td><td><code>consumer.py</code>, <code>repository/dirty.py</code></td></tr><tr><td>RET-01..02</td><td>Complete</td><td><code>api/search.py</code>, <code>search/service.py</code>, <code>scope.py</code></td></tr><tr><td>RET-03</td><td>Complete (live recall open)</td><td><code>search/repository.py</code></td></tr><tr><td>RET-04</td><td>Complete</td><td><code>evaluate.py</code>, <code>data/golden/*</code></td></tr><tr><td>RET-05</td><td>Complete</td><td><code>libs/body_limit.py</code></td></tr><tr><td>RET-06</td><td>Complete as defined; KNFR-02/04 not met</td><td><code>loadtest/knowledge_nfr.json</code>, <code>scripts/measure_knowledge_nfr.py</code></td></tr><tr><td>RET-07</td><td>Complete</td><td><code>retriever.py</code></td></tr><tr><td>RET-08</td><td>Complete (one live run)</td><td>e2e through the gateway</td></tr><tr><td>KOBS-01/02</td><td>Complete (drills not run)</td><td><code>search/metrics.py</code>, Grafana dashboard</td></tr><tr><td>KDOC-01..03</td><td>Verified 2026-12-14</td><td>docs, runbook, PRD</td></tr></tbody></table></div></section><section id="not-done-in-week-4"><h2>Not done in Week 4</h2><ul><li>Full regression (D-15) not run; v1.0 e2e suite still red at 54 ids.</li><li>Embedder drills not run.</li><li>Debezium leg unverified.</li><li>Phase 7 verification human_needed.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip lib" href="nfrs.html">Retrieval NFRs (KNFR)</a><a class="chip lib" href="decisions.html">Decisions PB-1 to PB-9</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#ai-use-cases">AI use cases</a><a href="#milestones">Milestones</a><a href="#requirement-code">Requirement → code</a><a href="#not-done-in-week-4">Not done in Week 4</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

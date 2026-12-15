@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink active" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform services</span> / <span>PostgreSQL</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform service</span>
+  <h1>PostgreSQL</h1>
+  <p class="lede">The system of record. One Postgres 15 container hosts <strong>one database and one role per service</strong>; no foreign key crosses a service. Since Phase 3 it runs with <code>wal_level=logical</code> so Debezium can relay each service's outbox table.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>postgres</code> (host 5433 → 5432)</strong></div><div><span>Databases</span><strong>8 for Part A</strong></div><div><span>Access</span><strong>SQLAlchemy 2.0 async + asyncpg</strong></div><div><span>Migrations</span><strong>Alembic per service</strong></div><div><span>Init</span><strong><code>infra/postgres-init/create-service-databases.sh</code>, <code>db-init</code> job</strong></div><div><span>Special roles</span><strong><code>debezium</code>, <code>grafana_ro</code></strong></div></div>
+<section id="database-per-service"><h2>Database per service</h2><div class="tbl"><table class=""><thead><tr><th>Service</th><th>Database</th><th>Migrations (in order)</th></tr></thead><tbody><tr><td><a href="identity.html">Identity</a></td><td><code>identity_db</code></td><td>identity_0001_accounts → identity_0002_email_lower_unique</td></tr><tr><td><a href="organization.html">Organization</a></td><td><code>organization_db</code></td><td>organization_0001_org_hierarchy</td></tr><tr><td><a href="provider.html">Provider</a></td><td><code>provider_db</code></td><td>provider_0001 → 0002_schedule_change_events → 0003_outbox</td></tr><tr><td><a href="patient.html">Patient</a></td><td><code>patient_db</code></td><td>patient_0001_patients → 0002_outbox</td></tr><tr><td><a href="scheduling.html">Scheduling</a></td><td><code>scheduling_db</code></td><td>scheduling_0001 … 0006_outbox</td></tr><tr><td><a href="visit.html">Visit</a></td><td><code>visit_db</code></td><td>visit_0001 → 0002_settlement_markers → 0003_outbox</td></tr><tr><td><a href="billing.html">Billing</a></td><td><code>billing_db</code></td><td>billing_0001_billing_records</td></tr><tr><td><a href="analytics.html">Analytics</a></td><td><code>analytics_db</code></td><td>analytics_0001_projections</td></tr></tbody></table></div></section><section id="who-connects"><h2>Who connects</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    ID[&quot;Identity&quot;]
+    PG[(&quot;PostgreSQL&quot;)]
+    ORG[&quot;Organization&quot;]
+    PRV[&quot;Provider&quot;]
+    PAT[&quot;Patient&quot;]
+    SCH[&quot;Scheduling&quot;]
+    SW[&quot;scheduling-worker&quot;]
+    VIS[&quot;Visit&quot;]
+    VW[&quot;visit-worker&quot;]
+    BIL[&quot;Billing&quot;]
+    AC[&quot;analytics-consumer&quot;]
+    DBZ[&quot;Kafka Connect / Debezium&quot;]
+    GF[&quot;Grafana&quot;]
+    ID --&gt;|&quot;identity_db&quot;| PG
+    ORG --&gt;|&quot;organization_db&quot;| PG
+    PRV --&gt;|&quot;provider_db&quot;| PG
+    PAT --&gt;|&quot;patient_db&quot;| PG
+    SCH --&gt;|&quot;scheduling_db&quot;| PG
+    SW --&gt;|&quot;scheduling_db&quot;| PG
+    VIS --&gt;|&quot;visit_db&quot;| PG
+    VW --&gt;|&quot;visit_db&quot;| PG
+    BIL --&gt;|&quot;billing_db&quot;| PG
+    AC --&gt;|&quot;analytics_db&quot;| PG
+    DBZ -.-&gt;|&quot;WAL: outbox only&quot;| PG
+    GF -.-&gt;|&quot;grafana_ro views&quot;| PG
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    class PG center
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click PAT &quot;patient.html&quot; &quot;Open Patient&quot;
+    class PAT svc
+    click SCH &quot;scheduling.html&quot; &quot;Open Scheduling&quot;
+    class SCH svc
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    click VIS &quot;visit.html&quot; &quot;Open Visit&quot;
+    class VIS svc
+    click VW &quot;visit-worker.html&quot; &quot;Open visit-worker&quot;
+    class VW worker
+    click BIL &quot;billing.html&quot; &quot;Open Billing&quot;
+    class BIL svc
+    click AC &quot;analytics-consumer.html&quot; &quot;Open analytics-consumer&quot;
+    class AC worker
+    click DBZ &quot;debezium.html&quot; &quot;Open Kafka Connect / Debezium&quot;
+    class DBZ infra
+    click GF &quot;observability.html&quot; &quot;Open Grafana&quot;
+    class GF infra
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="cross-service-erd-id-only-references"><h2>Cross-service ERD (id-only references)</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    ORG_CLINICS ||..o{ ID_USERS : &quot;users.clinic_id — validated via owner API (D-05)&quot;
+    ORG_CLINICS ||..o{ PAT_PATIENTS : &quot;patients.clinic_id — validated via owner API (D-05)&quot;
+    ID_USERS ||..o| PAT_PATIENTS : &quot;patients.user_id — validated via owner API (D-05)&quot;
+    ID_USERS ||..o| PRV_PROVIDERS : &quot;providers.user_id — validated via owner API (D-05)&quot;
+    ORG_DEPARTMENTS ||..o{ PRV_PROVIDERS : &quot;providers.department_id — validated via owner API (D-05)&quot;
+    ORG_DEPARTMENTS ||..o{ PRV_AVAILABILITY_TEMPLATES : &quot;availability_templates.department_id — validated via owner API (D-05)&quot;
+    PRV_PROVIDERS ||..o{ SCH_PROVIDER_SLOTS : &quot;provider_slots.provider_id — validated via owner API (D-05)&quot;
+    PAT_PATIENTS ||..o{ SCH_APPOINTMENTS : &quot;appointments.patient_id — validated by the booking saga&quot;
+    SCH_APPOINTMENTS ||..o| VIS_VISITS : &quot;visits.appointment_id — checked confirmed via Scheduling /internal&quot;
+    SCH_APPOINTMENTS ||..o| BIL_BILLING_RECORDS : &quot;billing_records.appointment_id — created by the pre-check&quot;
+
+    ORG_CLINICS {
+        uuid id
+    }
+    ORG_DEPARTMENTS {
+        uuid id
+    }
+    ID_USERS {
+        uuid clinic_id
+    }
+    PAT_PATIENTS {
+        uuid clinic_id
+    }
+    PRV_PROVIDERS {
+        uuid department_id
+    }
+    PRV_AVAILABILITY_TEMPLATES {
+        uuid department_id
+    }
+    SCH_PROVIDER_SLOTS {
+        uuid provider_id
+    }
+    SCH_APPOINTMENTS {
+        uuid patient_id
+    }
+    VIS_VISITS {
+        uuid appointment_id
+    }
+    BIL_BILLING_RECORDS {
+        uuid appointment_id
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (10 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>org_clinics</td><td><code>id</code></td><td>uuid</td><td></td><td>organization_db.clinics</td></tr><tr><td>org_departments</td><td><code>id</code></td><td>uuid</td><td></td><td>organization_db.departments</td></tr><tr><td>id_users</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>identity_db.users</td></tr><tr><td>pat_patients</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>patient_db.patients (PHI)</td></tr><tr><td>prv_providers</td><td><code>department_id</code></td><td>uuid</td><td></td><td>provider_db.providers</td></tr><tr><td>prv_availability_templates</td><td><code>department_id</code></td><td>uuid</td><td></td><td>provider_db.availability_templates</td></tr><tr><td>sch_provider_slots</td><td><code>provider_id</code></td><td>uuid</td><td></td><td>scheduling_db.provider_slots</td></tr><tr><td>sch_appointments</td><td><code>patient_id</code></td><td>uuid</td><td></td><td>scheduling_db.appointments</td></tr><tr><td>vis_visits</td><td><code>appointment_id</code></td><td>uuid</td><td></td><td>visit_db.visits</td></tr><tr><td>bil_billing_records</td><td><code>appointment_id</code></td><td>uuid</td><td></td><td>billing_db.billing_records</td></tr></tbody></table></div></details><p>Dashed lines are plain UUID columns validated through the owner's API at <strong>write time</strong> (D-05), never at read time and never with a cascade (D-06). Asserted by <code>tests/libs/test_service_isolation.py</code>.</p></section><section id="constraints-that-carry-weight"><h2>Constraints that carry weight</h2><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Constraint</th><th>Guarantee</th></tr></thead><tbody><tr><td><code>provider_slots</code></td><td><code>ex_provider_slots_no_overlap</code> (GiST, btree_gist)</td><td>Provider slots never overlap</td></tr><tr><td><code>appointments</code></td><td><code>uq_appointments_active_slot</code> (partial unique)</td><td>No double-booking under concurrency</td></tr><tr><td><code>appointments</code></td><td><code>ex_appointments_patient_no_overlap</code></td><td>One patient, one place at a time</td></tr><tr><td><code>idempotency_keys</code></td><td>PK <code>(caller_user_id, key)</code> + hash</td><td>Retried booking returns the original</td></tr><tr><td><code>visits</code></td><td><code>uq_visits_appointment</code></td><td>One visit per appointment</td></tr><tr><td><code>billing_status_history</code></td><td><code>uq_billing_history_record_key</code></td><td>A retried billing call is a no-op</td></tr><tr><td><code>*.outbox</code></td><td>PK = deterministic event id</td><td>A retried step cannot write a second event</td></tr><tr><td><code>analytics_db.processed_events</code></td><td>PK <code>(event_id, consumer)</code></td><td>Each event applied once per consumer</td></tr><tr><td><code>users</code></td><td><code>uq_users_email_lower</code>, role CHECK</td><td>No duplicate accounts; 4-role vocabulary</td></tr></tbody></table></div></section><section id="operations"><h2>Operations</h2><ul><li><code>max_connections=300</code>; Compose worst case derived by a test: 241 of 297 usable. Pool sizes are settings (<code>DB_POOL_SIZE</code>, <code>DB_MAX_OVERFLOW</code>).</li><li><code>max_slot_wal_keep_size=2GB</code> caps WAL retained by inactive replication slots.</li><li>Backups: <code>scripts/pg_backup.sh</code>, <code>scripts/pg_restore_volume.sh</code>; integrity: <code>scripts/db_integrity_snapshot.py</code>.</li><li>Soft-delete everywhere (<code>is_active</code> + <code>deactivated_at</code>); appointments, visits and billing never leave their tables — failures are forward transitions with history rows.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip infra" href="debezium.html">Kafka Connect / Debezium</a><a class="chip infra" href="mongodb.html">MongoDB</a><a class="chip infra" href="redis.html">Redis</a><a class="chip service" href="analytics.html">Analytics</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#database-per-service">Database per service</a><a href="#who-connects">Who connects</a><a href="#cross-service-erd-id-only-references">Cross-service ERD (id-only references)</a><a href="#constraints-that-carry-weight">Constraints that carry weight</a><a href="#operations">Operations</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

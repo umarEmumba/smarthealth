@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · SmartHealth Part A</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop active" href="index.html">Overview</a>
+<a class="navtop xlink" href="../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content"><header class="hero"><span class="kind">Part A · Platform & event backbone</span>
+<h1>SmartHealth — Architecture Documentation</h1>
+<p class="lede">Intelligent healthcare operations &amp; patient engagement backend for MediNova. Start with the architecture below, then click any microservice, worker or platform service for its detail page: responsibilities, interaction diagram, flows, ERD, endpoints and events.</p></header><section id="overview"><h2>Overview</h2>
+<div class="stats">
+  <div><strong>8</strong><span>API services behind one gateway</span></div>
+  <div><strong>7</strong><span>workers &amp; consumers</span></div>
+  <div><strong>8</strong><span>PostgreSQL databases (one per service)</span></div>
+  <div><strong>10</strong><span>Avro event types on Kafka</span></div>
+  <div><strong>13</strong><span>active Temporal workflow types</span></div>
+  <div><strong>4</strong><span>roles: patient · provider · front desk · admin</span></div>
+</div>
+<p>SmartHealth Part A is the foundational backend for MediNova's healthcare operations platform: patient and provider management, appointment scheduling, visits, billing pre-checks, notifications and operational analytics. It was built in three phases — <strong>Phase 1.1</strong> independent services with their own databases and RS256 auth, <strong>Phase 2 / 2.1</strong> Temporal sagas for booking, visits and billing with reconcilers for stuck states, and <strong>Phase 3</strong> an event backbone (transactional outbox → Debezium → Kafka) driving notifications, visit downstream work and analytics, with full metrics and connected traces.</p>
+<div class="tbl"><table class=""><thead><tr><th>Business problem</th><th>How Part A addresses it</th></tr></thead><tbody><tr><td>Slow, manual appointment scheduling</td><td>Asynchronous 202 booking with a Temporal saga: validate → hold → billing pre-check → confirm, with compensation</td></tr><tr><td>Inconsistent operational data</td><td>Database per service, write-time reference checks, storage-level constraints (no double-booking, no patient overlap)</td></tr><tr><td>Latency during traffic spikes</td><td>Accept path is one small transaction; all heavy work runs off the request path on workers and consumers</td></tr><tr><td>Unreliable notifications</td><td>Event-driven Celery delivery with two-layer dedupe, retries, DLQ and Temporal reminder timers</td></tr><tr><td>Weak observability and recovery</td><td>Prometheus + Grafana as code, one trace per booking across 12 services, reconcilers and DLQ replay tools</td></tr></tbody></table></div></section><section id="system-architecture"><h2>System architecture</h2><div class="archmap">
+<div class="arow"><div class="alabel">Clients</div><div class="aitems">
+  <span class="abox ext"><b>Patient</b><small>book · reschedule · history</small></span>
+  <span class="abox ext"><b>Front desk</b><small>register · book · check-in</small></span>
+  <span class="abox ext"><b>Provider</b><small>schedules · visits</small></span>
+  <span class="abox ext"><b>Admin</b><small>clinics · staff · analytics</small></span></div></div>
+<div class="aarrow">HTTPS + Bearer JWT (RS256)</div>
+<div class="arow"><div class="alabel">Edge</div><div class="aitems">
+  <a class="abox service" href="pages/gateway.html"><b>API Gateway :8000</b><small>path safety · route table · per-IP rate limits</small></a></div></div>
+<div class="aarrow">routed by path prefix · every service verifies the token itself</div>
+<div class="arow"><div class="alabel">Microservices<br/><small>FastAPI · 1 DB each</small></div><div class="aitems">
+  <a class="abox service" href="pages/identity.html"><b>Identity</b><small>accounts · tokens · JWKS</small></a>
+  <a class="abox service" href="pages/organization.html"><b>Organization</b><small>clinics · departments</small></a>
+  <a class="abox service" href="pages/provider.html"><b>Provider</b><small>providers · availability</small></a>
+  <a class="abox service" href="pages/patient.html"><b>Patient</b><small>profiles · only PHI</small></a>
+  <a class="abox service" href="pages/scheduling.html"><b>Scheduling</b><small>slots · appointments · waitlist</small></a>
+  <a class="abox service" href="pages/visit.html"><b>Visit</b><small>check-in · completion</small></a>
+  <a class="abox service" href="pages/billing.html"><b>Billing</b><small>pre-check · refunds · finalize</small></a>
+  <a class="abox service" href="pages/analytics.html"><b>Analytics API</b><small>5 operational metrics</small></a></div></div>
+<div class="aarrow">start workflows · write state + outbox row in one transaction</div>
+<div class="arow async"><div class="alabel">Asynchronous<br/>processing</div><div class="acols">
+  <div class="acol"><h5>Workflows</h5><a class="abox infra" href="pages/temporal.html"><b>Temporal</b><small>sagas · timers · Schedules</small></a>
+    <a class="abox worker" href="pages/scheduling-worker.html"><b>scheduling-worker</b><small>scheduling-tq</small></a><a class="abox worker" href="pages/visit-worker.html"><b>visit-worker</b><small>visit-tq</small></a>
+    <a class="abox worker" href="pages/notification-temporal-worker.html"><b>notification-temporal-worker</b><small>notification-tq</small></a></div>
+  <div class="acol"><h5>Event backbone</h5><a class="abox infra" href="pages/debezium.html"><b>Debezium</b><small>outbox CDC from WAL</small></a>
+    <a class="abox infra" href="pages/kafka.html"><b>Kafka + Schema Registry</b><small>4 topics · Avro · DLQs</small></a>
+    <a class="abox worker" href="pages/visit-consumer.html"><b>visit-consumer</b><small>visit-downstream</small></a><a class="abox worker" href="pages/notification-consumer.html"><b>notification-consumer</b><small>notification-trigger</small></a>
+    <a class="abox worker" href="pages/analytics-consumer.html"><b>analytics-consumer</b><small>analytics-projection</small></a></div>
+  <div class="acol"><h5>Background jobs</h5><a class="abox service" href="pages/notification.html"><b>Notification pipeline</b><small>events → sends · reminders</small></a>
+    <a class="abox infra" href="pages/rabbitmq.html"><b>RabbitMQ</b><small>notifications exchange · DLX</small></a>
+    <a class="abox worker" href="pages/notification-celery.html"><b>notification-celery</b><small>delivery via fake provider</small></a></div>
+</div></div>
+<div class="aarrow">persist</div>
+<div class="arow"><div class="alabel">Data</div><div class="aitems">
+  <a class="abox infra" href="pages/postgresql.html"><b>PostgreSQL</b><small>8 service databases · outbox tables</small></a>
+  <a class="abox infra" href="pages/mongodb.html"><b>MongoDB</b><small>audit_log · notification log</small></a>
+  <a class="abox infra" href="pages/redis.html"><b>Redis</b><small>jti denylist · rate limits</small></a></div></div>
+<div class="arow cross"><div class="alabel">Cross-cutting</div><div class="aitems">
+  <a class="abox infra" href="pages/observability.html"><b>Observability</b><small>Prometheus · Grafana · Jaeger · OTel</small></a>
+  <a class="abox lib" href="pages/shared-libs.html"><b>Shared libraries</b><small>auth · audit · events · db</small></a></div></div>
+</div><p class="hint">Click any box to open its detail page.</p><h3 class="subh">Runtime data flow</h3><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart TB
+    CL[&quot;Clients&quot;] --&gt; GW[&quot;API Gateway&quot;]
+    GW --&gt; SVC[&quot;8 API services&quot;]
+    SVC --&gt;|&quot;one tx: state + outbox&quot;| PG[(&quot;PostgreSQL&quot;)]
+    SVC --&gt;|&quot;start workflow&quot;| TMP((&quot;Temporal&quot;))
+    TMP --&gt; WK[&quot;Temporal workers&lt;br/&gt;scheduling · visit · notification&quot;]
+    WK --&gt;|&quot;activities&quot;| PG
+    WK -.-&gt;|&quot;service-token calls&quot;| SVC
+    PG --&gt;|&quot;WAL&quot;| DBZ[&quot;Debezium&quot;]
+    DBZ --&gt; KF[&quot;Kafka&quot;]
+    KF --&gt; CONS[&quot;Consumers&lt;br/&gt;visit · notification · analytics&quot;]
+    CONS --&gt;|&quot;start workflow&quot;| TMP
+    CONS --&gt; RMQ[&quot;RabbitMQ&quot;]
+    RMQ --&gt; CEL[&quot;Celery worker&quot;]
+    CEL --&gt; MG[(&quot;MongoDB&quot;)]
+    CONS --&gt;|&quot;projections&quot;| PG
+    click GW &quot;pages/gateway.html&quot;
+    click TMP &quot;pages/temporal.html&quot;
+    click PG &quot;pages/postgresql.html&quot;
+    click DBZ &quot;pages/debezium.html&quot;
+    click KF &quot;pages/kafka.html&quot;
+    click RMQ &quot;pages/rabbitmq.html&quot;
+    click CEL &quot;pages/notification-celery.html&quot;
+    click MG &quot;pages/mongodb.html&quot;
+    classDef s fill:#e0f2f1,stroke:#14b8a6
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    classDef i fill:#fff7ed,stroke:#f59e0b
+    class GW,SVC s
+    class WK,CONS,CEL w
+    class TMP,DBZ,KF,RMQ i</pre><figcaption>How a synchronous request turns into durable background work. Dashed: synchronous internal calls with 60 s service tokens.</figcaption></figure><div class="callout info">All application services are reachable only through the gateway (port 8000). Infrastructure ports bind to 127.0.0.1. This is a local/dev system with synthetic data; nothing here is claimed as production-hardened.</div></section><section id="architecture-layers"><h2>Architecture layers</h2><div class="layers">
+<div><h4>Edge</h4><p>A thin FastAPI proxy: route table, path-safety gate, per-IP rate limits in Redis (fail-open). No JWT check at the edge — every service verifies tokens itself.</p></div>
+<div><h4>Microservices</h4><p>Identity, Organization, Provider, Patient, Scheduling, Visit, Billing, Analytics. Each owns one PostgreSQL database and role, its own Alembic migrations, and audits every mutation to MongoDB.</p></div>
+<div><h4>Workflows</h4><p>Temporal runs the booking saga, cancel, reschedule, waitlist, visit downstream work, reconcilers and reminders. One task queue and one worker container per owning service.</p></div>
+<div><h4>Event backbone</h4><p>Each producer writes an outbox row in the same transaction as its state change; Debezium relays it to Kafka as Avro. Consumers are idempotent: effects happen exactly once.</p></div>
+<div><h4>Background jobs</h4><p>Celery on RabbitMQ delivers notifications through a fake provider; Temporal timers decide <em>when</em> reminders fire.</p></div>
+<div><h4>Observability</h4><p>Prometheus scrapes 20 targets; four Grafana dashboards are provisioned from files; OpenTelemetry traces flow to Jaeger; logs are structlog JSON with trace ids and no PHI.</p></div>
+</div></section><section id="request-flow"><h2>Request flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant GW as Gateway
+    participant RD as Redis
+    participant SVC as Owning service
+    participant PG as Service database
+    participant MG as MongoDB (audit)
+
+    U-&gt;&gt;GW: POST /api/providers (Bearer access token)
+    GW-&gt;&gt;GW: path safety check (no dot segments, encoded / \ NUL)
+    GW-&gt;&gt;GW: route table lookup (no /internal prefix exists)
+    GW-&gt;&gt;RD: INCR rate-limit counter (fixed 60 s window)
+    alt Redis unreachable
+        RD--xGW: error
+        GW-&gt;&gt;GW: fail OPEN (warning log + counter)
+    else over budget
+        GW--&gt;&gt;U: 429 + Retry-After
+    end
+    GW-&gt;&gt;SVC: forward (hop-by-hop headers stripped, traceparent added)
+    SVC-&gt;&gt;SVC: verify RS256 locally · denylist · require_role · clinic scope
+    SVC-&gt;&gt;PG: read / write (one commit per request)
+    SVC-&gt;&gt;MG: append audit_log (field names only)
+    SVC--&gt;&gt;GW: response
+    GW--&gt;&gt;U: response (503 if upstream unreachable, 504 if it timed out)</pre><figcaption>Every public call: path safety → route lookup → rate limit → forward → local RS256 verification, denylist, RBAC and clinic scope → one commit → audit.</figcaption></figure></section><section id="end-to-end-booking-flow"><h2>End-to-end booking flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant SCH as Scheduling API
+    participant T as Temporal
+    participant W as scheduling-worker
+    participant PG as scheduling_db
+    participant DBZ as connect (Debezium, scheduling-outbox)
+    participant K as Kafka (smarthealth.appointment.events)
+    participant NC as notification-consumer (group notification-trigger)
+    participant CEL as notification-celery
+    participant AC as analytics-consumer (group analytics-projection)
+    participant NT as notification-temporal-worker
+
+    U-&gt;&gt;SCH: POST /api/appointments (Idempotency-Key)
+    SCH-&gt;&gt;PG: one tx: idempotency row + appointment pending (no outbox row, nothing new on this path)
+    SCH-&gt;&gt;T: start booking-&lt;id&gt;
+    SCH--&gt;&gt;U: 202 { appointment_id, status_url }
+    T-&gt;&gt;W: BookingWorkflow (validate, hold, billing pre-check)
+    W-&gt;&gt;PG: confirm: ONE tx = appointment confirmed + slot booked + history row + outbox row (appointment.booked)
+    PG--&gt;&gt;DBZ: WAL, logical decoding, publication dbz_outbox
+    DBZ-&gt;&gt;K: key = appointment id, headers id / eventType / traceparent / schemaVersion, Avro value
+    K-&gt;&gt;NC: appointment.booked
+    NC-&gt;&gt;CEL: notifications.send on queue notifications.booking (dedupe key per type, appointment, event id)
+    CEL-&gt;&gt;CEL: fake provider records the send once per dedupe key
+    NC-&gt;&gt;T: start reminder-&lt;appointment id&gt; on notification-tq
+    T-&gt;&gt;NT: ReminderWorkflow (durable timers)
+    K-&gt;&gt;AC: appointment.booked
+    AC-&gt;&gt;AC: one tx in analytics_db: claim event id in processed_events + upsert the projection</pre><figcaption>From POST /api/appointments to notifications, reminders and analytics. Only the outbox insert inside the confirm transaction is synchronous with the state change.</figcaption></figure></section><section id="appointment-lifecycle"><h2>Appointment lifecycle</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; pending: POST /api/appointments (202)
+    pending --&gt; confirmed: booking saga confirm
+    pending --&gt; failed: saga rejected or compensated, hold reaper (hold_expired), reconciler (workflow_lost)
+    confirmed --&gt; confirmed: reschedule keeps the state and moves the slot
+    confirmed --&gt; checked_in: Visit check-in inside the window
+    confirmed --&gt; cancelled: cancel workflow
+    confirmed --&gt; no_show: reconciler sweep after slot end plus grace
+    checked_in --&gt; completed: Visit completion (workflow branch, or the visit reconciler)
+    completed --&gt; [*]
+    cancelled --&gt; [*]
+    failed --&gt; [*]
+    no_show --&gt; [*]</pre></figure><p>Defined once in <code>services/scheduling/domain/enums.py</code>; the CHECK constraint and partial indexes are built from it. Every transition is a conditional <code>UPDATE</code> after a row lock and writes one <code>appointment_status_history</code> row.</p></section><section id="event-driven-processing"><h2>Event-driven processing</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    A[&quot;State change&lt;br/&gt;in a service&quot;] --&gt;|&quot;same DB transaction&quot;| B[(&quot;outbox row&quot;)]
+    B --&gt;|&quot;logical decoding&quot;| C[&quot;Debezium&quot;]
+    C --&gt;|&quot;Avro + traceparent&quot;| D[&quot;Kafka topic&lt;br/&gt;per aggregate&quot;]
+    D --&gt; E[&quot;visit-downstream&lt;br/&gt;→ start VisitCompletedWorkflow&quot;]
+    D --&gt; F[&quot;notification-trigger&lt;br/&gt;→ Celery sends + Temporal reminders&quot;]
+    D --&gt; G[&quot;analytics-projection&lt;br/&gt;→ projections in analytics_db&quot;]
+    D -.-&gt;|&quot;poison / exhausted&quot;| H[&quot;DLQ topic&lt;br/&gt;replay_dlq.py&quot;]
+    click C &quot;pages/debezium.html&quot;
+    click D &quot;pages/kafka.html&quot;
+    click E &quot;pages/visit-consumer.html&quot;
+    click F &quot;pages/notification-consumer.html&quot;
+    click G &quot;pages/analytics-consumer.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class E,F,G w</pre><figcaption>Transactional outbox → CDC → Kafka → three idempotent consumer groups.</figcaption></figure><div class="tbl"><table class=""><thead><tr><th>Guarantee</th><th>How</th></tr></thead><tbody><tr><td>No event lost once its transaction commits</td><td>outbox row is in the same transaction; the replication slot retains WAL until Connect confirms</td></tr><tr><td>Duplicates on the wire are harmless</td><td>processed-event claim, deterministic workflow id, or send dedupe key per consumer</td></tr><tr><td>Per-aggregate ordering</td><td>topic key = aggregate id; projections tolerate any order</td></tr></tbody></table></div></section><section id="visit-completion-flow"><h2>Visit completion flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant P as Provider
+    participant VIS as Visit API
+    participant PG as visit_db
+    participant K as smarthealth.visit.events
+    participant VC as visit-consumer (group visit-downstream)
+    participant T as Temporal
+    participant VW as visit-worker
+    participant NC as notification-consumer
+    participant AC as analytics-consumer
+
+    P-&gt;&gt;VIS: POST /api/visits/{id}/complete
+    VIS-&gt;&gt;PG: one tx: in_progress -&gt; completed + history row + outbox row (visit.completed), downstream_started_at stays NULL
+    VIS--&gt;&gt;P: 200 (the API makes no Temporal call)
+    PG--&gt;&gt;K: Debezium (visit-outbox), key = visit id
+    K-&gt;&gt;VC: visit.completed
+    VC-&gt;&gt;T: start visit-completed-&lt;visit id&gt; (REJECT_DUPLICATE), then set the marker downstream_started_at
+    T-&gt;&gt;VW: VisitCompletedWorkflow (billing finalize, appointment completion, follow-up and analytics intent records)
+    K-&gt;&gt;NC: visit.completed starts followup-&lt;visit id&gt; (a timer)
+    K-&gt;&gt;AC: visit.completed writes the visits_completed row (check-in, start, completion times)</pre></figure></section><section id="component-catalog"><h2>Component catalog</h2><h3 class="grouptitle"><span class="dot service"></span>Microservices</h3><div class="cards"><a class="card service" href="pages/gateway.html"><span class="kind">Microservice</span><h3>API Gateway</h3><p>The single public entry point (port 8000).</p><span class="go">Open details →</span></a><a class="card service" href="pages/identity.html"><span class="kind">Microservice</span><h3>Identity</h3><p>Owns accounts (credentials, role, clinic scope), issues RS256 access and refresh tokens, publishes the JWKS, writes the Redis jti denylist and mints 60-second service tokens for worker-to-service calls.</p><span class="go">Open details →</span></a><a class="card service" href="pages/organization.html"><span class="kind">Microservice</span><h3>Organization</h3><p>Owns the clinic → department hierarchy.</p><span class="go">Open details →</span></a><a class="card service" href="pages/provider.html"><span class="kind">Microservice</span><h3>Provider</h3><p>Owns providers, specialties and weekly availability templates.</p><span class="go">Open details →</span></a><a class="card service" href="pages/patient.html"><span class="kind">Microservice</span><h3>Patient</h3><p>Owns patient profiles and is the <strong>only</strong> service that stores PHI (name, date of birth, phone, address).</p><span class="go">Open details →</span></a><a class="card service" href="pages/scheduling.html"><span class="kind">Microservice</span><h3>Scheduling</h3><p>The heart of Part A.</p><span class="go">Open details →</span></a><a class="card service" href="pages/visit.html"><span class="kind">Microservice</span><h3>Visit</h3><p>Runs the in-clinic lifecycle: check-in → in progress → completed.</p><span class="go">Open details →</span></a><a class="card service" href="pages/billing.html"><span class="kind">Microservice</span><h3>Billing</h3><p>A deterministic, simulated billing service behind a real service boundary: pre-checks coverage when a booking is made, and moves the billing record through refund, no-refund, void and finalize as appointments change.</p><span class="go">Open details →</span></a><a class="card service" href="pages/analytics.html"><span class="kind">Microservice</span><h3>Analytics</h3><p>A read-only metrics API over projections that <code>analytics-consumer</code> builds from Kafka events.</p><span class="go">Open details →</span></a><a class="card service" href="pages/notification.html"><span class="kind">Microservice</span><h3>Notification pipeline</h3><p>Event-driven notifications and reminders.</p><span class="go">Open details →</span></a></div><h3 class="grouptitle"><span class="dot worker"></span>Workers & consumers</h3><div class="cards"><a class="card worker" href="pages/scheduling-worker.html"><span class="kind">Worker / consumer</span><h3>scheduling-worker</h3><p>The Temporal worker that executes every Scheduling workflow and activity on task queue <code>scheduling-tq</code>, and registers the four recurring Schedules (hold reaper, pending starter, schedule-change poller, reconciler).</p><span class="go">Open details →</span></a><a class="card worker" href="pages/visit-worker.html"><span class="kind">Worker / consumer</span><h3>visit-worker</h3><p>Temporal worker on <code>visit-tq</code>.</p><span class="go">Open details →</span></a><a class="card worker" href="pages/visit-consumer.html"><span class="kind">Worker / consumer</span><h3>visit-consumer</h3><p>Kafka consumer in group <code>visit-downstream</code>.</p><span class="go">Open details →</span></a><a class="card worker" href="pages/analytics-consumer.html"><span class="kind">Worker / consumer</span><h3>analytics-consumer</h3><p>Kafka consumer in group <code>analytics-projection</code>.</p><span class="go">Open details →</span></a><a class="card worker" href="pages/notification-consumer.html"><span class="kind">Worker / consumer</span><h3>notification-consumer</h3><p>Kafka consumer in group <code>notification-trigger</code>.</p><span class="go">Open details →</span></a><a class="card worker" href="pages/notification-celery.html"><span class="kind">Worker / consumer</span><h3>notification-celery</h3><p>Celery worker on RabbitMQ that runs the <code>notifications.send</code> task and delivers through a fake provider, with retries, a dead-letter queue and two-layer dedupe in MongoDB.</p><span class="go">Open details →</span></a><a class="card worker" href="pages/notification-temporal-worker.html"><span class="kind">Worker / consumer</span><h3>notification-temporal-worker</h3><p>Temporal worker on <code>notification-tq</code> running <code>ReminderWorkflow</code> and <code>FollowUpReminderWorkflow</code> — durable, signal-interruptible timers that enqueue the same Celery send task when they fire.</p><span class="go">Open details →</span></a></div><h3 class="grouptitle"><span class="dot infra"></span>Platform services</h3><div class="cards"><a class="card infra" href="pages/postgresql.html"><span class="kind">Platform service</span><h3>PostgreSQL</h3><p>The system of record.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/mongodb.html"><span class="kind">Platform service</span><h3>MongoDB</h3><p>Shared document store for two cross-cutting concerns: the append-only, PHI-safe <code>audit_log</code> written by every service through <code>libs/audit</code>, and the notification delivery log.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/redis.html"><span class="kind">Platform service</span><h3>Redis</h3><p>A small, shared Redis 8 used for two things only: the JWT <code>jti</code> denylist (logout and single-use refresh tokens) and the gateway's per-IP rate-limit counters.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/temporal.html"><span class="kind">Platform service</span><h3>Temporal</h3><p>Durable workflow engine used for every multi-step, failure-prone process: booking saga with compensation, cancel, reschedule, waitlist, visit downstream work, reconcilers and notification reminders.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/kafka.html"><span class="kind">Platform service</span><h3>Kafka + Schema Registry</h3><p>The Phase 3 event backbone.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/debezium.html"><span class="kind">Platform service</span><h3>Kafka Connect / Debezium</h3><p>Change-data-capture relay for the transactional outbox.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/rabbitmq.html"><span class="kind">Platform service</span><h3>RabbitMQ + Celery</h3><p>Message broker for single-step background jobs.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/observability.html"><span class="kind">Platform service</span><h3>Observability</h3><p>Prometheus metrics from every process, Grafana dashboards provisioned as code, OpenTelemetry tracing into Jaeger (one booking = one connected trace across 12 services), and structlog JSON logs carrying <code>trace_id</code>.</p><span class="go">Open details →</span></a></div><h3 class="grouptitle"><span class="dot lib"></span>Shared code</h3><div class="cards"><a class="card lib" href="pages/shared-libs.html"><span class="kind">Shared library</span><h3>Shared libraries (libs/)</h3><p>Infrastructure-only code shared by every service: token verification, RBAC, audit writer, DB/session helpers, the event outbox and consumer base, Temporal policies and observability setup.</p><span class="go">Open details →</span></a></div></section><section id="data-ownership"><h2>Data ownership</h2><div class="tbl"><table class=""><thead><tr><th>Database</th><th>Owner</th><th>Key tables</th></tr></thead><tbody><tr><td><code>identity_db</code></td><td><a href="pages/identity.html">Identity</a></td><td>users</td></tr><tr><td><code>organization_db</code></td><td><a href="pages/organization.html">Organization</a></td><td>clinics, departments</td></tr><tr><td><code>provider_db</code></td><td><a href="pages/provider.html">Provider</a></td><td>providers, specialties, availability_templates, schedule_change_events, outbox</td></tr><tr><td><code>patient_db</code></td><td><a href="pages/patient.html">Patient</a></td><td>patients 🔒, outbox</td></tr><tr><td><code>scheduling_db</code></td><td><a href="pages/scheduling.html">Scheduling</a></td><td>provider_slots, appointments, idempotency_keys, appointment_status_history, waitlist_entries, outbox</td></tr><tr><td><code>visit_db</code></td><td><a href="pages/visit.html">Visit</a></td><td>visits, visit_state_history, outbox</td></tr><tr><td><code>billing_db</code></td><td><a href="pages/billing.html">Billing</a></td><td>billing_records, billing_status_history</td></tr><tr><td><code>analytics_db</code></td><td><a href="pages/analytics.html">Analytics</a></td><td>processed_events, patients, appointments, visits_completed + 5 views</td></tr><tr><td>MongoDB</td><td><a href="pages/mongodb.html">shared</a></td><td>audit_log, notification_deliveries, notification_provider_calls, notification_appointment_state</td></tr></tbody></table></div><p>No foreign key crosses a service; cross-service references are plain UUIDs validated at write time. See the <a href="pages/postgresql.html#cross-service-erd-id-only-references">cross-service ERD</a>.</p></section><section id="technology-stack"><h2>Technology stack</h2><div class="tbl"><table class=""><thead><tr><th>Concern</th><th>Technology</th></tr></thead><tbody><tr><td>API framework</td><td>Python · FastAPI + Pydantic v2 · gunicorn/uvicorn</td></tr><tr><td>System of record</td><td>PostgreSQL 15 · SQLAlchemy 2.0 async · asyncpg · Alembic</td></tr><tr><td>NoSQL</td><td>MongoDB 8 (audit, delivery log)</td></tr><tr><td>Cache / revocation</td><td>Redis 8</td></tr><tr><td>Auth</td><td>RS256 JWT + JWKS · bcrypt · custom RBAC</td></tr><tr><td>Workflows</td><td>Temporal (<code>temporalio</code> 1.34.0)</td></tr><tr><td>Events</td><td>Kafka 7.6.13 (KRaft) + Schema Registry · Avro · Debezium 3.7.1</td></tr><tr><td>Background jobs</td><td>Celery 5.6.3 on RabbitMQ 4.3</td></tr><tr><td>Observability</td><td>OpenTelemetry → Jaeger · Prometheus + Grafana</td></tr><tr><td>DevOps</td><td>Docker · Docker Compose (<code>infra/docker-compose.yml</code>) · k6 load tests</td></tr></tbody></table></div></section><section id="key-design-decisions"><h2>Key design decisions</h2><div class="tbl"><table class=""><thead><tr><th>Decision</th><th>Choice</th><th>Why</th></tr></thead><tbody><tr><td>Service cut (D-01)</td><td>Database per service</td><td>Clear bounded contexts; PHI confined to Patient</td></tr><tr><td>Cross-service integrity (D-05/D-06)</td><td>Synchronous owner check at write time, 422/503, no cascade</td><td>Simplest correct option; event-fed local copies not built (D-08 open)</td></tr><tr><td>Booking API</td><td>202 + <code>Idempotency-Key</code> stored in Postgres</td><td>A saga can take seconds; the key survives a Redis flush</td></tr><tr><td>Double-booking</td><td>Partial unique index + slot hold</td><td>The database, not the workflow, is the final arbiter</td></tr><tr><td>Orchestration</td><td>Temporal for sagas, Celery for single-step jobs</td><td>Durable execution, replay, compensation, Schedules</td></tr><tr><td>Outbox relay</td><td>CDC with Debezium</td><td>No relay code in services; WAL ordering</td></tr><tr><td>Reminders</td><td>Temporal timers + Celery delivery</td><td>Cancellable and movable by signal</td></tr><tr><td>Analytics projections</td><td>Kafka consumer, not Celery (EVENT-04 deviation)</td><td>Idempotency claim in the same DB transaction</td></tr></tbody></table></div></section><section id="local-ports"><h2>Local ports</h2><div class="tbl"><table class=""><thead><tr><th>Service</th><th>Port</th><th>Service</th><th>Port</th></tr></thead><tbody><tr><td><strong>API Gateway</strong></td><td>8000</td><td>Temporal / UI</td><td>7233 / 8080</td></tr><tr><td>PostgreSQL</td><td>5433</td><td>Jaeger UI</td><td>16686</td></tr><tr><td>MongoDB</td><td>27017</td><td>Prometheus</td><td>9090</td></tr><tr><td>Redis</td><td>6379</td><td>Grafana</td><td>3000</td></tr><tr><td>RabbitMQ / mgmt</td><td>5672 / 15672</td><td>Kafka / Schema Registry</td><td>9092 / 8081</td></tr></tbody></table></div></section><section id="known-limitations"><h2>Known limitations</h2><ul><li>Load NFR-01..05 not met on the single-instance laptop stack (NFR-07 contention met).</li><li>Audit after a committed step is best effort; moving audit into the outbox is deferred.</li><li>No authentication on the dev Kafka/Connect network; containers run as root; <code>temporalio/auto-setup</code> is dev-only.</li><li>The schedule-change poller Schedule is paused on the live Temporal server by user decision.</li><li>No retention on topics, outbox tables, <code>processed_events</code> or notification collections.</li></ul></section>
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#overview">Overview</a><a href="#system-architecture">System architecture</a><a href="#architecture-layers">Architecture layers</a><a href="#request-flow">Request flow</a><a href="#end-to-end-booking-flow">End-to-end booking flow</a><a href="#appointment-lifecycle">Appointment lifecycle</a><a href="#event-driven-processing">Event-driven processing</a><a href="#visit-completion-flow">Visit completion flow</a><a href="#component-catalog">Component catalog</a><a href="#data-ownership">Data ownership</a><a href="#technology-stack">Technology stack</a><a href="#key-design-decisions">Key design decisions</a><a href="#local-ports">Local ports</a><a href="#known-limitations">Known limitations</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

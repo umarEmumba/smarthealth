@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions PB-1 to PB-9 · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink active" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>References</span> / <span>Decisions PB-1 to PB-9</span></div>
+<header class="pagehead lib">
+  <span class="kind">Reference</span>
+  <h1>Decisions PB-1 to PB-9</h1>
+  <p class="lede">The nine Week 4 stack decisions, judged against the mandated stack. Full alternatives, assumptions and evidence are in <code>docs/knowledge-retrieval-decisions.md</code>.</p>
+</header>
+<div class="glance"><div><span>Source</span><strong><code>docs/knowledge-retrieval-decisions.md</code></strong></div><div><span>Count</span><strong>9</strong></div><div><span>Owner-decided</span><strong>PB-2, PB-5, parts of PB-3/8/9</strong></div><div><span>Pending acceptance</span><strong>PB-1, 4, 6, 7 and parts of others</strong></div></div>
+<section id="summary"><h2>Summary</h2><div class="tbl"><table class=""><thead><tr><th>ID</th><th>Decision</th><th>Outcome</th><th>Main tradeoff</th></tr></thead><tbody><tr><td>PB-1</td><td>Vector store</td><td>pgvector in the existing Postgres, own <code>knowledge_db</code></td><td>blocking image swap; live HNSW recall below floors</td></tr><tr><td>PB-2</td><td>Embedding model</td><td>local all-MiniLM-L6-v2, 384 dims</td><td>256-token window; model change = full re-embed</td></tr><tr><td>PB-3</td><td>Retrieval code</td><td>own SQL + pgvector, <code>langchain-core</code> adapter</td><td>more own code; adapter untested in a graph</td></tr><tr><td>PB-4</td><td>Orchestration</td><td>Temporal for ingestion and sync</td><td>extra worker; idle drain history</td></tr><tr><td>PB-5</td><td>Embedder topology</td><td>separate memory-capped container</td><td>network hop; 503 when down</td></tr><tr><td>PB-6</td><td>De-identification</td><td>policy and vocabulary only, no appointment/slot/patient data</td><td>no slot-level answers</td></tr><tr><td>PB-7</td><td>Availability</td><td>weekly templates as sentences</td><td>template creation emits no event</td></tr><tr><td>PB-8</td><td>Authorization</td><td>role + clinic predicates in the same SQL statement</td><td>OD-2 clinic-unbound patient exception</td></tr><tr><td>PB-9</td><td>Freshness</td><td>scheduled sync + Kafka change signal</td><td>full re-walk each round; Debezium leg unverified</td></tr></tbody></table></div></section><section id="context-the-defined-stack"><h2>Context: the defined stack</h2><p>Mandated: Python, FastAPI, PostgreSQL, a NoSQL DB, Redis, Celery + RabbitMQ, Kafka + Schema Registry, Temporal, Docker Compose, Prometheus/Grafana/Jaeger/OpenTelemetry. The Part B statement adds LangGraph/LangChain, an LLM provider and a Vector DB; LangGraph and the LLM provider are Week 5 and not built here.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip infra" href="knowledge-db.html">knowledge_db (pgvector)</a><a class="chip service" href="embedder.html">embedder</a><a class="chip service" href="knowledge.html">knowledge (API)</a><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#summary">Summary</a><a href="#context-the-defined-stack">Context: the defined stack</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

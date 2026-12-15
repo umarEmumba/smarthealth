@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrieval NFRs (KNFR) · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink active" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>References</span> / <span>Retrieval NFRs (KNFR)</span></div>
+<header class="pagehead lib">
+  <span class="kind">Reference</span>
+  <h1>Retrieval NFRs (KNFR)</h1>
+  <p class="lede">Four quantified requirements, single-sourced in <code>loadtest/knowledge_nfr.json</code> and measured on 2026-12-14 on one laptop-class host. A missed target is recorded as missed; no floor was lowered.</p>
+</header>
+<div class="glance"><div><span>Registry</span><strong><code>loadtest/knowledge_nfr.json</code></strong></div><div><span>Page</span><strong><code>docs/knowledge-nfr.md</code></strong></div><div><span>Met</span><strong>KNFR-01, KNFR-03</strong></div><div><span>Not met</span><strong>KNFR-02, KNFR-04</strong></div><div><span>Demand model</span><strong>≈4.2 searches/s at peak</strong></div><div><span>Host</span><strong>Docker Desktop VM, 8 CPU, 7.65 GiB</strong></div></div>
+<section id="results"><h2>Results</h2><div class="tbl"><table class=""><thead><tr><th>ID</th><th>Requirement</th><th>Target</th><th>Measured</th><th>Verdict</th></tr></thead><tbody><tr><td>KNFR-01</td><td>Search latency</td><td>p95 ≤ 200 ms, p99 ≤ 500 ms, errors ≤ 1% at 4 rps</td><td>p95 67.8 / 53.2 / 51.0 ms; p99 245.2 / 284.5 / 152.5 ms; 0 errors</td><td>met</td></tr><tr><td>KNFR-02</td><td>Golden relevance (live index)</td><td>hit@3 0.85, hit@5 0.9, MRR 0.75</td><td>0.6389 / 0.6944 / 0.5542; 17 of 36 abstained</td><td>not met</td></tr><tr><td>KNFR-03</td><td>Ingest throughput</td><td>≥ 10 chunks/embed-s; rounds within 60 s</td><td>55.1 chunks/s; 98.5% of rounds within 60 s</td><td>met</td></tr><tr><td>KNFR-04</td><td>Freshness</td><td>event ≤ 120 s; scheduled ≤ 960 s</td><td>43.8 s / 13.8 s (single samples); 68 of required 90 full rounds in 24 h</td><td>not met</td></tr></tbody></table></div></section><section id="why-the-misses"><h2>Why the misses</h2><ul><li><strong>KNFR-02</strong>: the leading suspect is the live ANN-vs-exact overlap (≈0.614 at ef_search 40); unproven. Exact mode or a REINDEX is an owner decision (D-16). Clean-store Phase 6 scores were 0.889 / 0.972 / 0.800.</li><li><strong>KNFR-04</strong>: the full Schedule had only run ~14 h of the 24 h window, so the cadence rule could not be met; the 900 s wait is derived, not observed.</li></ul></section><section id="known-limits"><h2>Known limits</h2><ul><li>1,691 catalog entities fail the name-safety rule and are not indexed (deliberate).</li><li>Embedder-outage and slow-stage drills not run.</li><li>Debezium leg unverified; event path timed from the Kafka produce.</li><li>Gateway per-client budget caps single-client load near 5 rps.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip infra" href="observability.html">Retrieval observability</a><a class="chip service" href="knowledge.html">knowledge (API)</a><a class="chip worker" href="knowledge-consumer.html">knowledge-consumer</a><a class="chip lib" href="traceability.html">PRD &amp; traceability</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#results">Results</a><a href="#why-the-misses">Why the misses</a><a href="#known-limits">Known limits</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knowledge-worker · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink active" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Worker / consumers</span> / <span>knowledge-worker</span></div>
+<header class="pagehead worker">
+  <span class="kind">Worker / consumer</span>
+  <h1>knowledge-worker</h1>
+  <p class="lede">Temporal worker on <code>knowledge-tq</code> that runs ingestion (corpus PDFs and catalog records) and the catalog sync, and registers the two sync Schedules. Every run writes a new generation and activates it in one transaction.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>knowledge-worker</code> (memory 384m)</strong></div><div><span>Entry point</span><strong><code>python -m services.knowledge.worker</code></strong></div><div><span>Task queue</span><strong><code>knowledge-tq</code></strong></div><div><span>Workflows</span><strong>IngestCorpus · IngestDocument · IngestCatalog · CatalogSync</strong></div><div><span>Schedules</span><strong>drain 30 s · full 900 s</strong></div><div><span>Health</span><strong>heartbeat file; never runs migrations</strong></div></div>
+<section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    CLI[&quot;ingest_cli (admin)&quot;]
+    TMP[&quot;Temporal&lt;br/&gt;knowledge-tq&quot;]
+    KW[&quot;knowledge-worker&quot;]
+    ORG[&quot;Organization export routes&quot;]
+    PRV[&quot;Provider export routes&quot;]
+    EMB[&quot;embedder&quot;]
+    KDB[(&quot;knowledge_db (pgvector)&quot;)]
+    CLI --&gt;|&quot;start ingest-corpus&quot;| TMP
+    TMP --&gt;|&quot;poll knowledge-tq&quot;| KW
+    KW -.-&gt;|&quot;GET /internal/catalog/* (service token)&quot;| ORG
+    KW -.-&gt;|&quot;GET /internal/catalog/*&quot;| PRV
+    KW --&gt;|&quot;embed batches&quot;| EMB
+    KW --&gt;|&quot;generations · chunks · dirty markers&quot;| KDB
+    class CLI ext
+    click TMP &quot;temporal.html&quot; &quot;Open Temporal&lt;br/&gt;knowledge-tq&quot;
+    class TMP infra
+    class KW center
+    click ORG &quot;catalog-export.html&quot; &quot;Open Organization export routes&quot;
+    class ORG infra
+    click PRV &quot;catalog-export.html&quot; &quot;Open Provider export routes&quot;
+    class PRV infra
+    click EMB &quot;embedder.html&quot; &quot;Open embedder&quot;
+    class EMB svc
+    click KDB &quot;knowledge-db.html&quot; &quot;Open knowledge_db (pgvector)&quot;
+    class KDB db
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="ingestion-data-flow"><h2>Ingestion data flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant CLI as ingest_cli or Schedule
+    participant T as Temporal (knowledge-tq)
+    participant W as knowledge-worker
+    participant SRC as PDFs / catalog export routes
+    participant E as embedder
+    participant DB as knowledge_db
+    CLI-&gt;&gt;T: start ingest-corpus (one shared id = one writer)
+    T-&gt;&gt;W: IngestCorpusWorkflow plans the run
+    W-&gt;&gt;T: child workflow per document and per catalog entity type
+    T-&gt;&gt;W: IngestDocumentWorkflow / IngestCatalogWorkflow
+    W-&gt;&gt;SRC: parse PDF (strip furniture) or GET /internal/catalog/* (service token)
+    W-&gt;&gt;W: chunk by doc type within 200 tokens, PHI guard, content hash
+    W-&gt;&gt;DB: stage a building generation (unchanged chunks carried over by hash)
+    W-&gt;&gt;E: embed new/changed chunks in batches of at most 32
+    W-&gt;&gt;DB: write vectors
+    W-&gt;&gt;DB: ONE tx: building -&gt; active, previous active -&gt; retired
+    Note over W,DB: a failed or killed run never flips, so the previous generation stays visible</pre></figure><div class="tbl"><table class=""><thead><tr><th>Step</th><th>Detail</th></tr></thead><tbody><tr><td>Corpus</td><td><code>data/corpus/manifest.json</code> lists seeded synthetic PDFs; a page with no text layer fails loudly</td></tr><tr><td>Chunking</td><td>by document type (catalogue, policy, FAQ, bios) within <code>BUDGET_CEILING</code> 200 tokens; provenance: document id, ordinal, page, section</td></tr><tr><td>Catalog records</td><td>clinics, departments, providers, availability templates → one text record per entity; no appointment, slot or patient field (PB-6)</td></tr><tr><td>PHI guard</td><td><code>phi_guard.py</code> refuses patient-shaped strings and reports only the pattern kind; renderers use field allow-lists</td></tr><tr><td>Content hash</td><td>text + <code>CHUNKER_VERSION</code> + model + audience + clinic + page → unchanged chunks are not re-embedded; a model change re-embeds everything</td></tr><tr><td>Retention</td><td><code>RETIRED_KEEP</code>: documents keep 1 retired generation, catalog keeps 0</td></tr></tbody></table></div></section><section id="workflows-and-activities"><h2>Workflows and activities</h2><div class="tbl"><table class=""><thead><tr><th>Workflow</th><th>Role</th></tr></thead><tbody><tr><td><code>IngestCorpusWorkflow</code></td><td>id <code>ingest-corpus</code> shared by CLI and Schedules → never two writers</td></tr><tr><td><code>IngestDocumentWorkflow</code></td><td>one PDF: prepare → stage → embed → activate → record status</td></tr><tr><td><code>IngestCatalogWorkflow</code></td><td>one catalog entity type from the export routes</td></tr><tr><td><code>CatalogSyncWorkflow</code></td><td>drain or full round; begin/finish bookkeeping on dirty markers</td></tr></tbody></table></div><p>Activities: plan_run, prepare_document, stage_document, embed_chunks, activate_generation, record_status, stage_catalog, retire_source, audit_run, sync_begin, sync_finish. Activities exchange ids, hashes and counts — chunk text and vectors never enter Temporal history.</p></section><section id="catalog-sync-freshness"><h2>Catalog sync (freshness)</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    P[&quot;Provider edit&lt;br/&gt;template update/deactivate,&lt;br/&gt;provider deactivate&quot;] --&gt; OB[(&quot;Provider outbox&quot;)]
+    OB --&gt;|&quot;Debezium (leg unverified, OD-7-3)&quot;| KT[&quot;smarthealth.provider.events&quot;]
+    KT --&gt; KC[&quot;knowledge-consumer&lt;br/&gt;group knowledge-index&quot;]
+    KC --&gt;|&quot;claim event id + mark provider&lt;br/&gt;in ONE transaction&quot;| DS[(&quot;dirty_sources&quot;)]
+    S1([&quot;Schedule knowledge-catalog-sync-drain&lt;br/&gt;every 30 s&quot;]) --&gt; SW[&quot;CatalogSyncWorkflow&quot;]
+    S2([&quot;Schedule knowledge-catalog-sync-full&lt;br/&gt;every 900 s&quot;]) --&gt; SW
+    DS --&gt;|&quot;due after 20 s debounce&lt;br/&gt;or 120 s max wait&quot;| SW
+    SW --&gt;|&quot;re-read content&quot;| EX[&quot;Organization / Provider&lt;br/&gt;/internal/catalog/*&quot;]
+    SW --&gt;|&quot;re-embed only changed hashes,&lt;br/&gt;activate generation&quot;| KDB[(&quot;knowledge_db&quot;)]
+    KC -.-&gt;|&quot;poison / exhausted&quot;| DLQ[&quot;smarthealth.dlq.knowledge-index&quot;]
+    click KC &quot;knowledge-consumer.html&quot;
+    click SW &quot;knowledge-worker.html&quot;
+    click EX &quot;catalog-export.html&quot;
+    click KDB &quot;knowledge-db.html&quot;
+    click KT &quot;kafka.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class KC,SW w</pre></figure><div class="tbl"><table class=""><thead><tr><th>Schedule</th><th>Interval</th><th>Purpose</th></tr></thead><tbody><tr><td><code>knowledge-catalog-sync-drain</code></td><td><code>KNOWLEDGE_SYNC_DRAIN_INTERVAL_SECONDS</code> 30 s</td><td>re-embed providers whose dirty marker is due (debounce 20 s, max wait 120 s)</td></tr><tr><td><code>knowledge-catalog-sync-full</code></td><td><code>KNOWLEDGE_SYNC_FULL_INTERVAL_SECONDS</code> 900 s</td><td>re-walk every export; backstop for lost/never-emitted events</td></tr></tbody></table></div><p>Both use overlap policy <code>SKIP</code> and are registered idempotently at worker start. A burst of events for one provider costs one round and one embed.</p></section><section id="admin-cli"><h2>Admin CLI</h2><pre class="code"><code># full run (corpus + catalog), prints one JSON object with ids, statuses and counts
+docker compose -f infra/docker-compose.yml exec knowledge-worker python -m services.knowledge.ingest_cli
+# one document
+docker compose -f infra/docker-compose.yml exec knowledge-worker python -m services.knowledge.ingest_cli --document ID</code></pre></section><section id="recovery"><h2>Recovery</h2><p><code>tests/knowledge/ingest/test_kill_recovery.py</code> kills the worker at three crash points and checks the active chunk set is unchanged: a staged generation is never lost and an activity retry cannot duplicate rows.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip infra" href="temporal.html">Temporal in Part B</a><a class="chip infra" href="knowledge-db.html">knowledge_db (pgvector)</a><a class="chip service" href="embedder.html">embedder</a><a class="chip infra" href="catalog-export.html">Catalog export routes</a><a class="chip worker" href="knowledge-consumer.html">knowledge-consumer</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#context">Context</a><a href="#ingestion-data-flow">Ingestion data flow</a><a href="#workflows-and-activities">Workflows and activities</a><a href="#catalog-sync-freshness">Catalog sync (freshness)</a><a href="#admin-cli">Admin CLI</a><a href="#recovery">Recovery</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

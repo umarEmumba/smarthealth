@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>embedder · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink active" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Services</span> / <span>embedder</span></div>
+<header class="pagehead service">
+  <span class="kind">Service</span>
+  <h1>embedder</h1>
+  <p class="lede">A separate, memory-capped container that serves the local embedding model (<code>all-MiniLM-L6-v2</code>, 384 dimensions, ONNX) over <code>POST /embed</code>. The model is baked into the image at build time; nothing is downloaded at runtime and no text leaves the machine.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>embedder</code> (memory 768m, no host port)</strong></div><div><span>Code</span><strong><code>services/embedder/</code>, <code>libs/embedding.py</code></strong></div><div><span>Model</span><strong><code>sentence-transformers/all-MiniLM-L6-v2</code></strong></div><div><span>Dimension</span><strong>384</strong></div><div><span>Threads / batch</span><strong><code>EMBEDDER_THREADS</code>=2, <code>EMBEDDER_BATCH_SIZE</code>=8</strong></div><div><span>Offline</span><strong><code>HF_HUB_OFFLINE=1</code></strong></div></div>
+<section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    KAPI[&quot;knowledge API&quot;]
+    EMB[&quot;embedder&quot;]
+    KW[&quot;knowledge-worker&quot;]
+    OBS[&quot;Prometheus · Grafana · Jaeger&quot;]
+    KAPI --&gt;|&quot;query vector (2 s, 1 attempt)&quot;| EMB
+    KW --&gt;|&quot;chunk vectors (≤32 per call)&quot;| EMB
+    EMB -.-&gt;|&quot;embedder_* metrics&quot;| OBS
+    click KAPI &quot;knowledge.html&quot; &quot;Open knowledge API&quot;
+    class KAPI svc
+    class EMB center
+    click KW &quot;knowledge-worker.html&quot; &quot;Open knowledge-worker&quot;
+    class KW worker
+    click OBS &quot;observability.html&quot; &quot;Open Prometheus · Grafana · Jaeger&quot;
+    class OBS infra
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="why-a-separate-container-pb-5"><h2>Why a separate container (PB-5)</h2><ul><li>A hard memory limit and thread caps stop the model starving other services; the model's memory stays out of the API workers.</li><li>Topology rule D-08: projected 72.9% of the Docker VM against an 83% band; realised 61.16% with 30 containers idle.</li><li>Cost: one more container and a network hop (MiniLM p95 3.78 ms at the limits). When it is down, search answers 503 — there is no in-process fallback.</li></ul></section><section id="why-this-model-pb-2"><h2>Why this model (PB-2)</h2><div class="tbl"><table class=""><thead><tr><th>Candidate</th><th>Throughput (chunks/s)</th><th>Peak RSS</th><th>hit@1</th><th>Outcome</th></tr></thead><tbody><tr><td>all-MiniLM-L6-v2</td><td>25.54</td><td>346.5 MiB</td><td>18</td><td><strong>chosen</strong> (owner, 2026-12-07)</td></tr><tr><td>bge-small-en-v1.5</td><td>14.80 (under the 15 threshold)</td><td>298.6 MiB</td><td>17</td><td>rejected</td></tr></tbody></table></div><div class="callout warn">Code-default drift: the Dockerfile <code>ARG</code> defaults and <code>services/embedder/config.py</code> still say <code>bge-small-en-v1.5</code>. The <strong>shipped</strong> model is set by the Compose build args <code>MODEL_NAME</code>, <code>MODEL_REPO</code>, <code>MODEL_REVISION</code>, <code>MODEL_FILES</code>.</div></section><section id="contract"><h2>Contract</h2><ul><li>A reply whose model differs from the configured one is rejected by the client, so a mismatch fails every search.</li><li>The 256-token window is why chunks are capped near 200 tokens.</li><li>Metrics: <code>embedder_requests_total</code>, <code>embedder_embed_seconds</code>, <code>embedder_texts_total</code>, <code>embedder_truncated_total</code>.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="knowledge.html">knowledge (API)</a><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a><a class="chip lib" href="runbook.html">Runbook: re-embed &amp; roll back</a><a class="chip lib" href="decisions.html">Decisions PB-1 to PB-9</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#context">Context</a><a href="#why-a-separate-container-pb-5">Why a separate container (PB-5)</a><a href="#why-this-model-pb-2">Why this model (PB-2)</a><a href="#contract">Contract</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

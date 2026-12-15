@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knowledge (API) · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink active" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Services</span> / <span>knowledge (API)</span></div>
+<header class="pagehead service">
+  <span class="kind">Service</span>
+  <h1>knowledge (API)</h1>
+  <p class="lede">The Part B search service behind the gateway prefix <code>/api/knowledge</code>. It embeds the query through the embedder and runs <strong>one</strong> scoped SQL statement over pgvector, returning cited chunks limited to what the caller's role and clinic may see.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>knowledge</code> (memory 384m)</strong></div><div><span>Code</span><strong><code>services/knowledge/</code></strong></div><div><span>Database</span><strong><code>knowledge_db</code> (role <code>knowledge_svc</code>)</strong></div><div><span>Gateway prefix</span><strong><code>/api/knowledge</code></strong></div><div><span>Calls</span><strong>embedder, knowledge_db</strong></div><div><span>Migrations</span><strong>run at API start (Alembic)</strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li><code>POST /api/knowledge/search</code>: scored, cited chunks (text, score, ordinal, document id, title, page, section) plus an advisory <code>abstain</code> flag. Never returns vectors.</li><li><code>GET /api/knowledge/status</code>: database, <code>vector</code> extension version and an embedder probe (any authenticated user).</li><li>Verifies RS256 tokens locally from Identity's JWKS like every Part A service; all four roles may call search — role and clinic <strong>scope</strong> the results, they do not gate the route.</li><li>Enforces input bounds and answers 503 when the embedder or database cannot answer.</li><li>Never imports the LangChain retriever, never talks to Kafka, Temporal or the catalog services.</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    CL[&quot;Client&lt;br/&gt;role-scoped token&quot;]
+    GW[&quot;API Gateway&quot;]
+    KAPI[&quot;knowledge API&quot;]
+    ID[&quot;Identity (JWKS, service tokens)&quot;]
+    EMB[&quot;embedder&quot;]
+    KDB[(&quot;knowledge_db (pgvector)&quot;)]
+    OBS[&quot;Prometheus · Grafana · Jaeger&quot;]
+    CL --&gt;|&quot;Bearer JWT&quot;| GW
+    GW --&gt;|&quot;/api/knowledge&quot;| KAPI
+    KAPI -.-&gt;|&quot;JWKS&quot;| ID
+    KAPI --&gt;|&quot;embed the query&quot;| EMB
+    KAPI --&gt;|&quot;one scoped statement&quot;| KDB
+    KAPI -.-&gt;|&quot;metrics · spans&quot;| OBS
+    class CL ext
+    click GW &quot;../../part-a-docs/pages/gateway.html&quot; &quot;Open API Gateway&quot;
+    class GW ext
+    class KAPI center
+    click ID &quot;../../part-a-docs/pages/identity.html&quot; &quot;Open Identity (JWKS, service tokens)&quot;
+    class ID ext
+    click EMB &quot;embedder.html&quot; &quot;Open embedder&quot;
+    class EMB svc
+    click KDB &quot;knowledge-db.html&quot; &quot;Open knowledge_db (pgvector)&quot;
+    class KDB db
+    click OBS &quot;observability.html&quot; &quot;Open Prometheus · Grafana · Jaeger&quot;
+    class OBS infra
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre><figcaption>Click a box to open it. Gateway and Identity open the Part A docs.</figcaption></figure></section><section id="search-flow"><h2>Search flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant GW as Gateway
+    participant K as knowledge API
+    participant E as embedder
+    participant DB as knowledge_db (pgvector)
+    U-&gt;&gt;GW: POST /api/knowledge/search {query, k}
+    GW-&gt;&gt;K: forward (no JWT check at the edge)
+    K-&gt;&gt;K: verify RS256 token (JWKS), bounds (500 chars, k at most 20, 8 KiB body)
+    K-&gt;&gt;K: resolve scope from role + clinic claims
+    alt out of scope or malformed claim
+        K--&gt;&gt;U: 403 before any embedding
+    end
+    K-&gt;&gt;E: POST /embed (one attempt, 2 s timeout)
+    alt embedder or DB unavailable
+        K--&gt;&gt;U: 503 search unavailable + Retry-After
+    end
+    K-&gt;&gt;DB: ONE statement: audience + clinic predicates + active-generation join + ORDER BY cosine distance LIMIT k
+    Note over K,DB: ann mode = HNSW with iterative scan, ef_search per transaction. Short answer re-runs as exact scan
+    DB--&gt;&gt;K: chunks with page, section, ordinal
+    K--&gt;&gt;U: cited results, score = 1 - cosine distance, abstain flag (never vectors, never logged query text)</pre></figure></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead><tbody><tr><td>POST</td><td><code>/api/knowledge/search</code></td><td><code>{query, k, clinic_id?}</code>; any role</td></tr><tr><td>GET</td><td><code>/api/knowledge/status</code></td><td>db, vector extension, embedder probe</td></tr></tbody></table></div><div class="tbl"><table class=""><thead><tr><th>Bound</th><th>Setting</th><th>Default</th></tr></thead><tbody><tr><td>Query length</td><td><code>KNOWLEDGE_SEARCH_QUERY_MAX_CHARS</code></td><td>500 characters (longer than the model window → 422 <code>query_too_long</code>)</td></tr><tr><td>k</td><td><code>KNOWLEDGE_SEARCH_K_DEFAULT</code> / <code>_K_MAX</code></td><td>5 / 20</td></tr><tr><td>Body</td><td><code>KNOWLEDGE_SEARCH_MAX_BODY_BYTES</code></td><td>8 KiB</td></tr><tr><td>Embed timeout</td><td><code>KNOWLEDGE_SEARCH_EMBED_TIMEOUT_SECONDS</code></td><td>2 s, one attempt</td></tr><tr><td>Mode</td><td><code>KNOWLEDGE_SEARCH_MODE</code></td><td><code>ann</code> (HNSW, exact fallback) or <code>exact</code></td></tr><tr><td>HNSW</td><td><code>KNOWLEDGE_HNSW_EF_SEARCH</code></td><td>40</td></tr><tr><td>Abstain</td><td><code>KNOWLEDGE_ABSTAIN_THRESHOLD</code></td><td>calibrated on the shipped model</td></tr></tbody></table></div></section><section id="rbac-and-clinic-scope-pb-8"><h2>RBAC and clinic scope (PB-8)</h2><div class="tbl"><table class=""><thead><tr><th>Role</th><th>Audiences visible</th><th>Clinic scope</th></tr></thead><tbody><tr><td><code>patient</code></td><td>public</td><td>token clinic + network-wide rows; with no clinic claim, public rows of every clinic (OD-2 exception)</td></tr><tr><td><code>provider</code></td><td>public, staff</td><td>token clinic + network-wide rows; no claim → network-wide only</td></tr><tr><td><code>front_desk</code></td><td>public, staff</td><td>token clinic + network-wide rows; no claim → network-wide only</td></tr><tr><td><code>admin</code></td><td>public, staff, admin</td><td>every clinic by default; a requested clinic gives that clinic + network-wide rows</td></tr></tbody></table></div><ul><li>Role and clinic come from the <strong>verified token</strong>, never the body; a request may only add a requested clinic.</li><li>A role outside the four is denied; a malformed clinic claim fails closed (403); a non-admin asking for another clinic gets 403 <code>clinic not in scope</code> before any embedding.</li><li>Audience predicate (<code>SCOPE_PREDICATE</code>), clinic predicate and <code>ACTIVE_JOIN</code> sit in the same <code>SELECT</code> as <code>ORDER BY embedding &lt;=&gt; query LIMIT k</code>. A post-filter would shrink or empty results, and HNSW also indexes building/retired rows, so the join is mandatory.</li><li>The table above is held equal to <code>ROLE_AUDIENCES</code> in <code>services/knowledge/scope.py</code> by a test.</li></ul></section><section id="privacy-rules"><h2>Privacy rules</h2><ul><li>The query text is never logged or traced; spans carry <code>search.k</code>, <code>search.role</code>, <code>search.result_count</code>, <code>search.mode</code>, <code>search.fallback</code>, <code>search.outcome</code> only.</li><li>Metric labels come from fixed sets (stages, outcomes, four roles) — never from a request.</li></ul></section><section id="langchain-adapter-pb-3"><h2>LangChain adapter (PB-3)</h2><p><code>services/knowledge/retriever.py</code> wraps the same search service as a <code>langchain-core</code> <code>BaseRetriever</code> for the Week 5 assistant. It is async-only, takes a <code>Principal</code> (never a raw token), refuses to run when a LangSmith/LangChain tracing variable is set, and is installed only through the <code>retriever</code> extra — never in a service image.</p></section><section id="erd-knowledge-db"><h2>ERD — knowledge_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    GENERATIONS ||--o{ CHUNKS : &quot;chunks.generation_id, FK, ON DELETE CASCADE&quot;
+    GENERATIONS {
+        uuid id PK
+        text source_kind
+        text source_id
+        text status
+        timestamptz created_at
+        timestamptz activated_at
+        jsonb candidate_keys
+    }
+    DOCUMENTS {
+        uuid id PK
+        text source_kind
+        text source_id
+        text title
+        text audience
+        uuid clinic_id
+        char64 content_hash
+        text last_status
+    }
+    CHUNKS {
+        uuid id PK
+        uuid generation_id FK
+        text document_id
+        text ordinal
+        int page
+        text section
+        uuid clinic_id
+        text audience
+        text model
+        smallint dimension
+        text chunker_version
+        char64 content_hash
+        text text
+        int token_count
+        vector384 embedding
+    }
+    DIRTY_SOURCES {
+        text source_type PK
+        uuid source_id PK
+        timestamptz first_marked_at
+        timestamptz last_marked_at
+        int event_count
+    }
+    PROCESSED_EVENTS {
+        uuid event_id PK
+        text consumer PK
+        timestamptz processed_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (38 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>generations</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>default gen_random_uuid()</td></tr><tr><td>generations</td><td><code>source_kind</code></td><td>text</td><td></td><td>document or catalog; ck_generations_source_kind</td></tr><tr><td>generations</td><td><code>source_id</code></td><td>text</td><td></td><td>the corpus document or the catalog entity type</td></tr><tr><td>generations</td><td><code>status</code></td><td>text</td><td></td><td>building, active or retired; ck_generations_status</td></tr><tr><td>generations</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr><tr><td>generations</td><td><code>activated_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>generations</td><td><code>candidate_keys</code></td><td>jsonb</td><td></td><td>default empty list; the full key set of the run that staged it</td></tr><tr><td>documents</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>default gen_random_uuid()</td></tr><tr><td>documents</td><td><code>source_kind</code></td><td>text</td><td></td><td>ck_documents_source_kind</td></tr><tr><td>documents</td><td><code>source_id</code></td><td>text</td><td></td><td>uq_documents_source with source_kind</td></tr><tr><td>documents</td><td><code>title</code></td><td>text</td><td></td><td></td></tr><tr><td>documents</td><td><code>audience</code></td><td>text</td><td></td><td>public, staff or admin; ck_documents_audience</td></tr><tr><td>documents</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>nullable; plain id, no foreign key</td></tr><tr><td>documents</td><td><code>content_hash</code></td><td>char64</td><td></td><td>nullable</td></tr><tr><td>documents</td><td><code>last_status</code></td><td>text</td><td></td><td>nullable; ck_documents_last_status</td></tr><tr><td>chunks</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>default gen_random_uuid()</td></tr><tr><td>chunks</td><td><code>generation_id</code></td><td>uuid</td><td>FK</td><td>ix_chunks_generation_id</td></tr><tr><td>chunks</td><td><code>document_id</code></td><td>text</td><td></td><td>text key of the source document, not a foreign key</td></tr><tr><td>chunks</td><td><code>ordinal</code></td><td>text</td><td></td><td>uq_chunks_generation_key with generation_id and document_id</td></tr><tr><td>chunks</td><td><code>page</code></td><td>int</td><td></td><td>nullable; ck_chunks_page_a19</td></tr><tr><td>chunks</td><td><code>section</code></td><td>text</td><td></td><td>nullable</td></tr><tr><td>chunks</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>nullable; plain id, no foreign key</td></tr><tr><td>chunks</td><td><code>audience</code></td><td>text</td><td></td><td>public, staff or admin; ck_chunks_audience</td></tr><tr><td>chunks</td><td><code>model</code></td><td>text</td><td></td><td>embedding model that produced the vector</td></tr><tr><td>chunks</td><td><code>dimension</code></td><td>smallint</td><td></td><td>ck_chunks_dimension: dimension = 384</td></tr><tr><td>chunks</td><td><code>chunker_version</code></td><td>text</td><td></td><td></td></tr><tr><td>chunks</td><td><code>content_hash</code></td><td>char64</td><td></td><td>includes the model</td></tr><tr><td>chunks</td><td><code>text</code></td><td>text</td><td></td><td></td></tr><tr><td>chunks</td><td><code>token_count</code></td><td>int</td><td></td><td></td></tr><tr><td>chunks</td><td><code>embedding</code></td><td>vector384</td><td></td><td>vector(384), nullable only while a building generation is staged; ix_chunks_embedding_hnsw</td></tr><tr><td>dirty_sources</td><td><code>source_type</code></td><td>text</td><td>PK</td><td>provider_availability only; ck_dirty_sources_source_type</td></tr><tr><td>dirty_sources</td><td><code>source_id</code></td><td>uuid</td><td>PK</td><td>with source_type; pk_dirty_sources</td></tr><tr><td>dirty_sources</td><td><code>first_marked_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr><tr><td>dirty_sources</td><td><code>last_marked_at</code></td><td>timestamptz</td><td></td><td>default now(); ck_dirty_sources_order</td></tr><tr><td>dirty_sources</td><td><code>event_count</code></td><td>int</td><td></td><td>default 1; ck_dirty_sources_event_count</td></tr><tr><td>processed_events</td><td><code>event_id</code></td><td>uuid</td><td>PK</td><td>with consumer; processed_events_pkey</td></tr><tr><td>processed_events</td><td><code>consumer</code></td><td>text</td><td>PK</td><td>knowledge-index</td></tr><tr><td>processed_events</td><td><code>processed_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr></tbody></table></div></details><p>See <a href="knowledge-db.html">knowledge_db (pgvector)</a> for the index, constraints and generation model.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="embedder.html">embedder</a><a class="chip infra" href="knowledge-db.html">knowledge_db (pgvector)</a><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a><a class="chip lib" href="decisions.html">Decisions PB-1 to PB-9</a><a class="chip lib" href="nfrs.html">Retrieval NFRs (KNFR)</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#search-flow">Search flow</a><a href="#api-endpoints">API endpoints</a><a href="#rbac-and-clinic-scope-pb-8">RBAC and clinic scope (PB-8)</a><a href="#privacy-rules">Privacy rules</a><a href="#langchain-adapter-pb-3">LangChain adapter (PB-3)</a><a href="#erd-knowledge-db">ERD — knowledge_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

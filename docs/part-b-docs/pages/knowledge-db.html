@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>knowledge_db (pgvector) · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink active" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform & integrations</span> / <span>knowledge_db (pgvector)</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform & integration</span>
+  <h1>knowledge_db (pgvector)</h1>
+  <p class="lede">Part B's own database in the shared Postgres, now running the <code>pgvector/pgvector:0.8.7-pg15-trixie</code> image. It is a derived, rebuildable index — not a system of record — with versioned generations per source and an HNSW cosine index on 384-dimensional vectors.</p>
+</header>
+<div class="glance"><div><span>Image</span><strong><code>pgvector/pgvector:0.8.7-pg15-trixie</code></strong></div><div><span>Role</span><strong><code>knowledge_svc</code> (PUBLIC connect revoked)</strong></div><div><span>Migrations</span><strong>knowledge_0001 → 0002_chunks → 0003_freshness</strong></div><div><span>Vector</span><strong><code>vector(384)</code> + HNSW (m 16, ef_construction 64)</strong></div><div><span>Live size</span><strong>38,361 active chunks (2026-12-14)</strong></div><div><span>Foreign keys</span><strong>only <code>chunks.generation_id</code></strong></div></div>
+<section id="erd"><h2>ERD</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    GENERATIONS ||--o{ CHUNKS : &quot;chunks.generation_id, FK, ON DELETE CASCADE&quot;
+    GENERATIONS {
+        uuid id PK
+        text source_kind
+        text source_id
+        text status
+        timestamptz created_at
+        timestamptz activated_at
+        jsonb candidate_keys
+    }
+    DOCUMENTS {
+        uuid id PK
+        text source_kind
+        text source_id
+        text title
+        text audience
+        uuid clinic_id
+        char64 content_hash
+        text last_status
+    }
+    CHUNKS {
+        uuid id PK
+        uuid generation_id FK
+        text document_id
+        text ordinal
+        int page
+        text section
+        uuid clinic_id
+        text audience
+        text model
+        smallint dimension
+        text chunker_version
+        char64 content_hash
+        text text
+        int token_count
+        vector384 embedding
+    }
+    DIRTY_SOURCES {
+        text source_type PK
+        uuid source_id PK
+        timestamptz first_marked_at
+        timestamptz last_marked_at
+        int event_count
+    }
+    PROCESSED_EVENTS {
+        uuid event_id PK
+        text consumer PK
+        timestamptz processed_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (38 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>generations</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>default gen_random_uuid()</td></tr><tr><td>generations</td><td><code>source_kind</code></td><td>text</td><td></td><td>document or catalog; ck_generations_source_kind</td></tr><tr><td>generations</td><td><code>source_id</code></td><td>text</td><td></td><td>the corpus document or the catalog entity type</td></tr><tr><td>generations</td><td><code>status</code></td><td>text</td><td></td><td>building, active or retired; ck_generations_status</td></tr><tr><td>generations</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr><tr><td>generations</td><td><code>activated_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>generations</td><td><code>candidate_keys</code></td><td>jsonb</td><td></td><td>default empty list; the full key set of the run that staged it</td></tr><tr><td>documents</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>default gen_random_uuid()</td></tr><tr><td>documents</td><td><code>source_kind</code></td><td>text</td><td></td><td>ck_documents_source_kind</td></tr><tr><td>documents</td><td><code>source_id</code></td><td>text</td><td></td><td>uq_documents_source with source_kind</td></tr><tr><td>documents</td><td><code>title</code></td><td>text</td><td></td><td></td></tr><tr><td>documents</td><td><code>audience</code></td><td>text</td><td></td><td>public, staff or admin; ck_documents_audience</td></tr><tr><td>documents</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>nullable; plain id, no foreign key</td></tr><tr><td>documents</td><td><code>content_hash</code></td><td>char64</td><td></td><td>nullable</td></tr><tr><td>documents</td><td><code>last_status</code></td><td>text</td><td></td><td>nullable; ck_documents_last_status</td></tr><tr><td>chunks</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>default gen_random_uuid()</td></tr><tr><td>chunks</td><td><code>generation_id</code></td><td>uuid</td><td>FK</td><td>ix_chunks_generation_id</td></tr><tr><td>chunks</td><td><code>document_id</code></td><td>text</td><td></td><td>text key of the source document, not a foreign key</td></tr><tr><td>chunks</td><td><code>ordinal</code></td><td>text</td><td></td><td>uq_chunks_generation_key with generation_id and document_id</td></tr><tr><td>chunks</td><td><code>page</code></td><td>int</td><td></td><td>nullable; ck_chunks_page_a19</td></tr><tr><td>chunks</td><td><code>section</code></td><td>text</td><td></td><td>nullable</td></tr><tr><td>chunks</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>nullable; plain id, no foreign key</td></tr><tr><td>chunks</td><td><code>audience</code></td><td>text</td><td></td><td>public, staff or admin; ck_chunks_audience</td></tr><tr><td>chunks</td><td><code>model</code></td><td>text</td><td></td><td>embedding model that produced the vector</td></tr><tr><td>chunks</td><td><code>dimension</code></td><td>smallint</td><td></td><td>ck_chunks_dimension: dimension = 384</td></tr><tr><td>chunks</td><td><code>chunker_version</code></td><td>text</td><td></td><td></td></tr><tr><td>chunks</td><td><code>content_hash</code></td><td>char64</td><td></td><td>includes the model</td></tr><tr><td>chunks</td><td><code>text</code></td><td>text</td><td></td><td></td></tr><tr><td>chunks</td><td><code>token_count</code></td><td>int</td><td></td><td></td></tr><tr><td>chunks</td><td><code>embedding</code></td><td>vector384</td><td></td><td>vector(384), nullable only while a building generation is staged; ix_chunks_embedding_hnsw</td></tr><tr><td>dirty_sources</td><td><code>source_type</code></td><td>text</td><td>PK</td><td>provider_availability only; ck_dirty_sources_source_type</td></tr><tr><td>dirty_sources</td><td><code>source_id</code></td><td>uuid</td><td>PK</td><td>with source_type; pk_dirty_sources</td></tr><tr><td>dirty_sources</td><td><code>first_marked_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr><tr><td>dirty_sources</td><td><code>last_marked_at</code></td><td>timestamptz</td><td></td><td>default now(); ck_dirty_sources_order</td></tr><tr><td>dirty_sources</td><td><code>event_count</code></td><td>int</td><td></td><td>default 1; ck_dirty_sources_event_count</td></tr><tr><td>processed_events</td><td><code>event_id</code></td><td>uuid</td><td>PK</td><td>with consumer; processed_events_pkey</td></tr><tr><td>processed_events</td><td><code>consumer</code></td><td>text</td><td>PK</td><td>knowledge-index</td></tr><tr><td>processed_events</td><td><code>processed_at</code></td><td>timestamptz</td><td></td><td>default now()</td></tr></tbody></table></div></details><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Role</th></tr></thead><tbody><tr><td><code>generations</code></td><td>one versioned snapshot of one source; at most one <code>active</code> and one <code>building</code> per source (partial unique indexes)</td></tr><tr><td><code>documents</code></td><td>one row per corpus document / catalog entity type: title, audience, optional clinic, content hash, last status</td></tr><tr><td><code>chunks</code></td><td>one retrievable unit with provenance and its vector; upsert on <code>(generation_id, document_id, ordinal)</code></td></tr><tr><td><code>dirty_sources</code></td><td>one marker per provider touched by a change signal</td></tr><tr><td><code>processed_events</code></td><td>same-transaction idempotency claims of <code>knowledge-index</code></td></tr></tbody></table></div></section><section id="generation-lifecycle"><h2>Generation lifecycle</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; building: run stages chunks
+    building --&gt; active: ONE tx activation
+    active --&gt; retired: next activation of the same source
+    building --&gt; [*]: failed / killed run (previous stays active)
+    retired --&gt; [*]: pruned (documents keep 1, catalog keeps 0)</pre></figure></section><section id="constraints-and-index"><h2>Constraints and index</h2><ul><li><code>ix_chunks_embedding_hnsw</code>: <code>USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)</code>.</li><li>HNSW also indexes <code>building</code> and <code>retired</code> rows, so every search joins <code>generations.status = 'active'</code> in the same statement.</li><li><code>ck_chunks_dimension</code> pins <code>dimension = 384</code> — a different model dimension needs a migration and an index rebuild (a one-way door, no tooling).</li><li>Checks: <code>ck_generations_source_kind</code>, <code>ck_generations_status</code>, <code>ck_documents_audience</code>, <code>ck_chunks_audience</code>, <code>ck_chunks_page_a19</code>, <code>ck_dirty_sources_*</code>.</li><li>The <code>vector</code> extension is created at bootstrap by <code>infra/postgres-init/create-service-databases.sh</code> and only verified by <code>knowledge_0001_baseline</code>.</li></ul></section><section id="why-pgvector-pb-1"><h2>Why pgvector (PB-1)</h2><p>One fewer service: backups, roles and Compose bootstrap are reused, and the scope predicate sits in the same SQL statement as the vector ordering. Alternatives — MongoDB vector search, a separate or hosted vector DB — were rejected. Cost: the image swap needed a full logical backup and volume tarball first, and HNSW recall on the live store is below the golden floors (KNFR-02 not met; live ANN-vs-exact overlap ≈ 0.614, cause unproven).</p></section><section id="no-patient-data"><h2>No patient data</h2><p>No appointment, slot or patient-linked field is stored; <code>clinic_id</code> and catalog ids are plain references with no cross-database foreign key. Corpus and catalog content is synthetic.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="knowledge.html">knowledge (API)</a><a class="chip worker" href="knowledge-worker.html">knowledge-worker</a><a class="chip lib" href="decisions.html">Decisions PB-1 to PB-9</a><a class="chip lib" href="runbook.html">Runbook: re-embed &amp; roll back</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#erd">ERD</a><a href="#generation-lifecycle">Generation lifecycle</a><a href="#constraints-and-index">Constraints and index</a><a href="#why-pgvector-pb-1">Why pgvector (PB-1)</a><a href="#no-patient-data">No patient data</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

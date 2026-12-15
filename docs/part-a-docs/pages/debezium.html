@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kafka Connect / Debezium · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink active" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform services</span> / <span>Kafka Connect / Debezium</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform service</span>
+  <h1>Kafka Connect / Debezium</h1>
+  <p class="lede">Change-data-capture relay for the transactional outbox. One Debezium connector per producing database reads only the <code>outbox</code> table from the Postgres WAL and publishes each row to the aggregate's Kafka topic with its trace context.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>connect</code> (no host port)</strong></div><div><span>Image</span><strong><code>quay.io/debezium/connect:3.7.1.Final</code></strong></div><div><span>Connectors</span><strong>scheduling-, patient-, provider-, visit-outbox</strong></div><div><span>Slots</span><strong><code>dbz_scheduling</code>, <code>dbz_patient</code>, <code>dbz_provider</code>, <code>dbz_visit</code></strong></div><div><span>Publication</span><strong><code>dbz_outbox</code></strong></div><div><span>Role</span><strong><code>debezium</code> (replication + SELECT outbox)</strong></div></div>
+<section id="transactional-outbox-pattern"><h2>Transactional outbox pattern</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant SVC as Service (activity or API)
+    participant PG as service DB
+    participant DBZ as Debezium connector
+    participant K as Kafka topic
+    SVC-&gt;&gt;PG: BEGIN
+    SVC-&gt;&gt;PG: UPDATE state (e.g. appointment confirmed)
+    SVC-&gt;&gt;PG: INSERT outbox (deterministic id, Avro bytes, traceparent)
+    SVC-&gt;&gt;PG: COMMIT (both or neither)
+    PG--&gt;&gt;DBZ: logical decoding of outbox inserts only
+    DBZ-&gt;&gt;K: key = aggregateid, headers id / eventType / traceparent / schemaVersion
+    Note over DBZ,K: at-least-once, consumers are idempotent</pre></figure></section><section id="connector-configuration"><h2>Connector configuration</h2><ul><li>Outbox event router: topic from <code>aggregatetype</code>, key from <code>aggregateid</code>, <code>payload</code> forwarded unchanged (<code>BinaryDataConverter</code>).</li><li>Heartbeat action query every 10 s: <code>SELECT pg_logical_emit_message(true, 'smarthealth-heartbeat', …)</code> keeps quiet slots confirming WAL (provider slot went from 83 MB frozen to ~1.4 MB idle).</li><li>Registered by <code>connect-init</code> (<code>infra/connect/register-connectors.sh</code>), which polls connector <strong>and task</strong> state until RUNNING.</li></ul></section><section id="why-cdc-d-01"><h2>Why CDC (D-01)</h2><div class="tbl"><table class=""><thead><tr><th>Benefit</th><th>Cost accepted</th></tr></thead><tbody><tr><td>No relay code in any service; ordering comes from the WAL</td><td>Must operate Kafka Connect and logical replication</td></tr><tr><td>No polling load on Postgres</td><td>Replication slots retain WAL while Connect is down (capped at 2 GB)</td></tr><tr><td>Insert-only outbox doubles as replay source</td><td>Outbox tables are never pruned</td></tr></tbody></table></div><div class="callout warn">Deleting a connector does not drop its slot — drop it by hand, e.g. <code>SELECT pg_drop_replication_slot('dbz_scheduling');</code></div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip infra" href="kafka.html">Kafka + Schema Registry</a><a class="chip infra" href="postgresql.html">PostgreSQL</a><a class="chip service" href="scheduling.html">Scheduling</a><a class="chip service" href="visit.html">Visit</a><a class="chip service" href="patient.html">Patient</a><a class="chip service" href="provider.html">Provider</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#transactional-outbox-pattern">Transactional outbox pattern</a><a href="#connector-configuration">Connector configuration</a><a href="#why-cdc-d-01">Why CDC (D-01)</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

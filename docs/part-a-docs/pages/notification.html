@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification pipeline · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink active" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Notification pipeline</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Notification pipeline</h1>
+  <p class="lede">Event-driven notifications and reminders. A Kafka consumer turns appointment and visit events into Celery send tasks (RabbitMQ) and Temporal reminder workflows; the Celery worker delivers through a fake provider with two layers of dedupe in MongoDB.</p>
+</header>
+<div class="glance"><div><span>Containers</span><strong><code>notification-consumer</code>, <code>notification-celery</code>, <code>notification-temporal-worker</code></strong></div><div><span>Code</span><strong><code>services/notification/</code></strong></div><div><span>Store</span><strong>MongoDB (<code>notification_*</code>)</strong></div><div><span>Broker</span><strong>RabbitMQ vhost <code>smarthealth</code></strong></div><div><span>Task queue</span><strong><code>notification-tq</code></strong></div><div><span>Kafka group</span><strong><code>notification-trigger</code></strong></div></div>
+<section id="how-the-three-processes-fit"><h2>How the three processes fit</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    K[&quot;Kafka&lt;br/&gt;appointment + visit topics&quot;] --&gt; NC[&quot;notification-consumer&lt;br/&gt;group notification-trigger&quot;]
+    NC --&gt;|&quot;notifications.send&quot;| R[&quot;RabbitMQ&lt;br/&gt;exchange notifications&quot;]
+    R --&gt; CEL[&quot;notification-celery&lt;br/&gt;threads -c 8&quot;]
+    CEL --&gt; FP[&quot;Fake provider&quot;]
+    CEL --&gt; MG[(&quot;MongoDB&lt;br/&gt;notification_deliveries&lt;br/&gt;notification_provider_calls&quot;)]
+    NC --&gt;|&quot;start / signal reminder-id, followup-id&quot;| T[&quot;Temporal&quot;]
+    T --&gt;|&quot;notification-tq&quot;| NTW[&quot;notification-temporal-worker&quot;]
+    NTW --&gt;|&quot;timer fires → notifications.send&quot;| R
+    NC --&gt; ST[(&quot;notification_appointment_state&quot;)]
+    click NC &quot;notification-consumer.html&quot;
+    click CEL &quot;notification-celery.html&quot;
+    click NTW &quot;notification-temporal-worker.html&quot;
+    click R &quot;rabbitmq.html&quot;
+    click T &quot;temporal.html&quot;
+    click K &quot;kafka.html&quot;
+    click MG &quot;mongodb.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class NC,CEL,NTW w</pre><figcaption>Temporal owns *when*; Celery owns *delivery*.</figcaption></figure></section><section id="reaction-per-event"><h2>Reaction per event</h2><div class="tbl"><table class=""><thead><tr><th>Event</th><th>What happens</th></tr></thead><tbody><tr><td><code>appointment.booked</code></td><td>One booking notice + start <code>reminder-&lt;appointment id&gt;</code></td></tr><tr><td><code>appointment.cancelled</code></td><td>Record closed, signal reminder to stop, one cancellation notice</td></tr><tr><td><code>appointment.rescheduled</code></td><td>One reschedule notice; reminder moved with signal-with-start</td></tr><tr><td><code>appointment.checked_in</code></td><td>Stop reminder, record closed</td></tr><tr><td><code>appointment.no_show</code></td><td>Stop reminder only (no send)</td></tr><tr><td><code>visit.completed</code></td><td>Start <code>followup-&lt;visit id&gt;</code> (default 3 days later)</td></tr></tbody></table></div></section><section id="dedupe-and-guards"><h2>Dedupe and guards</h2><ul><li>Dedupe keys: <code>&lt;type&gt;:&lt;appointment id&gt;:&lt;event id&gt;</code> for event sends, <code>appointment.reminder:&lt;id&gt;:&lt;slot epoch&gt;:&lt;lead&gt;</code> for reminders, <code>visit.followup:&lt;visit id&gt;</code> for follow-ups.</li><li>Layer 1: <code>notification_deliveries</code> unique <code>dedupe_key</code> (status <code>sending → sent | failed | skipped_closed | skipped_stale</code>).</li><li>Layer 2: <code>notification_provider_calls</code> — the provider's own idempotency store; the insert <strong>is</strong> the delivery, so a replay after a crash returns the stored result.</li><li>A reminder for a closed appointment is <code>skipped_closed</code>; an event older than <code>NOTIFICATION_MAX_EVENT_AGE_MINUTES</code> (1440) is <code>skipped_stale</code>.</li></ul><div class="callout warn">A real SMS/email provider must accept an idempotency key for the same guarantee; no real provider is integrated.</div></section><section id="data-model-mongodb-collections"><h2>Data model — MongoDB collections</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    NOTIFICATION_DELIVERIES {
+        string dedupe_key UK
+        string notification_type
+        uuid patient_id
+        uuid appointment_id
+        uuid visit_id
+        uuid event_id
+        string status
+        int attempts
+        string message_id
+        bool provider_replayed
+        string last_error_type
+        datetime timestamps
+    }
+    NOTIFICATION_PROVIDER_CALLS {
+        string dedupe_key UK
+        string message_id
+        string notification_type
+        uuid patient_id
+        int attempt
+        datetime delivered_at
+    }
+    NOTIFICATION_APPOINTMENT_STATE {
+        uuid appointment_id UK
+        string closed_reason
+        datetime closed_at
+    }
+    NOTIFICATION_DELIVERIES ||..o| NOTIFICATION_PROVIDER_CALLS : &quot;same dedupe_key&quot;
+    NOTIFICATION_APPOINTMENT_STATE ||..o{ NOTIFICATION_DELIVERIES : &quot;appointment_id guard&quot;</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (21 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>notification_deliveries</td><td><code>dedupe_key</code></td><td>string</td><td>UK</td><td>ux_delivery_dedupe_key</td></tr><tr><td>notification_deliveries</td><td><code>notification_type</code></td><td>string</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>patient_id</code></td><td>uuid</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>appointment_id</code></td><td>uuid</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>visit_id</code></td><td>uuid</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>event_id</code></td><td>uuid</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>status</code></td><td>string</td><td></td><td>sending|sent|failed|skipped_closed|skipped_stale</td></tr><tr><td>notification_deliveries</td><td><code>attempts</code></td><td>int</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>message_id</code></td><td>string</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>provider_replayed</code></td><td>bool</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>last_error_type</code></td><td>string</td><td></td><td></td></tr><tr><td>notification_deliveries</td><td><code>timestamps</code></td><td>datetime</td><td></td><td></td></tr><tr><td>notification_provider_calls</td><td><code>dedupe_key</code></td><td>string</td><td>UK</td><td>ux_provider_call_dedupe_key</td></tr><tr><td>notification_provider_calls</td><td><code>message_id</code></td><td>string</td><td></td><td></td></tr><tr><td>notification_provider_calls</td><td><code>notification_type</code></td><td>string</td><td></td><td></td></tr><tr><td>notification_provider_calls</td><td><code>patient_id</code></td><td>uuid</td><td></td><td></td></tr><tr><td>notification_provider_calls</td><td><code>attempt</code></td><td>int</td><td></td><td></td></tr><tr><td>notification_provider_calls</td><td><code>delivered_at</code></td><td>datetime</td><td></td><td></td></tr><tr><td>notification_appointment_state</td><td><code>appointment_id</code></td><td>uuid</td><td>UK</td><td>ux_appointment_state_appointment_id</td></tr><tr><td>notification_appointment_state</td><td><code>closed_reason</code></td><td>string</td><td></td><td>cancelled|no_show|checked_in</td></tr><tr><td>notification_appointment_state</td><td><code>closed_at</code></td><td>datetime</td><td></td><td></td></tr></tbody></table></div></details><p>Documents carry ids, types, statuses and timestamps only; the recipient is a patient id. None of the three collections has retention.</p></section><section id="key-settings"><h2>Key settings</h2><div class="tbl"><table class=""><thead><tr><th>Setting</th><th>Default</th></tr></thead><tbody><tr><td><code>NOTIFICATION_REMINDER_LEADS_MINUTES</code></td><td>1440,120 (24 h and 2 h before)</td></tr><tr><td><code>NOTIFICATION_FOLLOWUP_DELAY_MINUTES</code></td><td>4320 (3 days)</td></tr><tr><td><code>NOTIFICATION_MAX_RETRIES</code></td><td>5</td></tr><tr><td><code>NOTIFICATION_RETRY_BACKOFF_BASE_SECONDS</code></td><td>2 (doubling)</td></tr><tr><td><code>NOTIFICATION_MAX_EVENT_AGE_MINUTES</code></td><td>1440</td></tr><tr><td><code>NOTIFICATION_CONSUMER_START</code></td><td><code>latest</code> in Compose (pins go-live offsets)</td></tr></tbody></table></div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="notification-consumer.html">notification-consumer</a><a class="chip worker" href="notification-celery.html">notification-celery</a><a class="chip worker" href="notification-temporal-worker.html">notification-temporal-worker</a><a class="chip infra" href="rabbitmq.html">RabbitMQ + Celery</a><a class="chip infra" href="temporal.html">Temporal</a><a class="chip infra" href="mongodb.html">MongoDB</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#how-the-three-processes-fit">How the three processes fit</a><a href="#reaction-per-event">Reaction per event</a><a href="#dedupe-and-guards">Dedupe and guards</a><a href="#data-model-mongodb-collections">Data model — MongoDB collections</a><a href="#key-settings">Key settings</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

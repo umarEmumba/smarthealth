@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrieval observability · SmartHealth Part B</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="../pages/knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="../pages/embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="../pages/knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="../pages/knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="../pages/catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink active" href="../pages/observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="../pages/decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="../pages/nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="../pages/runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="../pages/traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Platform & integrations</span> / <span>Retrieval observability</span></div>
+<header class="pagehead infra">
+  <span class="kind">Platform & integration</span>
+  <h1>Retrieval observability</h1>
+  <p class="lede">Four new Prometheus jobs, a provisioned Grafana dashboard <code>smarthealth-knowledge-retrieval</code> (19 panels) and Jaeger traces where one search is one connected trace — all without query text.</p>
+</header>
+<div class="glance"><div><span>Jobs</span><strong>knowledge · embedder · knowledge-worker · knowledge-consumer</strong></div><div><span>Dashboard</span><strong>"SmartHealth · Knowledge retrieval"</strong></div><div><span>Panels</span><strong>19</strong></div><div><span>Trace</span><strong><code>knowledge.search</code> → <code>.embed</code>, <code>.db</code></strong></div><div><span>Labels</span><strong>fixed sets only</strong></div><div><span>Part A page</span><strong><a href="../../part-a-docs/pages/observability.html">Observability</a></strong></div></div>
+<section id="metrics"><h2>Metrics</h2><div class="tbl"><table class=""><thead><tr><th>Area</th><th>Metrics</th></tr></thead><tbody><tr><td>Search</td><td><code>knowledge_search_stage_seconds</code>, <code>knowledge_search_requests_total</code>, <code>knowledge_search_top_score</code>, <code>knowledge_search_empty_total</code>, <code>knowledge_search_fallback_total</code></td></tr><tr><td>Ingestion</td><td><code>knowledge_ingest_stage_seconds</code>, <code>knowledge_ingest_documents_total</code>, <code>knowledge_ingest_chunks_embedded_total</code>, <code>knowledge_ingest_records_failed_total</code></td></tr><tr><td>Sync</td><td><code>knowledge_sync_rounds_total</code>, <code>knowledge_sync_round_seconds</code>, <code>knowledge_sync_dirty_backlog</code>, <code>knowledge_sync_dirty_oldest_seconds</code>, <code>knowledge_sync_last_success_timestamp_seconds</code>, <code>knowledge_sync_cleared_total</code></td></tr><tr><td>Embedder</td><td><code>embedder_requests_total</code>, <code>embedder_embed_seconds</code>, <code>embedder_texts_total</code>, <code>embedder_truncated_total</code></td></tr></tbody></table></div></section><section id="how-a-failure-is-localised"><h2>How a failure is localised</h2><ul><li>1. <strong>Up</strong> panel: a target at 0 is a dead service.</li><li>2. <strong>Search stage latency</strong>: compare <code>embed</code> vs <code>db</code> stage; <code>total</code> carries the KNFR-01 lines.</li><li>3. <strong>Requests by outcome</strong> and embed p95 by outcome.</li><li>4. <strong>Empty-result rate</strong> and <strong>top-score distribution</strong> for quality drift (KNFR-02).</li><li>5. <strong>Embedder</strong> latency and requests by mode.</li><li>6. <strong>Ingest</strong> and <strong>Freshness</strong> panels (backlog, oldest dirty marker, rounds, consumer lag).</li></ul><div class="callout warn">Shown: dashboard served and all 19 panels returned data; one search produced a connected 21-span trace. <strong>Not shown:</strong> the embedder-outage and slow-stage drills were not run (owner no-go), so diagnosing an induced failure is designed, not demonstrated.</div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="knowledge.html">knowledge (API)</a><a class="chip service" href="embedder.html">embedder</a><a class="chip lib" href="nfrs.html">Retrieval NFRs (KNFR)</a></div></section>
+
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#metrics">Metrics</a><a href="#how-a-failure-is-localised">How a failure is localised</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

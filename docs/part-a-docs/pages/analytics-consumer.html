@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>analytics-consumer · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink active" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Worker / consumers</span> / <span>analytics-consumer</span></div>
+<header class="pagehead worker">
+  <span class="kind">Worker / consumer</span>
+  <h1>analytics-consumer</h1>
+  <p class="lede">Kafka consumer in group <code>analytics-projection</code>. Maintains three order-tolerant projection tables in <code>analytics_db</code>, claiming each event id in <code>processed_events</code> in the same transaction as the upsert.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>analytics-consumer</code></strong></div><div><span>Code</span><strong><code>services/analytics/consumer.py</code>, <code>projections.py</code></strong></div><div><span>Group</span><strong><code>analytics-projection</code></strong></div><div><span>Topics</span><strong>patient, appointment, visit</strong></div><div><span>DLQ</span><strong><code>smarthealth.dlq.analytics-projection</code></strong></div><div><span>Pool</span><strong>2 + 2 connections</strong></div></div>
+<section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    KF[&quot;Kafka + Schema Registry&quot;]
+    AC[&quot;analytics-consumer&quot;]
+    D_AN[(&quot;analytics_db&quot;)]
+    AN[&quot;Analytics API&quot;]
+    GF[&quot;Grafana&quot;]
+    KF --&gt;|&quot;patient · appointment · visit events&quot;| AC
+    AC --&gt;|&quot;claim + upsert&quot;| D_AN
+    AN --&gt;|&quot;read views&quot;| D_AN
+    GF --&gt;|&quot;grafana_ro&quot;| D_AN
+    click KF &quot;kafka.html&quot; &quot;Open Kafka + Schema Registry&quot;
+    class KF infra
+    class AC center
+    click D_AN &quot;postgresql.html&quot; &quot;Open analytics_db&quot;
+    class D_AN db
+    click AN &quot;analytics.html&quot; &quot;Open Analytics API&quot;
+    class AN svc
+    click GF &quot;observability.html&quot; &quot;Open Grafana&quot;
+    class GF infra
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="event-projection"><h2>Event → projection</h2><div class="tbl"><table class=""><thead><tr><th>Event</th><th>Effect</th></tr></thead><tbody><tr><td><code>patient.registered</code> / <code>patient.deactivated</code></td><td>set <code>registered_at</code> / <code>deactivated_at</code> on <code>patients</code></td></tr><tr><td><code>appointment.booked</code></td><td>set <code>booked_at</code>, <code>slot_start</code></td></tr><tr><td><code>appointment.cancelled</code></td><td>set <code>cancelled_at</code></td></tr><tr><td><code>appointment.rescheduled</code></td><td><code>rescheduled_count + 1</code>; replace <code>slot_start</code> only if the event is newer</td></tr><tr><td><code>appointment.checked_in</code> / <code>completed</code> / <code>no_show</code></td><td>set the matching timestamp</td></tr><tr><td><code>visit.completed</code></td><td>insert into <code>visits_completed</code> (check-in, start, completion times)</td></tr></tbody></table></div></section><section id="idempotency-and-ordering"><h2>Idempotency and ordering</h2><ul><li><code>INSERT … ON CONFLICT DO NOTHING</code> on <code>processed_events (event_id, consumer)</code> in the same transaction as the upsert: a redelivered event changes nothing, a rolled-back effect rolls back its claim.</li><li>Upserts create the row if absent; facts are first-write-wins; <code>slot_start</code> is versioned by <code>(occurred_at, slot_start)</code>; tests apply reversed and shuffled sequences and get the same numbers.</li><li><code>ANALYTICS_CONSUMER_START=latest</code> in Compose pins go-live offsets: metrics count from the Phase 3 cutover.</li></ul></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="analytics.html">Analytics</a><a class="chip infra" href="kafka.html">Kafka + Schema Registry</a><a class="chip infra" href="postgresql.html">PostgreSQL</a><a class="chip infra" href="observability.html">Observability</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#context">Context</a><a href="#event-projection">Event → projection</a><a href="#idempotency-and-ordering">Idempotency and ordering</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

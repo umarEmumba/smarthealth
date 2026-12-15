@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · SmartHealth Part B</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="index.html"><span class="logo">✚</span><span>SmartHealth<small>Part B · Week 4 Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop active" href="index.html">Overview</a>
+<a class="navtop xlink" href="../part-a-docs/index.html">↗ Part A docs (platform)</a>
+<div class="navgroup"><h4>Part B services</h4>
+<a class="navlink" href="knowledge.html"><span class="dot service"></span>knowledge (API)</a>
+<a class="navlink" href="embedder.html"><span class="dot service"></span>embedder</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="knowledge-worker.html"><span class="dot worker"></span>knowledge-worker</a>
+<a class="navlink" href="knowledge-consumer.html"><span class="dot worker"></span>knowledge-consumer</a>
+</div>
+<div class="navgroup"><h4>Platform & integration</h4>
+<a class="navlink" href="knowledge-db.html"><span class="dot infra"></span>knowledge_db (pgvector)</a>
+<a class="navlink" href="catalog-export.html"><span class="dot infra"></span>Catalog export routes</a>
+<a class="navlink" href="temporal.html"><span class="dot infra"></span>Temporal in Part B</a>
+<a class="navlink" href="kafka.html"><span class="dot infra"></span>Kafka in Part B</a>
+<a class="navlink" href="observability.html"><span class="dot infra"></span>Retrieval observability</a>
+</div>
+<div class="navgroup"><h4>Decisions & reference</h4>
+<a class="navlink" href="decisions.html"><span class="dot lib"></span>Decisions PB-1 to PB-9</a>
+<a class="navlink" href="nfrs.html"><span class="dot lib"></span>Retrieval NFRs (KNFR)</a>
+<a class="navlink" href="runbook.html"><span class="dot lib"></span>Runbook: re-embed &amp; roll back</a>
+<a class="navlink" href="traceability.html"><span class="dot lib"></span>PRD &amp; traceability</a>
+</div>
+</nav></aside>
+<main class="content"><header class="hero"><span class="kind">Part B · Week 4 · Data preparation &amp; retrieval</span>
+<h1>SmartHealth — Knowledge Retrieval Documentation</h1>
+<p class="lede">The retrieval foundation of SmartHealth's GenAI layer: synthetic clinic documents and catalog facts, embedded locally into pgvector and searched with role and clinic scope applied inside SQL. Click any component for its detail page. Platform components link to the <a href="../part-a-docs/index.html" style="color:#fff;text-decoration:underline">Part A docs</a>.</p></header><section id="overview"><h2>Overview</h2>
+<div class="stats">
+  <div><strong>4</strong><span>new containers: API, worker, consumer, embedder</span></div>
+  <div><strong>384</strong><span>vector dimensions (MiniLM-L6-v2, local)</span></div>
+  <div><strong>38,361</strong><span>active chunks on the live index</span></div>
+  <div><strong>4</strong><span>roles scoped inside the SQL statement</span></div>
+  <div><strong>2 / 4</strong><span>retrieval NFRs met (KNFR-01, 03)</span></div>
+  <div><strong>26</strong><span>Week 4 requirements traced</span></div>
+</div>
+<p>Part B adds a <strong>knowledge</strong> service to the Part A platform: scoped semantic search over a synthetic corpus of clinic policy PDFs and over records rendered from the Organization and Provider catalogs (clinics, departments, providers and availability templates). It is the <strong>retrieval foundation</strong> for the Week 5 assistant. Nothing in Week 4 calls a language model. All data is synthetic and the system is local/dev only.</p>
+<div class="tbl"><table class=""><thead><tr><th>Week 4 goal</th><th>How it is met</th></tr></thead><tbody><tr><td>Searchable healthcare embeddings</td><td>PDF parsing + type-aware chunking + local embedder → pgvector with provenance on every chunk</td></tr><tr><td>Never leak PHI or cross-clinic data</td><td>no Patient client, field allow-lists, PHI guard + canary, role/clinic predicates in the same SQL statement</td></tr><tr><td>Never weaken Part A</td><td>own database and role, memory-capped containers, connection budget derived by a test</td></tr><tr><td>Stay fresh as operations change</td><td>scheduled catalog sync (30 s drain / 900 s full) + <code>provider.schedule_changed</code> consumer</td></tr><tr><td>Relevance you can defend</td><td>golden-query set scored against keyword and random baselines; NFRs measured and recorded honestly</td></tr></tbody></table></div></section><section id="architecture"><h2>Architecture</h2><div class="archmap">
+<div class="arow"><div class="alabel">Callers</div><div class="aitems">
+  <span class="abox ext"><b>Patient · Provider · Front desk · Admin</b><small>role-scoped JWT from Identity</small></span>
+  <span class="abox ext"><b>Week 5 assistant</b><small>via the LangChain retriever adapter (not built here)</small></span></div></div>
+<div class="aarrow">HTTPS through the Part A gateway: /api/knowledge</div>
+<div class="arow"><div class="alabel">Search path</div><div class="aitems">
+  <a class="abox ext" href="../part-a-docs/pages/gateway.html"><b>API Gateway</b><small>Part A · routes /api/knowledge</small></a>
+  <a class="abox service" href="pages/knowledge.html"><b>knowledge API</b><small>scoped search · status</small></a>
+  <a class="abox service" href="pages/embedder.html"><b>embedder</b><small>MiniLM-L6-v2 · 384 dims · 768m cap</small></a></div></div>
+<div class="aarrow">one scoped SQL statement</div>
+<div class="arow"><div class="alabel">Vector store</div><div class="aitems">
+  <a class="abox infra" href="pages/knowledge-db.html"><b>knowledge_db (pgvector)</b><small>generations · documents · chunks · HNSW</small></a></div></div>
+<div class="aarrow">kept fresh by</div>
+<div class="arow async"><div class="alabel">Ingestion &amp;<br/>freshness</div><div class="acols">
+  <div class="acol"><h5>Ingestion</h5><a class="abox infra" href="pages/temporal.html"><b>Temporal</b><small>knowledge-tq · 2 Schedules</small></a>
+    <a class="abox worker" href="pages/knowledge-worker.html"><b>knowledge-worker</b><small>ingest · sync · activate</small></a></div>
+  <div class="acol"><h5>Sources</h5><span class="abox ext"><b>Synthetic clinic PDFs</b><small>data/corpus · seeded generator</small></span>
+    <a class="abox infra" href="pages/catalog-export.html"><b>Catalog export routes</b><small>Organization · Provider /internal/catalog/*</small></a></div>
+  <div class="acol"><h5>Change signal</h5><a class="abox infra" href="pages/kafka.html"><b>Kafka</b><small>smarthealth.provider.events</small></a>
+    <a class="abox worker" href="pages/knowledge-consumer.html"><b>knowledge-consumer</b><small>group knowledge-index → dirty_sources</small></a></div>
+</div></div>
+<div class="arow cross"><div class="alabel">Cross-cutting</div><div class="aitems">
+  <a class="abox infra" href="pages/observability.html"><b>Observability</b><small>4 jobs · 19-panel dashboard · traces</small></a>
+  <a class="abox lib" href="pages/decisions.html"><b>Decisions</b><small>PB-1 … PB-9</small></a><a class="abox lib" href="pages/nfrs.html"><b>NFRs</b><small>KNFR-01 … 04</small></a>
+  <a class="abox lib" href="pages/runbook.html"><b>Runbook</b><small>re-embed · roll back</small></a><a class="abox lib" href="pages/traceability.html"><b>PRD & traceability</b><small>26 requirements</small></a></div></div>
+</div><p class="hint">Click any box to open its detail page. Gateway links to the Part A docs.</p><h3 class="subh">Component diagram</h3><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    C[&quot;Client&lt;br/&gt;role-scoped token&quot;] --&gt; GW[&quot;API Gateway&quot;]
+    GW --&gt;|&quot;/api/knowledge&quot;| API[&quot;knowledge API&quot;]
+    API --&gt;|&quot;embed query&quot;| EMB[&quot;embedder&quot;]
+    API --&gt;|&quot;one scoped SQL statement&quot;| DB[(&quot;knowledge_db&lt;br/&gt;pgvector&quot;)]
+    T((&quot;Temporal&lt;br/&gt;knowledge-tq&quot;)) --&gt; W[&quot;knowledge-worker&quot;]
+    W --&gt;|&quot;embed chunks&quot;| EMB
+    W --&gt;|&quot;write generation, activate&quot;| DB
+    W --&gt;|&quot;GET /internal/catalog/*&quot;| EX[&quot;Organization + Provider&lt;br/&gt;export routes&quot;]
+    OB[&quot;Provider outbox&quot;] --&gt;|&quot;Debezium (unverified)&quot;| K[&quot;smarthealth.provider.events&quot;]
+    K --&gt; KC[&quot;knowledge-consumer&quot;]
+    KC --&gt;|&quot;processed_events + dirty_sources&quot;| DB
+    click GW &quot;../part-a-docs/pages/gateway.html&quot;
+    click API &quot;pages/knowledge.html&quot;
+    click EMB &quot;pages/embedder.html&quot;
+    click DB &quot;pages/knowledge-db.html&quot;
+    click T &quot;pages/temporal.html&quot;
+    click W &quot;pages/knowledge-worker.html&quot;
+    click EX &quot;pages/catalog-export.html&quot;
+    click K &quot;pages/kafka.html&quot;
+    click KC &quot;pages/knowledge-consumer.html&quot;
+    classDef s fill:#e0f2f1,stroke:#14b8a6
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    classDef i fill:#fff7ed,stroke:#f59e0b
+    class API,EMB s
+    class W,KC w
+    class T,K,EX,OB i</pre><figcaption>The API never talks to Kafka, Temporal or the catalog services; only the worker reads the catalog, only the consumer reads the topic.</figcaption></figure></section><section id="search-flow"><h2>Search flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client
+    participant GW as Gateway
+    participant K as knowledge API
+    participant E as embedder
+    participant DB as knowledge_db (pgvector)
+    U-&gt;&gt;GW: POST /api/knowledge/search {query, k}
+    GW-&gt;&gt;K: forward (no JWT check at the edge)
+    K-&gt;&gt;K: verify RS256 token (JWKS), bounds (500 chars, k at most 20, 8 KiB body)
+    K-&gt;&gt;K: resolve scope from role + clinic claims
+    alt out of scope or malformed claim
+        K--&gt;&gt;U: 403 before any embedding
+    end
+    K-&gt;&gt;E: POST /embed (one attempt, 2 s timeout)
+    alt embedder or DB unavailable
+        K--&gt;&gt;U: 503 search unavailable + Retry-After
+    end
+    K-&gt;&gt;DB: ONE statement: audience + clinic predicates + active-generation join + ORDER BY cosine distance LIMIT k
+    Note over K,DB: ann mode = HNSW with iterative scan, ef_search per transaction. Short answer re-runs as exact scan
+    DB--&gt;&gt;K: chunks with page, section, ordinal
+    K--&gt;&gt;U: cited results, score = 1 - cosine distance, abstain flag (never vectors, never logged query text)</pre></figure></section><section id="ingestion-flow"><h2>Ingestion flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant CLI as ingest_cli or Schedule
+    participant T as Temporal (knowledge-tq)
+    participant W as knowledge-worker
+    participant SRC as PDFs / catalog export routes
+    participant E as embedder
+    participant DB as knowledge_db
+    CLI-&gt;&gt;T: start ingest-corpus (one shared id = one writer)
+    T-&gt;&gt;W: IngestCorpusWorkflow plans the run
+    W-&gt;&gt;T: child workflow per document and per catalog entity type
+    T-&gt;&gt;W: IngestDocumentWorkflow / IngestCatalogWorkflow
+    W-&gt;&gt;SRC: parse PDF (strip furniture) or GET /internal/catalog/* (service token)
+    W-&gt;&gt;W: chunk by doc type within 200 tokens, PHI guard, content hash
+    W-&gt;&gt;DB: stage a building generation (unchanged chunks carried over by hash)
+    W-&gt;&gt;E: embed new/changed chunks in batches of at most 32
+    W-&gt;&gt;DB: write vectors
+    W-&gt;&gt;DB: ONE tx: building -&gt; active, previous active -&gt; retired
+    Note over W,DB: a failed or killed run never flips, so the previous generation stays visible</pre></figure></section><section id="freshness-flow"><h2>Freshness flow</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    P[&quot;Provider edit&lt;br/&gt;template update/deactivate,&lt;br/&gt;provider deactivate&quot;] --&gt; OB[(&quot;Provider outbox&quot;)]
+    OB --&gt;|&quot;Debezium (leg unverified, OD-7-3)&quot;| KT[&quot;smarthealth.provider.events&quot;]
+    KT --&gt; KC[&quot;knowledge-consumer&lt;br/&gt;group knowledge-index&quot;]
+    KC --&gt;|&quot;claim event id + mark provider&lt;br/&gt;in ONE transaction&quot;| DS[(&quot;dirty_sources&quot;)]
+    S1([&quot;Schedule knowledge-catalog-sync-drain&lt;br/&gt;every 30 s&quot;]) --&gt; SW[&quot;CatalogSyncWorkflow&quot;]
+    S2([&quot;Schedule knowledge-catalog-sync-full&lt;br/&gt;every 900 s&quot;]) --&gt; SW
+    DS --&gt;|&quot;due after 20 s debounce&lt;br/&gt;or 120 s max wait&quot;| SW
+    SW --&gt;|&quot;re-read content&quot;| EX[&quot;Organization / Provider&lt;br/&gt;/internal/catalog/*&quot;]
+    SW --&gt;|&quot;re-embed only changed hashes,&lt;br/&gt;activate generation&quot;| KDB[(&quot;knowledge_db&quot;)]
+    KC -.-&gt;|&quot;poison / exhausted&quot;| DLQ[&quot;smarthealth.dlq.knowledge-index&quot;]
+    click KC &quot;knowledge-consumer.html&quot;
+    click SW &quot;knowledge-worker.html&quot;
+    click EX &quot;catalog-export.html&quot;
+    click KDB &quot;knowledge-db.html&quot;
+    click KT &quot;kafka.html&quot;
+    classDef w fill:#ede9fe,stroke:#8b5cf6
+    class KC,SW w</pre></figure><p>Promises: a change announced by an event is searchable within <strong>120 s</strong>; a change no event announces (template creation, clinic/department edits) within <strong>960 s</strong> (one full interval plus one round).</p></section><section id="rbac-and-clinic-scope"><h2>RBAC and clinic scope</h2><div class="tbl"><table class=""><thead><tr><th>Role</th><th>Audiences visible</th><th>Clinic scope</th></tr></thead><tbody><tr><td><code>patient</code></td><td>public</td><td>token clinic + network-wide rows; with no clinic claim, public rows of every clinic (OD-2 exception)</td></tr><tr><td><code>provider</code></td><td>public, staff</td><td>token clinic + network-wide rows; no claim → network-wide only</td></tr><tr><td><code>front_desk</code></td><td>public, staff</td><td>token clinic + network-wide rows; no claim → network-wide only</td></tr><tr><td><code>admin</code></td><td>public, staff, admin</td><td>every clinic by default; a requested clinic gives that clinic + network-wide rows</td></tr></tbody></table></div><div class="callout info">OD-2 is an explicit exception: a clinic-unbound patient sees public rows of every clinic. Staff and admin rows never cross clinics for a non-admin. A malformed clinic claim fails closed (403).</div></section><section id="retrieval-nfrs"><h2>Retrieval NFRs</h2><div class="tbl"><table class=""><thead><tr><th>ID</th><th>Requirement</th><th>Measured (2026-12-14)</th><th>Verdict</th></tr></thead><tbody><tr><td>KNFR-01</td><td>Search latency p95 ≤ 200 ms, p99 ≤ 500 ms</td><td>p95 51–68 ms, p99 153–285 ms, 0 errors</td><td>met</td></tr><tr><td>KNFR-02</td><td>Golden relevance hit@3 0.85 / hit@5 0.9 / MRR 0.75</td><td>0.6389 / 0.6944 / 0.5542 on the live index</td><td>not met</td></tr><tr><td>KNFR-03</td><td>Ingest ≥ 10 chunks/embed-s, rounds ≤ 60 s</td><td>55.1 chunks/s, 98.5% of rounds</td><td>met</td></tr><tr><td>KNFR-04</td><td>Freshness event ≤ 120 s, scheduled ≤ 960 s</td><td>43.8 s event path; 24 h cadence not shown</td><td>not met</td></tr></tbody></table></div><p>Details and causes: <a href="pages/nfrs.html">Retrieval NFRs</a>.</p></section><section id="component-catalog"><h2>Component catalog</h2><h3 class="grouptitle"><span class="dot service"></span>Part B services</h3><div class="cards"><a class="card service" href="pages/knowledge.html"><span class="kind">Service</span><h3>knowledge (API)</h3><p>The Part B search service behind the gateway prefix <code>/api/knowledge</code>.</p><span class="go">Open details →</span></a><a class="card service" href="pages/embedder.html"><span class="kind">Service</span><h3>embedder</h3><p>A separate, memory-capped container that serves the local embedding model (<code>all-MiniLM-L6-v2</code>, 384 dimensions, ONNX) over <code>POST /embed</code>.</p><span class="go">Open details →</span></a></div><h3 class="grouptitle"><span class="dot worker"></span>Workers & consumers</h3><div class="cards"><a class="card worker" href="pages/knowledge-worker.html"><span class="kind">Worker / consumer</span><h3>knowledge-worker</h3><p>Temporal worker on <code>knowledge-tq</code> that runs ingestion (corpus PDFs and catalog records) and the catalog sync, and registers the two sync Schedules.</p><span class="go">Open details →</span></a><a class="card worker" href="pages/knowledge-consumer.html"><span class="kind">Worker / consumer</span><h3>knowledge-consumer</h3><p>Kafka consumer in group <code>knowledge-index</code>.</p><span class="go">Open details →</span></a></div><h3 class="grouptitle"><span class="dot infra"></span>Platform & integration</h3><div class="cards"><a class="card infra" href="pages/knowledge-db.html"><span class="kind">Platform & integration</span><h3>knowledge_db (pgvector)</h3><p>Part B's own database in the shared Postgres, now running the <code>pgvector/pgvector:0.8.7-pg15-trixie</code> image.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/catalog-export.html"><span class="kind">Platform & integration</span><h3>Catalog export routes</h3><p>Guarded internal routes added to Part A's Organization and Provider services so the knowledge worker can read stable catalog facts with a service token.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/temporal.html"><span class="kind">Platform & integration</span><h3>Temporal in Part B</h3><p>Part B reuses Part A's Temporal server with a new task queue, <code>knowledge-tq</code>.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/kafka.html"><span class="kind">Platform & integration</span><h3>Kafka in Part B</h3><p>Part B consumes one Part A topic, <code>smarthealth.provider.events</code>, as a change signal for the search index.</p><span class="go">Open details →</span></a><a class="card infra" href="pages/observability.html"><span class="kind">Platform & integration</span><h3>Retrieval observability</h3><p>Four new Prometheus jobs, a provisioned Grafana dashboard <code>smarthealth-knowledge-retrieval</code> (19 panels) and Jaeger traces where one search is one connected trace — all without query text.</p><span class="go">Open details →</span></a></div><h3 class="grouptitle"><span class="dot lib"></span>Decisions & reference</h3><div class="cards"><a class="card lib" href="pages/decisions.html"><span class="kind">Reference</span><h3>Decisions PB-1 to PB-9</h3><p>The nine Week 4 stack decisions, judged against the mandated stack.</p><span class="go">Open details →</span></a><a class="card lib" href="pages/nfrs.html"><span class="kind">Reference</span><h3>Retrieval NFRs (KNFR)</h3><p>Four quantified requirements, single-sourced in <code>loadtest/knowledge_nfr.json</code> and measured on 2026-12-14 on one laptop-class host.</p><span class="go">Open details →</span></a><a class="card lib" href="pages/runbook.html"><span class="kind">Reference</span><h3>Runbook: re-embed &amp; roll back</h3><p>How to change the embedding model and how rollback works today.</p><span class="go">Open details →</span></a><a class="card lib" href="pages/traceability.html"><span class="kind">Reference</span><h3>PRD &amp; traceability</h3><p>Week 4 requirements mapped to status, phase and code.</p><span class="go">Open details →</span></a></div></section><section id="stack-additions"><h2>Stack additions</h2><div class="tbl"><table class=""><thead><tr><th>Concern</th><th>Addition</th></tr></thead><tbody><tr><td>Vector store</td><td><code>pgvector/pgvector:0.8.7-pg15-trixie</code> (still Postgres 15)</td></tr><tr><td>Embedding</td><td>ONNX <code>all-MiniLM-L6-v2</code> baked into the embedder image (<code>fastembed</code> 0.9.1)</td></tr><tr><td>Parsing / chunking</td><td><code>pdfplumber</code> 0.11.11, <code>semchunk</code> 4.1.1, <code>tokenizers</code> 0.23.3, <code>pgvector</code> 0.5.1</td></tr><tr><td>Adapter</td><td><code>langchain-core</code> 1.9.4 (retriever extra only, no service image)</td></tr><tr><td>Corpus tooling</td><td><code>reportlab</code> 5.1.3 (host-only corpus generator)</td></tr></tbody></table></div></section><section id="known-limitations"><h2>Known limitations</h2><ul><li>KNFR-02 and KNFR-04 not met; live HNSW recall is the leading (unproven) suspect for KNFR-02.</li><li>Embedder-outage and slow-stage drills not run; Debezium leg (Provider outbox → Kafka) unverified.</li><li>Phase 7 verification human_needed; full regression (D-15) not run.</li><li>No tool re-activates a retired generation; rollback after activation is revert-and-re-ingest.</li><li>Synthetic data only; no compliance assessment of any kind.</li></ul></section>
+<footer>SmartHealth Part B (Week 4: data preparation &amp; retrieval) documentation · generated from <code>docs/architecture.md</code> §11, <code>docs/erd.md</code>, <code>docs/knowledge-*.md</code>, <code>docs/part-b-prd.md</code> and the service code · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#search-flow">Search flow</a><a href="#ingestion-flow">Ingestion flow</a><a href="#freshness-flow">Freshness flow</a><a href="#rbac-and-clinic-scope">RBAC and clinic scope</a><a href="#retrieval-nfrs">Retrieval NFRs</a><a href="#component-catalog">Component catalog</a><a href="#stack-additions">Stack additions</a><a href="#known-limitations">Known limitations</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="assets/mermaid.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

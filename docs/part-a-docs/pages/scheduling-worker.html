@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scheduling-worker · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink active" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Worker / consumers</span> / <span>scheduling-worker</span></div>
+<header class="pagehead worker">
+  <span class="kind">Worker / consumer</span>
+  <h1>scheduling-worker</h1>
+  <p class="lede">The Temporal worker that executes every Scheduling workflow and activity on task queue <code>scheduling-tq</code>, and registers the four recurring Schedules (hold reaper, pending starter, schedule-change poller, reconciler). It shares Scheduling's database role and never runs migrations.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>scheduling-worker</code></strong></div><div><span>Entry point</span><strong><code>services/scheduling/worker.py</code></strong></div><div><span>Task queue</span><strong><code>scheduling-tq</code></strong></div><div><span>Database</span><strong><code>scheduling_db</code></strong></div><div><span>Metrics</span><strong>:9100 app, :9464 Temporal SDK</strong></div><div><span>Auth</span><strong>service tokens from Identity</strong></div></div>
+<section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    TMP[&quot;Temporal&quot;]
+    SW[&quot;scheduling-worker&quot;]
+    D_SCH[(&quot;scheduling_db&quot;)]
+    ID[&quot;Identity&quot;]
+    PAT[&quot;Patient&quot;]
+    PRV[&quot;Provider&quot;]
+    ORG[&quot;Organization&quot;]
+    BIL[&quot;Billing&quot;]
+    MG_AUD[(&quot;MongoDB audit_log&quot;)]
+    TMP --&gt;|&quot;poll scheduling-tq&quot;| SW
+    SW --&gt;|&quot;activities&quot;| D_SCH
+    SW -.-&gt;|&quot;service tokens&quot;| ID
+    SW -.-&gt;|&quot;validate&quot;| PAT
+    SW -.-&gt;|&quot;templates, feed&quot;| PRV
+    SW -.-&gt;|&quot;validate clinic&quot;| ORG
+    SW -.-&gt;|&quot;pre-check, transitions&quot;| BIL
+    SW --&gt;|&quot;audit (dedupe_key)&quot;| MG_AUD
+    click TMP &quot;temporal.html&quot; &quot;Open Temporal&quot;
+    class TMP infra
+    class SW center
+    click D_SCH &quot;postgresql.html&quot; &quot;Open scheduling_db&quot;
+    class D_SCH db
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    click PAT &quot;patient.html&quot; &quot;Open Patient&quot;
+    class PAT svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click BIL &quot;billing.html&quot; &quot;Open Billing&quot;
+    class BIL svc
+    click MG_AUD &quot;mongodb.html&quot; &quot;Open MongoDB audit_log&quot;
+    class MG_AUD db
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="workflows"><h2>Workflows</h2><div class="tbl"><table class=""><thead><tr><th>Workflow</th><th>Workflow id</th><th>Started by</th></tr></thead><tbody><tr><td><code>BookingWorkflow</code></td><td><code>booking-&lt;appointment id&gt;</code></td><td>API after accept commit; pending starter; waitlist advance (child)</td></tr><tr><td><code>CancelWorkflow</code></td><td><code>cancel-&lt;id&gt;-&lt;version&gt;</code></td><td><code>POST /api/appointments/{id}/cancel</code></td></tr><tr><td><code>RescheduleWorkflow</code></td><td><code>reschedule-&lt;id&gt;-&lt;version&gt;</code></td><td><code>POST /api/appointments/{id}/reschedule</code></td></tr><tr><td><code>WaitlistAdvanceWorkflow</code></td><td><code>waitlist-advance-&lt;parent id&gt;</code></td><td>cancel / reschedule / failed booking / reaper</td></tr><tr><td><code>HoldReaperWorkflow</code></td><td>Schedule <code>scheduling-hold-reaper</code></td><td>every 60 s</td></tr><tr><td><code>PendingBookingStarterWorkflow</code></td><td>Schedule <code>scheduling-pending-starter</code></td><td>every 30 s</td></tr><tr><td><code>ScheduleChangePollerWorkflow</code></td><td>Schedule <code>scheduling-schedule-change-poller</code></td><td>every 15 s (<strong>paused</strong> live)</td></tr><tr><td><code>ScheduleChangeWorkflow</code></td><td><code>schedule-change-&lt;event id&gt;</code></td><td>the poller, once per change event</td></tr><tr><td><code>ReconcilerWorkflow</code></td><td>Schedule <code>scheduling-reconciler</code></td><td>every 60 s</td></tr></tbody></table></div></section><section id="activities"><h2>Activities</h2><div class="tbl"><table class=""><thead><tr><th>Group</th><th>Activities</th></tr></thead><tbody><tr><td>Booking</td><td>validate · reserve_slot · billing_precheck · confirm · schedule_notification · release_slot · void_billing · mark_failed</td></tr><tr><td>Cancel / reschedule</td><td>cancel appointment · billing cancel · hold new · swap · release new · billing relink · record outcome · notify change</td></tr><tr><td>Maintenance</td><td>hold reaper · pending starter</td></tr><tr><td>Schedule change</td><td>poll feed · apply</td></tr><tr><td>Waitlist</td><td>claim · resolve</td></tr><tr><td>Reconcile</td><td>stuck pending · stuck waitlist · no-show sweep</td></tr></tbody></table></div></section><section id="retry-policy"><h2>Retry policy</h2><div class="tbl"><table class=""><thead><tr><th>Preset</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>FORWARD_ACTIVITY</code></td><td>start-to-close 10 s, schedule-to-close 60 s, 5 attempts, backoff ×2 to 10 s; then the saga compensates</td></tr><tr><td><code>NOTIFY_ACTIVITY</code></td><td>short best-effort budget; a failure never fails the booking</td></tr><tr><td>Non-retryable types</td><td><code>SlotUnavailable</code>, <code>BillingRejected</code>, <code>ReferenceInvalid</code>, <code>ConfirmLostHold</code></td></tr></tbody></table></div><p>Workflow inputs and results are plain ids and status strings (<code>domain/contracts.py</code>, checked by a test): no coverage reference, token, phone or address ever enters Temporal history.</p></section><section id="booking-saga-it-executes"><h2>Booking saga it executes</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client (front desk / patient)
+    participant SCH as Scheduling API
+    participant PG as scheduling_db
+    participant T as Temporal
+    participant W as scheduling-worker
+    participant BIL as Billing
+
+    U-&gt;&gt;SCH: POST /api/appointments (Idempotency-Key)
+    SCH-&gt;&gt;PG: one tx: idempotency row + appointment pending (uq_appointments_active_slot arbitrates)
+    alt slot already has an active appointment
+        SCH--&gt;&gt;U: 409 slot not available
+    end
+    SCH-&gt;&gt;T: start booking-&lt;id&gt; (USE_EXISTING / REJECT_DUPLICATE)
+    SCH--&gt;&gt;U: 202 { appointment_id, status_url }
+    T-&gt;&gt;W: BookingWorkflow
+    W-&gt;&gt;W: validate (patient, provider, clinic active, via /internal + service token)
+    W-&gt;&gt;PG: reserve: slot available -&gt; held (held_until = now + 10 min)
+    W-&gt;&gt;BIL: billing pre-check (pending -&gt; verified | failed)
+    W-&gt;&gt;PG: confirm: slot held -&gt; booked, appointment pending -&gt; confirmed
+    W-&gt;&gt;W: schedule notification intent after confirm (best-effort stub, never fails the booking)
+    alt any forward step fails (e.g. BillingRejected)
+        W-&gt;&gt;BIL: compensate 1: void billing (failed -&gt; voided)
+        W-&gt;&gt;PG: compensate 2: release hold (held -&gt; available)
+        W-&gt;&gt;PG: mark appointment failed (machine-readable reason)
+        W-&gt;&gt;T: top-level booking that held the slot (not a lost race): start waitlist advance for the freed slot
+    end
+    U-&gt;&gt;SCH: GET /api/appointments/{id} (poll)</pre></figure></section><section id="reconciler-stuck-state-recovery"><h2>Reconciler (stuck-state recovery)</h2><ul><li><strong>Stuck pending</strong> older than 10 min whose <code>booking-&lt;id&gt;</code> workflow is gone → void billing, release hold, mark <code>failed</code> (<code>workflow_lost</code>), offer the slot to the waitlist.</li><li><strong>Stuck waitlist</strong> entries <code>matched</code> &gt; 15 min are resolved from their appointment's outcome.</li><li><strong>No-show sweep</strong>: <code>confirmed</code> appointments past slot end + 30 min → Billing <code>no_refund</code>, then <code>no_show</code> (emits <code>appointment.no_show</code>).</li><li>Batch cap 50 per list per run; actor <code>system:reconciler</code> in history; overlap policy <code>SKIP</code>.</li></ul></section><section id="replay-discipline"><h2>Replay discipline</h2><div class="callout info">Changes to a workflow's command sequence are gated by <code>workflow.patched</code> (e.g. <code>booking-notify-after-confirm-v1</code>, <code>booking-failure-waitlist-v1</code>) and backed by recorded histories that keep replaying in tests.</div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="scheduling.html">Scheduling</a><a class="chip infra" href="temporal.html">Temporal</a><a class="chip service" href="billing.html">Billing</a><a class="chip service" href="provider.html">Provider</a><a class="chip service" href="patient.html">Patient</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#context">Context</a><a href="#workflows">Workflows</a><a href="#activities">Activities</a><a href="#retry-policy">Retry policy</a><a href="#booking-saga-it-executes">Booking saga it executes</a><a href="#reconciler-stuck-state-recovery">Reconciler (stuck-state recovery)</a><a href="#replay-discipline">Replay discipline</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

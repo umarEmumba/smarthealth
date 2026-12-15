@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scheduling · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink active" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Scheduling</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Scheduling</h1>
+  <p class="lede">The heart of Part A. Materialises bookable slots from provider templates, accepts bookings asynchronously (202 + <code>Idempotency-Key</code>), and hands the multi-step work — booking saga, cancel, reschedule, waitlist — to Temporal workflows executed by <code>scheduling-worker</code>.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>scheduling</code> (API) + <code>scheduling-worker</code></strong></div><div><span>Code</span><strong><code>services/scheduling/</code></strong></div><div><span>Database</span><strong><code>scheduling_db</code></strong></div><div><span>Task queue</span><strong><code>scheduling-tq</code></strong></div><div><span>Produces</span><strong>6 <code>appointment.*</code> events</strong></div><div><span>Kafka topic</span><strong><code>smarthealth.appointment.events</code></strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li>Generate slots on demand from Provider templates (clinic timezone, DST-safe, <code>ON CONFLICT DO NOTHING</code>).</li><li>Accept bookings in one transaction (idempotency row + <code>pending</code> appointment) and start <code>booking-&lt;id&gt;</code>; return <code>202 { appointment_id, status_url }</code>. Clients poll for the outcome.</li><li>Cancel and reschedule (202) via workflows; waitlist entries that auto-book freed slots.</li><li>Own the seven-state appointment state machine and the internal check-in / complete endpoints used by Visit.</li><li>Provider self-service reads: a provider sees only their own appointments (resolved from Provider with a service token).</li><li>Write an <code>outbox</code> row in the same transaction as each applied transition.</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    GW[&quot;API Gateway :8000&quot;]
+    SCH[&quot;Scheduling&quot;]
+    D_SCH[(&quot;scheduling_db&quot;)]
+    TMP[&quot;Temporal&quot;]
+    SW[&quot;scheduling-worker&quot;]
+    BIL[&quot;Billing&quot;]
+    PAT[&quot;Patient&quot;]
+    PRV[&quot;Provider&quot;]
+    VIS[&quot;Visit&quot;]
+    DBZ[&quot;Kafka Connect / Debezium&quot;]
+    KF[&quot;Kafka + Schema Registry&quot;]
+    GW --&gt;|&quot;/api/slots · appointments · waitlist&quot;| SCH
+    SCH --&gt; D_SCH
+    SCH --&gt;|&quot;start workflows&quot;| TMP
+    TMP --&gt;|&quot;scheduling-tq&quot;| SW
+    SW --&gt; D_SCH
+    SW -.-&gt;|&quot;pre-check, transitions&quot;| BIL
+    SW -.-&gt;|&quot;validate&quot;| PAT
+    SW -.-&gt;|&quot;templates, feed&quot;| PRV
+    VIS -.-&gt;|&quot;check-in / complete&quot;| SCH
+    D_SCH --&gt;|&quot;outbox via WAL&quot;| DBZ
+    DBZ --&gt;|&quot;appointment.*&quot;| KF
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    class SCH center
+    click D_SCH &quot;postgresql.html&quot; &quot;Open scheduling_db&quot;
+    class D_SCH db
+    click TMP &quot;temporal.html&quot; &quot;Open Temporal&quot;
+    class TMP infra
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    click BIL &quot;billing.html&quot; &quot;Open Billing&quot;
+    class BIL svc
+    click PAT &quot;patient.html&quot; &quot;Open Patient&quot;
+    class PAT svc
+    click PRV &quot;provider.html&quot; &quot;Open Provider&quot;
+    class PRV svc
+    click VIS &quot;visit.html&quot; &quot;Open Visit&quot;
+    class VIS svc
+    click DBZ &quot;debezium.html&quot; &quot;Open Kafka Connect / Debezium&quot;
+    class DBZ infra
+    click KF &quot;kafka.html&quot; &quot;Open Kafka + Schema Registry&quot;
+    class KF infra
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead><tbody><tr><td>POST</td><td><code>/api/slots/generate</code></td><td>Materialise slots from templates</td></tr><tr><td>GET</td><td><code>/api/slots</code></td><td>Search slots</td></tr><tr><td>POST</td><td><code>/api/slots/{id}/cancel</code></td><td>Withdraw a slot</td></tr><tr><td>POST</td><td><code>/api/appointments</code></td><td>202 accepted; <code>Idempotency-Key</code> header; same key + different body = 422</td></tr><tr><td>GET</td><td><code>/api/appointments</code>, <code>/api/appointments/{id}</code></td><td><code>?flagged=true&amp;status=confirmed</code> is the staff worklist; <code>limit</code> default 100, max 200</td></tr><tr><td>POST</td><td><code>/api/appointments/{id}/cancel</code></td><td>202 → <code>CancelWorkflow</code></td></tr><tr><td>POST</td><td><code>/api/appointments/{id}/reschedule</code></td><td>202 → <code>RescheduleWorkflow</code></td></tr><tr><td>POST / GET</td><td><code>/api/waitlist</code>, <code>/api/waitlist/{id}</code></td><td>Join / read waitlist</td></tr><tr><td>POST</td><td><code>/api/waitlist/{id}/cancel</code></td><td></td></tr><tr><td>GET (internal)</td><td><code>/internal/appointments/{id}?clinic_id=</code></td><td>Visit token only</td></tr><tr><td>POST (internal)</td><td><code>/internal/appointments/{id}/check-in</code>, <code>…/complete</code></td><td>Visit token only; window judged by the database clock</td></tr></tbody></table></div></section><section id="booking-saga"><h2>Booking saga</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant U as Client (front desk / patient)
+    participant SCH as Scheduling API
+    participant PG as scheduling_db
+    participant T as Temporal
+    participant W as scheduling-worker
+    participant BIL as Billing
+
+    U-&gt;&gt;SCH: POST /api/appointments (Idempotency-Key)
+    SCH-&gt;&gt;PG: one tx: idempotency row + appointment pending (uq_appointments_active_slot arbitrates)
+    alt slot already has an active appointment
+        SCH--&gt;&gt;U: 409 slot not available
+    end
+    SCH-&gt;&gt;T: start booking-&lt;id&gt; (USE_EXISTING / REJECT_DUPLICATE)
+    SCH--&gt;&gt;U: 202 { appointment_id, status_url }
+    T-&gt;&gt;W: BookingWorkflow
+    W-&gt;&gt;W: validate (patient, provider, clinic active, via /internal + service token)
+    W-&gt;&gt;PG: reserve: slot available -&gt; held (held_until = now + 10 min)
+    W-&gt;&gt;BIL: billing pre-check (pending -&gt; verified | failed)
+    W-&gt;&gt;PG: confirm: slot held -&gt; booked, appointment pending -&gt; confirmed
+    W-&gt;&gt;W: schedule notification intent after confirm (best-effort stub, never fails the booking)
+    alt any forward step fails (e.g. BillingRejected)
+        W-&gt;&gt;BIL: compensate 1: void billing (failed -&gt; voided)
+        W-&gt;&gt;PG: compensate 2: release hold (held -&gt; available)
+        W-&gt;&gt;PG: mark appointment failed (machine-readable reason)
+        W-&gt;&gt;T: top-level booking that held the slot (not a lost race): start waitlist advance for the freed slot
+    end
+    U-&gt;&gt;SCH: GET /api/appointments/{id} (poll)</pre></figure><ul><li>Forward order: <strong>validate → reserve (hold 10 min) → billing pre-check → confirm → notification intent</strong>.</li><li>Compensation runs in reverse as forward state transitions: void billing → release hold → mark <code>failed</code> with a machine-readable reason → offer the slot to the waitlist.</li><li><code>uq_appointments_active_slot</code> is the final arbiter: of N concurrent bookings for one slot exactly one commits; the rest get 409.</li></ul></section><section id="appointment-state-machine"><h2>Appointment state machine</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; pending: POST /api/appointments (202)
+    pending --&gt; confirmed: booking saga confirm
+    pending --&gt; failed: saga rejected or compensated, hold reaper (hold_expired), reconciler (workflow_lost)
+    confirmed --&gt; confirmed: reschedule keeps the state and moves the slot
+    confirmed --&gt; checked_in: Visit check-in inside the window
+    confirmed --&gt; cancelled: cancel workflow
+    confirmed --&gt; no_show: reconciler sweep after slot end plus grace
+    checked_in --&gt; completed: Visit completion (workflow branch, or the visit reconciler)
+    completed --&gt; [*]
+    cancelled --&gt; [*]
+    failed --&gt; [*]
+    no_show --&gt; [*]</pre></figure><div class="tbl"><table class=""><thead><tr><th>Transition</th><th>Actor</th><th>Rule</th></tr></thead><tbody><tr><td>pending → confirmed</td><td>BookingWorkflow confirm</td><td>slot <code>held → booked</code> in the same transaction</td></tr><tr><td>pending → failed</td><td>saga compensation, hold reaper, reconciler</td><td><code>BillingRejected</code>, <code>hold_expired</code>, <code>workflow_lost</code>…</td></tr><tr><td>confirmed → checked_in</td><td>Visit via internal check-in</td><td>window opens 60 min before slot, closes at slot end</td></tr><tr><td>checked_in → completed</td><td>VisitCompletedWorkflow branch</td><td>repeat = 200 no-op</td></tr><tr><td>confirmed → no_show</td><td>reconciler sweep</td><td>slot end + 30 min grace</td></tr><tr><td>confirmed → cancelled</td><td>CancelWorkflow</td><td>refused (409) after check-in</td></tr></tbody></table></div></section><section id="cancel-reschedule-and-waitlist"><h2>Cancel, reschedule and waitlist</h2><ul><li><strong>Cancel</strong>: cancel + release slot → billing <code>refund_pending → refunded</code> if more than 24 h ahead, else <code>no_refund</code> → notification intent → waitlist advance (child workflow).</li><li><strong>Reschedule</strong>: hold the new slot first → one transaction releases the old slot, books the new one and repoints the appointment → re-link billing → notify → waitlist advance for the old slot. Never cancel-then-rebook.</li><li><strong>Waitlist advance</strong>: FIFO claim with <code>FOR UPDATE SKIP LOCKED</code> → child <code>BookingWorkflow</code> → entry <code>booked</code>; failures try the next entry (cap 5).</li></ul><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant W as scheduling-worker (CancelWorkflow)
+    participant PG as scheduling_db
+    participant K as smarthealth.appointment.events
+    participant NC as notification-consumer
+    participant NT as notification-temporal-worker
+    participant CEL as notification-celery
+    participant AC as analytics-consumer
+
+    W-&gt;&gt;PG: one tx: appointment cancelled + slot released + history row + outbox row (appointment.cancelled)
+    PG--&gt;&gt;K: Debezium (scheduling-outbox), key = appointment id
+    K-&gt;&gt;NC: appointment.cancelled
+    NC-&gt;&gt;NC: record the appointment closed in notification_appointment_state
+    NC-&gt;&gt;NT: signal cancel to reminder-&lt;appointment id&gt; (the workflow ends cancelled)
+    NC-&gt;&gt;CEL: one cancellation notice (dedupe key per type, appointment, event id)
+    K-&gt;&gt;AC: appointment.cancelled sets cancelled_at on the projection row</pre><figcaption>Phase 3: the cancel commits <code>appointment.cancelled</code> with the status change; consumers react independently.</figcaption></figure></section><section id="events-produced"><h2>Events produced</h2><div class="tbl"><table class=""><thead><tr><th>Event</th><th>Emitted when</th></tr></thead><tbody><tr><td><code>appointment.booked</code></td><td>confirm step commits</td></tr><tr><td><code>appointment.cancelled</code></td><td>cancel commits</td></tr><tr><td><code>appointment.rescheduled</code></td><td>swap transaction commits (old + new slot ids)</td></tr><tr><td><code>appointment.checked_in</code></td><td>internal check-in</td></tr><tr><td><code>appointment.completed</code></td><td>internal complete</td></tr><tr><td><code>appointment.no_show</code></td><td>reconciler sweep</td></tr></tbody></table></div><p>The accept path (202) writes <strong>no</strong> outbox row, so a booking that fails before confirm emits nothing. Event ids are uuid5 of appointment id + event type + post-transition <code>version</code>; a repeat or refusal writes nothing.</p></section><section id="erd-scheduling-db"><h2>ERD — scheduling_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    PROVIDER_SLOTS ||--o{ APPOINTMENTS : &quot;slot_id (FK, same db)&quot;
+    APPOINTMENTS ||--o{ APPOINTMENT_STATUS_HISTORY : &quot;appointment_id (FK)&quot;
+    APPOINTMENTS ||..o{ IDEMPOTENCY_KEYS : &quot;appointment_id (same db, no FK)&quot;
+    APPOINTMENTS |o..o| PROVIDER_SLOTS : &quot;held_by_appointment_id (same db, no FK)&quot;
+    APPOINTMENTS |o..o{ WAITLIST_ENTRIES : &quot;matched_/booked_appointment_id (same db, no FK)&quot;
+    APPOINTMENTS ||..o{ OUTBOX : &quot;aggregateid = appointment id (same db, no FK)&quot;
+    PROVIDER_SLOTS {
+        uuid id PK
+        uuid provider_id UK
+        uuid clinic_id
+        uuid department_id
+        timestamptz start_time UK
+        timestamptz end_time
+        varchar(16) status
+        timestamptz held_until
+        uuid held_by_appointment_id
+    }
+    APPOINTMENTS {
+        uuid id PK
+        uuid clinic_id
+        uuid patient_id
+        uuid provider_id
+        uuid slot_id FK, UK
+        timestamptz slot_start
+        timestamptz slot_end
+        varchar(16) status
+        varchar(64) failure_reason
+        varchar(64) coverage_ref
+        int version
+        timestamptz workflow_started_at
+        timestamptz schedule_change_flagged_at
+        varchar(32) schedule_change_reason
+        uuid created_by
+    }
+    IDEMPOTENCY_KEYS {
+        uuid caller_user_id PK
+        varchar(255) key PK
+        char(64) request_hash
+        uuid appointment_id
+        timestamptz expires_at
+    }
+    APPOINTMENT_STATUS_HISTORY {
+        uuid id PK
+        uuid appointment_id FK
+        varchar(16) from_status
+        varchar(16) to_status
+        varchar(64) reason
+        varchar(64) actor
+    }
+    WAITLIST_ENTRIES {
+        uuid id PK
+        uuid clinic_id
+        uuid provider_id UK
+        uuid patient_id UK
+        timestamptz window_start
+        timestamptz window_end
+        varchar(64) coverage_ref
+        varchar(16) status
+        varchar(64) failure_reason
+        uuid matched_appointment_id
+        uuid booked_appointment_id
+        int attempts
+        uuid created_by
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    OUTBOX {
+        uuid id PK
+        text aggregatetype
+        text aggregateid
+        text type
+        bytea payload
+        text traceparent
+        int schema_version
+        timestamptz occurred_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (58 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>provider_slots</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>provider_slots</td><td><code>provider_id</code></td><td>uuid</td><td>UK</td><td>plain UUID (Provider), no FK; UK with start_time</td></tr><tr><td>provider_slots</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization) - Phase 2</td></tr><tr><td>provider_slots</td><td><code>department_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization) - Phase 2</td></tr><tr><td>provider_slots</td><td><code>start_time</code></td><td>timestamptz</td><td>UK</td><td>with provider_id (uq_provider_slots_provider_start)</td></tr><tr><td>provider_slots</td><td><code>end_time</code></td><td>timestamptz</td><td></td><td>CHECK end_time &gt; start_time</td></tr><tr><td>provider_slots</td><td><code>status</code></td><td>varchar(16)</td><td></td><td>CHECK: available|held|booked|cancelled</td></tr><tr><td>provider_slots</td><td><code>held_until</code></td><td>timestamptz</td><td></td><td>Phase 2: hold expiry (reaper)</td></tr><tr><td>provider_slots</td><td><code>held_by_appointment_id</code></td><td>uuid</td><td></td><td>Phase 2; appointments.id, same db, no FK</td></tr><tr><td>appointments</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>appointments</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain UUID</td></tr><tr><td>appointments</td><td><code>patient_id</code></td><td>uuid</td><td></td><td>plain UUID (Patient)</td></tr><tr><td>appointments</td><td><code>provider_id</code></td><td>uuid</td><td></td><td>plain UUID (Provider)</td></tr><tr><td>appointments</td><td><code>slot_id</code></td><td>uuid</td><td>FK,UK</td><td>partial: uq_appointments_active_slot (pending|confirmed|checked_in|completed|no_show)</td></tr><tr><td>appointments</td><td><code>slot_start</code></td><td>timestamptz</td><td></td><td>copied from slot</td></tr><tr><td>appointments</td><td><code>slot_end</code></td><td>timestamptz</td><td></td><td>copied from slot</td></tr><tr><td>appointments</td><td><code>status</code></td><td>varchar(16)</td><td></td><td>CHECK: pending|confirmed|checked_in|completed|no_show|cancelled|failed</td></tr><tr><td>appointments</td><td><code>failure_reason</code></td><td>varchar(64)</td><td></td><td>machine-readable (BillingRejected, hold_expired, workflow_lost, ...)</td></tr><tr><td>appointments</td><td><code>coverage_ref</code></td><td>varchar(64)</td><td></td><td>opaque; never logged or in workflow I/O</td></tr><tr><td>appointments</td><td><code>version</code></td><td>int</td><td></td><td>bumped by cancel/reschedule attempts</td></tr><tr><td>appointments</td><td><code>workflow_started_at</code></td><td>timestamptz</td><td></td><td>NULL = start lost (starter Schedule)</td></tr><tr><td>appointments</td><td><code>schedule_change_flagged_at</code></td><td>timestamptz</td><td></td><td>nullable; set once when a provider schedule change affected this booking (scheduling_0005)</td></tr><tr><td>appointments</td><td><code>schedule_change_reason</code></td><td>varchar(32)</td><td></td><td>nullable; template_updated|template_deactivated|provider_deactivated</td></tr><tr><td>appointments</td><td><code>created_by</code></td><td>uuid</td><td></td><td>plain UUID (Identity user)</td></tr><tr><td>idempotency_keys</td><td><code>caller_user_id</code></td><td>uuid</td><td>PK</td><td>plain UUID (Identity user)</td></tr><tr><td>idempotency_keys</td><td><code>key</code></td><td>varchar(255)</td><td>PK</td><td></td></tr><tr><td>idempotency_keys</td><td><code>request_hash</code></td><td>char(64)</td><td></td><td>SHA-256 of the canonical body</td></tr><tr><td>idempotency_keys</td><td><code>appointment_id</code></td><td>uuid</td><td></td><td>appointments.id, same db, no FK</td></tr><tr><td>idempotency_keys</td><td><code>expires_at</code></td><td>timestamptz</td><td></td><td>lazy expiry, overwritten not deleted</td></tr><tr><td>appointment_status_history</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>appointment_status_history</td><td><code>appointment_id</code></td><td>uuid</td><td>FK</td><td></td></tr><tr><td>appointment_status_history</td><td><code>from_status</code></td><td>varchar(16)</td><td></td><td></td></tr><tr><td>appointment_status_history</td><td><code>to_status</code></td><td>varchar(16)</td><td></td><td>equal to from_status for a note (schedule_changed:..., billing_void_checked)</td></tr><tr><td>appointment_status_history</td><td><code>reason</code></td><td>varchar(64)</td><td></td><td></td></tr><tr><td>appointment_status_history</td><td><code>actor</code></td><td>varchar(64)</td><td></td><td>user id, workflow:&lt;id&gt; or system:reconciler</td></tr><tr><td>waitlist_entries</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>waitlist_entries</td><td><code>clinic_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization)</td></tr><tr><td>waitlist_entries</td><td><code>provider_id</code></td><td>uuid</td><td>UK</td><td>plain UUID (Provider); partial UK with patient_id (waiting|matched)</td></tr><tr><td>waitlist_entries</td><td><code>patient_id</code></td><td>uuid</td><td>UK</td><td>plain UUID (Patient); partial UK with provider_id</td></tr><tr><td>waitlist_entries</td><td><code>window_start</code></td><td>timestamptz</td><td></td><td>optional</td></tr><tr><td>waitlist_entries</td><td><code>window_end</code></td><td>timestamptz</td><td></td><td>optional, CHECK after start</td></tr><tr><td>waitlist_entries</td><td><code>coverage_ref</code></td><td>varchar(64)</td><td></td><td>never returned</td></tr><tr><td>waitlist_entries</td><td><code>status</code></td><td>varchar(16)</td><td></td><td>CHECK: waiting|matched|booked|failed|cancelled</td></tr><tr><td>waitlist_entries</td><td><code>failure_reason</code></td><td>varchar(64)</td><td></td><td></td></tr><tr><td>waitlist_entries</td><td><code>matched_appointment_id</code></td><td>uuid</td><td></td><td>appointments.id, same db, no FK</td></tr><tr><td>waitlist_entries</td><td><code>booked_appointment_id</code></td><td>uuid</td><td></td><td>appointments.id, same db, no FK</td></tr><tr><td>waitlist_entries</td><td><code>attempts</code></td><td>int</td><td></td><td></td></tr><tr><td>waitlist_entries</td><td><code>created_by</code></td><td>uuid</td><td></td><td>plain UUID (Identity user)</td></tr><tr><td>waitlist_entries</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>waitlist_entries</td><td><code>updated_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>outbox</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>deterministic uuid5 event id; ON CONFLICT (id) DO NOTHING</td></tr><tr><td>outbox</td><td><code>aggregatetype</code></td><td>text</td><td></td><td>routes the topic: appointment|visit|patient|provider</td></tr><tr><td>outbox</td><td><code>aggregateid</code></td><td>text</td><td></td><td>message key (the aggregate id)</td></tr><tr><td>outbox</td><td><code>type</code></td><td>text</td><td></td><td>event type, for example appointment.booked</td></tr><tr><td>outbox</td><td><code>payload</code></td><td>bytea</td><td></td><td>Avro bytes, ids and timestamps only, never PHI</td></tr><tr><td>outbox</td><td><code>traceparent</code></td><td>text</td><td></td><td>nullable; W3C trace context of the producing span</td></tr><tr><td>outbox</td><td><code>schema_version</code></td><td>int</td><td></td><td>default 1</td></tr><tr><td>outbox</td><td><code>occurred_at</code></td><td>timestamptz</td><td></td><td>default now(); the transition's own time</td></tr></tbody></table></div></details><div class="tbl"><table class=""><thead><tr><th>Constraint</th><th>Guarantee</th></tr></thead><tbody><tr><td><code>ex_provider_slots_no_overlap</code> (GiST)</td><td>A provider's slots never overlap</td></tr><tr><td><code>uq_appointments_active_slot</code> (partial unique)</td><td>Double-booking impossible at the storage layer</td></tr><tr><td><code>ex_appointments_patient_no_overlap</code></td><td>A patient cannot be in two places at once</td></tr><tr><td><code>PRIMARY KEY (caller_user_id, key)</code> + <code>request_hash</code></td><td>Retried booking returns the original appointment</td></tr><tr><td><code>uq_waitlist_active_patient_provider</code></td><td>A patient waits at most once per provider</td></tr></tbody></table></div></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip worker" href="scheduling-worker.html">scheduling-worker</a><a class="chip infra" href="temporal.html">Temporal</a><a class="chip service" href="billing.html">Billing</a><a class="chip service" href="visit.html">Visit</a><a class="chip service" href="provider.html">Provider</a><a class="chip service" href="notification.html">Notification pipeline</a><a class="chip infra" href="kafka.html">Kafka + Schema Registry</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#api-endpoints">API endpoints</a><a href="#booking-saga">Booking saga</a><a href="#appointment-state-machine">Appointment state machine</a><a href="#cancel-reschedule-and-waitlist">Cancel, reschedule and waitlist</a><a href="#events-produced">Events produced</a><a href="#erd-scheduling-db">ERD — scheduling_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>

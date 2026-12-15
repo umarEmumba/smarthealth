@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider · SmartHealth Part A</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<button class="menu" aria-label="Toggle navigation">☰</button>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="../index.html"><span class="logo">✚</span><span>SmartHealth<small>Part A · Docs</small></span></a>
+<input id="navfilter" type="search" placeholder="Filter components…" aria-label="Filter components">
+<nav><a class="navtop " href="../index.html">Overview</a>
+<a class="navtop xlink" href="../../part-b-docs/index.html">↗ Part B docs (Week 4 retrieval)</a>
+<div class="navgroup"><h4>Microservices</h4>
+<a class="navlink" href="../pages/gateway.html"><span class="dot service"></span>API Gateway</a>
+<a class="navlink" href="../pages/identity.html"><span class="dot service"></span>Identity</a>
+<a class="navlink" href="../pages/organization.html"><span class="dot service"></span>Organization</a>
+<a class="navlink active" href="../pages/provider.html"><span class="dot service"></span>Provider</a>
+<a class="navlink" href="../pages/patient.html"><span class="dot service"></span>Patient</a>
+<a class="navlink" href="../pages/scheduling.html"><span class="dot service"></span>Scheduling</a>
+<a class="navlink" href="../pages/visit.html"><span class="dot service"></span>Visit</a>
+<a class="navlink" href="../pages/billing.html"><span class="dot service"></span>Billing</a>
+<a class="navlink" href="../pages/analytics.html"><span class="dot service"></span>Analytics</a>
+<a class="navlink" href="../pages/notification.html"><span class="dot service"></span>Notification pipeline</a>
+</div>
+<div class="navgroup"><h4>Workers & consumers</h4>
+<a class="navlink" href="../pages/scheduling-worker.html"><span class="dot worker"></span>scheduling-worker</a>
+<a class="navlink" href="../pages/visit-worker.html"><span class="dot worker"></span>visit-worker</a>
+<a class="navlink" href="../pages/visit-consumer.html"><span class="dot worker"></span>visit-consumer</a>
+<a class="navlink" href="../pages/analytics-consumer.html"><span class="dot worker"></span>analytics-consumer</a>
+<a class="navlink" href="../pages/notification-consumer.html"><span class="dot worker"></span>notification-consumer</a>
+<a class="navlink" href="../pages/notification-celery.html"><span class="dot worker"></span>notification-celery</a>
+<a class="navlink" href="../pages/notification-temporal-worker.html"><span class="dot worker"></span>notification-temporal-worker</a>
+</div>
+<div class="navgroup"><h4>Platform services</h4>
+<a class="navlink" href="../pages/postgresql.html"><span class="dot infra"></span>PostgreSQL</a>
+<a class="navlink" href="../pages/mongodb.html"><span class="dot infra"></span>MongoDB</a>
+<a class="navlink" href="../pages/redis.html"><span class="dot infra"></span>Redis</a>
+<a class="navlink" href="../pages/temporal.html"><span class="dot infra"></span>Temporal</a>
+<a class="navlink" href="../pages/kafka.html"><span class="dot infra"></span>Kafka + Schema Registry</a>
+<a class="navlink" href="../pages/debezium.html"><span class="dot infra"></span>Kafka Connect / Debezium</a>
+<a class="navlink" href="../pages/rabbitmq.html"><span class="dot infra"></span>RabbitMQ + Celery</a>
+<a class="navlink" href="../pages/observability.html"><span class="dot infra"></span>Observability</a>
+</div>
+<div class="navgroup"><h4>Shared code</h4>
+<a class="navlink" href="../pages/shared-libs.html"><span class="dot lib"></span>Shared libraries (libs/)</a>
+</div>
+</nav></aside>
+<main class="content">
+<div class="crumbs"><a href="../index.html">Overview</a> / <span>Microservices</span> / <span>Provider</span></div>
+<header class="pagehead service">
+  <span class="kind">Microservice</span>
+  <h1>Provider</h1>
+  <p class="lede">Owns providers, specialties and weekly availability templates. Template edits and deactivations are written atomically with a <code>schedule_change_events</code> row (a pull outbox for Scheduling) and, since Phase 3, a <code>provider.schedule_changed</code> Kafka event.</p>
+</header>
+<div class="glance"><div><span>Container</span><strong><code>provider</code></strong></div><div><span>Code</span><strong><code>services/provider/</code></strong></div><div><span>Database</span><strong><code>provider_db</code></strong></div><div><span>Produces</span><strong><code>provider.schedule_changed</code></strong></div><div><span>Kafka topic</span><strong><code>smarthealth.provider.events</code></strong></div><div><span>Calls</span><strong>Organization, Identity</strong></div></div>
+<section id="responsibilities"><h2>Responsibilities</h2><ul><li>Provider profiles (linked to an Identity account by a nullable <code>user_id</code>), specialties (unique names, returned in name order) and provider↔specialty links.</li><li>Weekly availability templates: <code>day_of_week</code>, clinic-timezone-naive <code>start_time</code>/<code>end_time</code>, <code>slot_duration_minutes</code> (default 30), effective dates. Scheduling expands them into concrete slots.</li><li>Validate <code>department_id</code> against Organization and <code>user_id</code> against Identity at write time.</li><li>Write a <code>schedule_change_events</code> row in the same transaction as a template update, template deactivation or provider deactivation (a change that alters nothing writes none).</li><li>Serve the pull feed <code>GET /internal/schedule-changes</code> and idempotent <code>POST /internal/schedule-changes/{id}/ack</code> to Scheduling only (<code>aud=provider</code>).</li></ul></section><section id="context"><h2>Context</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">flowchart LR
+    GW[&quot;API Gateway :8000&quot;]
+    PRV[&quot;Provider&quot;]
+    D_PRV[(&quot;provider_db&quot;)]
+    ORG[&quot;Organization&quot;]
+    ID[&quot;Identity&quot;]
+    SW[&quot;scheduling-worker&quot;]
+    DBZ[&quot;Kafka Connect / Debezium&quot;]
+    KF[&quot;Kafka + Schema Registry&quot;]
+    MG_AUD[(&quot;MongoDB audit_log&quot;)]
+    GW --&gt;|&quot;/api/providers&quot;| PRV
+    PRV --&gt; D_PRV
+    PRV -.-&gt;|&quot;department check&quot;| ORG
+    PRV -.-&gt;|&quot;user check&quot;| ID
+    SW -.-&gt;|&quot;templates, schedule-change feed&quot;| PRV
+    D_PRV --&gt;|&quot;outbox via WAL&quot;| DBZ
+    DBZ --&gt;|&quot;provider.schedule_changed&quot;| KF
+    PRV --&gt;|&quot;audit&quot;| MG_AUD
+    click GW &quot;gateway.html&quot; &quot;Open API Gateway :8000&quot;
+    class GW svc
+    class PRV center
+    click D_PRV &quot;postgresql.html&quot; &quot;Open provider_db&quot;
+    class D_PRV db
+    click ORG &quot;organization.html&quot; &quot;Open Organization&quot;
+    class ORG svc
+    click ID &quot;identity.html&quot; &quot;Open Identity&quot;
+    class ID svc
+    click SW &quot;scheduling-worker.html&quot; &quot;Open scheduling-worker&quot;
+    class SW worker
+    click DBZ &quot;debezium.html&quot; &quot;Open Kafka Connect / Debezium&quot;
+    class DBZ infra
+    click KF &quot;kafka.html&quot; &quot;Open Kafka + Schema Registry&quot;
+    class KF infra
+    click MG_AUD &quot;mongodb.html&quot; &quot;Open MongoDB audit_log&quot;
+    class MG_AUD db
+    classDef center fill:#0f766e,stroke:#0b4f4a,color:#fff,stroke-width:2px
+    classDef svc fill:#e0f2f1,stroke:#14b8a6,color:#0b3b37
+    classDef worker fill:#ede9fe,stroke:#8b5cf6,color:#2e1065
+    classDef infra fill:#fff7ed,stroke:#f59e0b,color:#5b3a00
+    classDef db fill:#eff6ff,stroke:#3b82f6,color:#0b2a5b
+    classDef ext fill:#f1f5f9,stroke:#94a3b8,color:#1e293b</pre></figure></section><section id="api-endpoints"><h2>API endpoints</h2><div class="tbl"><table class=""><thead><tr><th>Method</th><th>Path</th><th>Notes</th></tr></thead><tbody><tr><td>POST / GET</td><td><code>/api/providers</code></td><td>Paginated list</td></tr><tr><td>GET / PATCH</td><td><code>/api/providers/{id}</code></td><td></td></tr><tr><td>POST</td><td><code>/api/providers/{id}/deactivate</code></td><td>Writes a <code>provider_deactivated</code> change event</td></tr><tr><td>POST / GET</td><td><code>/api/providers/{id}/availability</code></td><td>Weekly templates</td></tr><tr><td>PATCH</td><td><code>/api/providers/{id}/availability/{template_id}</code></td><td>Writes <code>template_updated</code></td></tr><tr><td>POST</td><td><code>/api/providers/{id}/availability/{template_id}/deactivate</code></td><td>Writes <code>template_deactivated</code></td></tr><tr><td>GET (internal)</td><td><code>/internal/providers/{id}</code>, <code>/internal/providers/by-user/{user_id}</code>, <code>/internal/providers/{id}/availability</code></td><td>For Scheduling and Visit</td></tr><tr><td>GET / POST (internal)</td><td><code>/internal/schedule-changes</code>, <code>/internal/schedule-changes/{id}/ack</code></td><td>Pull feed (Scheduling only)</td></tr><tr><td>GET (internal)</td><td><code>/internal/catalog/providers</code>, <code>/internal/catalog/availability-templates</code></td><td>Catalog export</td></tr></tbody></table></div></section><section id="schedule-change-propagation"><h2>Schedule-change propagation</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">sequenceDiagram
+    autonumber
+    participant A as Admin or provider
+    participant PRV as Provider
+    participant PPG as provider_db
+    participant POL as Schedule scheduling-schedule-change-poller
+    participant T as Temporal
+    participant W as scheduling-worker
+    participant SPG as scheduling_db
+
+    A-&gt;&gt;PRV: PATCH template, deactivate template, deactivate provider
+    PRV-&gt;&gt;PPG: one tx: the change plus a schedule_change_events row
+    POL-&gt;&gt;T: every 15 s start ScheduleChangePollerWorkflow
+    T-&gt;&gt;W: poll activity
+    W-&gt;&gt;PRV: GET /internal/schedule-changes (Scheduling token, aud provider)
+    W-&gt;&gt;T: start schedule-change-{event id} (start_once), then
+    W-&gt;&gt;PRV: POST /internal/schedule-changes/{id}/ack
+    T-&gt;&gt;W: ScheduleChangeWorkflow pass 1: apply
+    W-&gt;&gt;SPG: one tx: withdraw stale available slots, flag stale booked appointments, insert missing future slots
+    Note over T,W: durable sleep, hold TTL plus one minute
+    T-&gt;&gt;W: pass 2: apply again</pre></figure><div class="callout warn">The poller Schedule <code>scheduling-schedule-change-poller</code> is intentionally <strong>paused</strong> on the local Temporal server (user decision 2026-11-27). Scheduling does not consume the Kafka event; it keeps using the pull feed.</div></section><section id="events-produced"><h2>Events produced</h2><div class="tbl"><table class=""><thead><tr><th>Event</th><th>Payload fields (ids and timestamps only)</th></tr></thead><tbody><tr><td><code>provider.schedule_changed</code></td><td>provider_id, change_event_id, change_type, template_id, changed_at (+ envelope: event_id, event_type, schema_version, occurred_at, aggregate_id)</td></tr></tbody></table></div></section><section id="erd-provider-db"><h2>ERD — provider_db</h2><figure class="diagram"><button class="zoom" title="Open full screen" aria-label="Open diagram full screen">⤢</button><pre class="mermaid">erDiagram
+    PROVIDERS ||--o{ AVAILABILITY_TEMPLATES : &quot;defines&quot;
+    PROVIDERS ||--o{ PROVIDER_SPECIALTIES : &quot;&quot;
+    SPECIALTIES ||--o{ PROVIDER_SPECIALTIES : &quot;&quot;
+    PROVIDERS |o..o{ SCHEDULE_CHANGE_EVENTS : &quot;provider_id (same db, no FK)&quot;
+    AVAILABILITY_TEMPLATES |o..o{ SCHEDULE_CHANGE_EVENTS : &quot;template_id (same db, no FK)&quot;
+    SCHEDULE_CHANGE_EVENTS ||..o| OUTBOX : &quot;change_event_id in the payload (one event per feed row)&quot;
+
+    PROVIDERS {
+        uuid id PK
+        uuid user_id UK
+        uuid department_id
+        varchar(255) full_name
+        timestamptz created_at
+        boolean is_active
+        timestamptz deactivated_at
+    }
+    SPECIALTIES {
+        uuid id PK
+        varchar(255) name UK
+    }
+    PROVIDER_SPECIALTIES {
+        uuid provider_id PK
+        uuid specialty_id PK
+    }
+    AVAILABILITY_TEMPLATES {
+        uuid id PK
+        uuid provider_id FK
+        uuid department_id
+        smallint day_of_week
+        time start_time
+        time end_time
+        int slot_duration_minutes
+        date effective_from
+        date effective_to
+        timestamptz created_at
+        boolean is_active
+        timestamptz deactivated_at
+    }
+    SCHEDULE_CHANGE_EVENTS {
+        uuid id PK
+        uuid provider_id
+        varchar(32) change_type
+        uuid template_id
+        timestamptz created_at
+        timestamptz delivered_at
+    }
+    OUTBOX {
+        uuid id PK
+        text aggregatetype
+        text aggregateid
+        text type
+        bytea payload
+        text traceparent
+        int schema_version
+        timestamptz occurred_at
+    }</pre><figcaption>Compact view (types and keys). Column notes are listed below; ⤢ opens full screen.</figcaption></figure><details class="colnotes"><summary>Column details (37 columns)</summary><div class="tbl"><table class=""><thead><tr><th>Table</th><th>Column</th><th>Type</th><th>Keys</th><th>Notes</th></tr></thead><tbody><tr><td>providers</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>providers</td><td><code>user_id</code></td><td>uuid</td><td>UK</td><td>nullable, plain UUID (Identity), no FK</td></tr><tr><td>providers</td><td><code>department_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization), no FK</td></tr><tr><td>providers</td><td><code>full_name</code></td><td>varchar(255)</td><td></td><td></td></tr><tr><td>providers</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>providers</td><td><code>is_active</code></td><td>boolean</td><td></td><td></td></tr><tr><td>providers</td><td><code>deactivated_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>specialties</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>specialties</td><td><code>name</code></td><td>varchar(255)</td><td>UK</td><td></td></tr><tr><td>provider_specialties</td><td><code>provider_id</code></td><td>uuid</td><td>PK</td><td>FK</td></tr><tr><td>provider_specialties</td><td><code>specialty_id</code></td><td>uuid</td><td>PK</td><td>FK</td></tr><tr><td>availability_templates</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>availability_templates</td><td><code>provider_id</code></td><td>uuid</td><td>FK</td><td></td></tr><tr><td>availability_templates</td><td><code>department_id</code></td><td>uuid</td><td></td><td>plain UUID (Organization), no FK</td></tr><tr><td>availability_templates</td><td><code>day_of_week</code></td><td>smallint</td><td></td><td>CHECK: 0..6 (Mon..Sun)</td></tr><tr><td>availability_templates</td><td><code>start_time</code></td><td>time</td><td></td><td>clinic-tz naive</td></tr><tr><td>availability_templates</td><td><code>end_time</code></td><td>time</td><td></td><td></td></tr><tr><td>availability_templates</td><td><code>slot_duration_minutes</code></td><td>int</td><td></td><td>default 30</td></tr><tr><td>availability_templates</td><td><code>effective_from</code></td><td>date</td><td></td><td></td></tr><tr><td>availability_templates</td><td><code>effective_to</code></td><td>date</td><td></td><td>nullable</td></tr><tr><td>availability_templates</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>availability_templates</td><td><code>is_active</code></td><td>boolean</td><td></td><td></td></tr><tr><td>availability_templates</td><td><code>deactivated_at</code></td><td>timestamptz</td><td></td><td>nullable</td></tr><tr><td>schedule_change_events</td><td><code>id</code></td><td>uuid</td><td>PK</td><td></td></tr><tr><td>schedule_change_events</td><td><code>provider_id</code></td><td>uuid</td><td></td><td>plain id, no FK, not even to providers</td></tr><tr><td>schedule_change_events</td><td><code>change_type</code></td><td>varchar(32)</td><td></td><td>CHECK: template_updated|template_deactivated|provider_deactivated</td></tr><tr><td>schedule_change_events</td><td><code>template_id</code></td><td>uuid</td><td></td><td>nullable (null for provider_deactivated), plain id, no FK</td></tr><tr><td>schedule_change_events</td><td><code>created_at</code></td><td>timestamptz</td><td></td><td></td></tr><tr><td>schedule_change_events</td><td><code>delivered_at</code></td><td>timestamptz</td><td></td><td>NULL = pending; set by the consumer's acknowledgement</td></tr><tr><td>outbox</td><td><code>id</code></td><td>uuid</td><td>PK</td><td>deterministic uuid5 event id; ON CONFLICT (id) DO NOTHING</td></tr><tr><td>outbox</td><td><code>aggregatetype</code></td><td>text</td><td></td><td>routes the topic: appointment|visit|patient|provider</td></tr><tr><td>outbox</td><td><code>aggregateid</code></td><td>text</td><td></td><td>message key (the aggregate id)</td></tr><tr><td>outbox</td><td><code>type</code></td><td>text</td><td></td><td>event type, for example appointment.booked</td></tr><tr><td>outbox</td><td><code>payload</code></td><td>bytea</td><td></td><td>Avro bytes, ids and timestamps only, never PHI</td></tr><tr><td>outbox</td><td><code>traceparent</code></td><td>text</td><td></td><td>nullable; W3C trace context of the producing span</td></tr><tr><td>outbox</td><td><code>schema_version</code></td><td>int</td><td></td><td>default 1</td></tr><tr><td>outbox</td><td><code>occurred_at</code></td><td>timestamptz</td><td></td><td>default now(); the transition's own time</td></tr></tbody></table></div></details><p>The <code>outbox</code> table is identical in every producing service: the row is inserted in the same transaction as the state change, the primary key is a deterministic uuid5 event id (<code>ON CONFLICT (id) DO NOTHING</code>), <code>payload</code> is the Avro record as <code>bytea</code>, and the publication <code>dbz_outbox</code> covers this table only, so the <code>debezium</code> role reads nothing else.</p></section>
+<section id="related"><h2>Related components</h2><div class="chips"><a class="chip service" href="scheduling.html">Scheduling</a><a class="chip worker" href="scheduling-worker.html">scheduling-worker</a><a class="chip service" href="organization.html">Organization</a><a class="chip infra" href="debezium.html">Kafka Connect / Debezium</a><a class="chip infra" href="kafka.html">Kafka + Schema Registry</a></div></section>
+
+<footer>SmartHealth Part A documentation · generated from the repository (<code>docs/architecture.md</code>, <code>docs/erd.md</code> and the service code) · local/dev system with synthetic data only.</footer>
+</main>
+<aside class="toc"><h5>On this page</h5><a href="#responsibilities">Responsibilities</a><a href="#context">Context</a><a href="#api-endpoints">API endpoints</a><a href="#schedule-change-propagation">Schedule-change propagation</a><a href="#events-produced">Events produced</a><a href="#erd-provider-db">ERD — provider_db</a><a href="#related">Related components</a></aside>
+</div>
+<div class="overlay" hidden><button class="close" aria-label="Close">✕</button><div class="overlay-body"></div></div>
+<script src="../assets/mermaid.min.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
