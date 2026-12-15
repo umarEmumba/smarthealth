@@ -92,7 +92,14 @@ _AVAILABILITY_CONTEXT = re.compile(
     + r")\b"
 )
 _SLOT_WORD = re.compile(r"\b(?:slots?|openings)\b")
-_BOOK_WORD = re.compile(r"\b(?:book|booking|schedule)\b")
+_BOOK_WORD = re.compile(r"\b(?:book|booking)\b")
+_GUIDANCE: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bprepar(?:e|ation|ations|ing)\b"),
+    re.compile(r"\bwhat (?:do|should|must) i (?:need to |have to )?bring\b"),
+    re.compile(r"\bwhat (?:do|should) i need\b(?: [a-z]{1,15}){0,5} (?:appointments?|visit|booking)\b"),
+    re.compile(r"\bhow (?:do|can|should) i (?:book|make|schedule|get) (?:an |a |my )?(?:appointment|visit)\b"),
+    re.compile(r"\bhow to (?:book|make|schedule) (?:an |a |my )?(?:appointment|visit)\b"),
+)
 _TIME_RE = re.compile(r"\b" + _TIME_PHRASE + r"\b")
 _WHEN_CAN_I = re.compile(r"\bwhen (?:can|could) i (?:book|see|get)\b")
 
@@ -124,7 +131,7 @@ def booking_intent(message: str) -> BookingIntent:
     norm = normalize_text(message)
     return BookingIntent(
         availability=_asks_availability(norm),
-        guidance=False,
+        guidance=any(pattern.search(norm) for pattern in _GUIDANCE),
         window=_window_label(norm),
     )
 
@@ -199,6 +206,28 @@ def _canonical_uuid(value: Any) -> str | None:
     return str(parsed) if str(parsed) == value.lower() else None
 
 
+# A name is shown to the user by code, never by a model: letters, digits, spaces and a few name
+# punctuation marks only (no angle brackets, brackets, parentheses, colons, slashes or controls).
+_NAME_OK = re.compile(r"[\w .,'\u2019\-]{1,%d}" % _NAME_MAX_CHARS)
+_HEAD_NAME = re.compile(r"Provider: ([^,\n]{1,%d})," % _NAME_MAX_CHARS)
+
+
+def _clean_name(value: Any) -> str:
+    if not isinstance(value, str):
+        return FALLBACK_NAME
+    name = value.strip()
+    return name if _NAME_OK.fullmatch(name) and any(ch.isalnum() for ch in name) else FALLBACK_NAME
+
+
+def _display_name(title: Any, document: Any) -> str:
+    """The chunk title (A-11-8), else the catalog head "Provider: <name>,", else "Provider"."""
+    if isinstance(title, str) and title.strip():
+        return _clean_name(title)
+    text = getattr(document, "page_content", "")
+    head = _HEAD_NAME.match(text[:200]) if isinstance(text, str) else None
+    return _clean_name(head.group(1)) if head else FALLBACK_NAME
+
+
 def provider_candidates(documents: Sequence[Any], limit: int) -> list[ProviderCandidate]:
     """Provider chunks in retrieval order, de-duplicated by id, capped at `limit`."""
     found: list[ProviderCandidate] = []
@@ -213,9 +242,7 @@ def provider_candidates(documents: Sequence[Any], limit: int) -> list[ProviderCa
         if provider_id is None or provider_id in seen:
             continue
         seen.add(provider_id)
-        title = metadata.get("title")
-        name = title if isinstance(title, str) and title.strip() else FALLBACK_NAME
-        found.append(ProviderCandidate(provider_id, name, document))
+        found.append(ProviderCandidate(provider_id, _display_name(metadata.get("title"), document), document))
     return found
 
 
