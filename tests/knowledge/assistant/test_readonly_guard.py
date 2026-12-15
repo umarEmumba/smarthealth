@@ -53,6 +53,8 @@ WRITE_VERBS = frozenset({"post", "put", "patch", "delete"})
 PATH_TOKENS_BY_FILE: dict[str, frozenset[str]] = {
     LIVE_READS: frozenset({"/api/slots", "/api/analytics/summary", "/api/analytics/timeseries"}),
     "app.py": frozenset({"/api/assistant"}),
+    # Display text for BOOK-01 (the booking steps name the existing endpoint); never a reader path.
+    "booking.py": frozenset({"/api/appointments"}),
 }
 URL_ALLOWED_IN = {"config.py": frozenset({"http://scheduling:8000", "http://analytics:8000"})}
 

@@ -4,10 +4,12 @@ Shape (OD-10-3): deterministic gates plus exactly one model call. No LLM routing
 no agent loop, no checkpointer; the compiled graph holds no per-request state (everything
 per-request travels in the input state).
 
-    START -> guard -> refuse_emergency | refuse_medical | clarify | retrieve | fail
+    START -> guard -> refuse_emergency | refuse_medical | clarify | availability | retrieve | fail
+    availability -> retrieve | booking_steps | fail          (11-02: live, read-only, no model call)
     retrieve -> generate | refuse_unanswerable | clarify | fail
-    generate -> finalize | fail
-    refuse_*, clarify -> finalize;  finalize, fail -> END
+    generate | refuse_unanswerable -> booking_steps (when a booking intent is set) | finalize | fail
+    booking_steps -> finalize
+    refuse_emergency, refuse_medical, clarify -> finalize;  finalize, fail -> END
 
 Nodes write wire events through the LangGraph custom stream writer, so a token leaves the graph the
 moment the citation gate releases it (`graph.astream(state, stream_mode="custom")`):
@@ -28,9 +30,11 @@ name. Only this file imports langgraph.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from contextlib import aclosing
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any, TypedDict
 
 from langgraph.config import get_stream_writer
@@ -44,6 +48,19 @@ from services.knowledge.assistant.answers import (
     REFUSAL_MEDICAL,
     REFUSAL_UNANSWERABLE,
 )
+from services.knowledge.assistant.booking import (
+    BOOKING_STEPS_TEXT,
+    ProviderCandidate,
+    ProviderListing,
+    SlotView,
+    availability_window,
+    booking_intent,
+    booking_retrieval_query,
+    next_step_payload,
+    parse_slots,
+    provider_candidates,
+    render_availability,
+)
 from services.knowledge.assistant.citations import CitationGate
 from services.knowledge.assistant.guards import (
     HistoryItem,
@@ -52,6 +69,7 @@ from services.knowledge.assistant.guards import (
     should_clarify_after_abstain,
     violates_output_policy,
 )
+from services.knowledge.assistant.live_reads import SLOTS_PATH, LiveDataUnavailable, ReadOnlyViolation
 from services.knowledge.assistant.prompt import ContextChunk, build_request
 from services.knowledge.assistant.providers import (
     LLMProvider,
@@ -77,6 +95,7 @@ class AssistantState(TypedDict, total=False):
     clinic_id: Any
     search_service: Any
     reader: Any  # the caller-bound LiveReader (11-01); None where a route has no live read
+    now: Any  # optional aware datetime; tests fix it, the booking nodes read the clock when it is absent
     # derived
     query: str
     route: str
@@ -87,12 +106,19 @@ class AssistantState(TypedDict, total=False):
     usage: Usage | None
     stats: dict[str, int]
     error: dict[str, Any] | None
+    intent: Any  # BookingIntent, set by the guard only for a proceed-routed booking question (11-02)
+    booking: dict[str, Any]  # what the booking nodes found; finalize turns it into `final.booking`
 
 
 @dataclass(frozen=True, slots=True)
 class GraphDeps:
     provider: LLMProvider
     settings: Any
+
+
+def _wire_instant(moment: datetime) -> str:
+    """An aware instant as an ISO UTC string with a Z suffix (what the wire and Part A both accept)."""
+    return moment.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 def tracing_is_on() -> bool:
@@ -160,6 +186,12 @@ def build_graph(deps: GraphDeps) -> Any:
             return {"route": "refuse_medical", "query": query}
         if assessment.route == "clarify":
             return {"route": "clarify", "reason": "vague", "query": query}
+        # The booking intent is computed only here, after the safety routes had their say (T-11-10).
+        intent = booking_intent(state["message"])
+        if intent.availability:
+            return {"route": "availability", "query": query, "intent": intent}
+        if intent.guidance:
+            return {"route": "retrieve", "query": query, "intent": intent}
         return {"route": "retrieve", "query": query}
 
     async def retrieve(state: AssistantState) -> dict[str, Any]:
@@ -182,6 +214,140 @@ def build_graph(deps: GraphDeps) -> Any:
                 return {"route": "clarify", "reason": "abstain_short", "documents": []}
             return {"route": "refuse_unanswerable", "documents": []}
         return {"route": "generate", "documents": list(documents)}
+
+    def _now(state: AssistantState) -> datetime:
+        fixed = state.get("now")
+        return fixed if isinstance(fixed, datetime) else datetime.now(UTC)
+
+    async def _read_one(
+        reader: Any, candidate: ProviderCandidate, window: tuple[datetime, datetime]
+    ) -> list[SlotView] | None:
+        """One provider's open slots, or None for any failure; nothing escapes, nothing is retried."""
+        try:
+            payload = await reader.get_json(
+                SLOTS_PATH,
+                {
+                    "provider_id": candidate.provider_id,
+                    "start": _wire_instant(window[0]),
+                    "end": _wire_instant(window[1]),
+                },
+            )
+        except (LiveDataUnavailable, ReadOnlyViolation):
+            return None  # the reader already logged the fixed code (its own event)
+        except Exception:  # noqa: BLE001 - a live read never fails the answer; the provider is just not listed
+            return None
+        if not isinstance(payload, list):
+            return None
+        return parse_slots(payload, candidate.provider_id, window, settings.booking_slots_per_provider)
+
+    async def _read_all(
+        reader: Any, candidates: list[ProviderCandidate], window: tuple[datetime, datetime]
+    ) -> list[ProviderListing]:
+        """Concurrent reads bounded by one total deadline; pending reads are cancelled and awaited."""
+        if reader is None or not candidates:
+            return []
+        tasks = [asyncio.ensure_future(_read_one(reader, candidate, window)) for candidate in candidates]
+        _, pending = await asyncio.wait(tasks, timeout=settings.live_read_total_seconds)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        listings: list[ProviderListing] = []
+        for candidate, task in zip(candidates, tasks, strict=True):
+            if task in pending or task.cancelled() or task.exception() is not None:
+                continue
+            slots = task.result()
+            if slots is not None:
+                listings.append(ProviderListing(candidate, slots))
+        return listings
+
+    async def availability(state: AssistantState) -> dict[str, Any]:
+        """Provider-directed scoped retrieval, then live slot reads with the caller's token; no model call."""
+        writer = get_stream_writer()
+        intent = state["intent"]
+        now = _now(state)
+        try:
+            retriever = build_retriever(
+                state["principal"],
+                k=settings.booking_retrieval_k,
+                clinic_id=state.get("clinic_id"),
+                service=state["search_service"],
+            )
+            documents = await retriever.ainvoke(
+                booking_retrieval_query(state["message"], settings.search_query_max_chars),
+                config={"callbacks": []},
+            )
+        except Exception as exc:  # noqa: BLE001 - mapped to a fixed code; only the class name is logged
+            log.warning("assistant.retrieval.failed", error=type(exc).__name__)
+            return {"route": "fail", "error": retrieval_error(exc)}
+
+        window = availability_window(
+            intent.window,
+            now,
+            max_days=settings.booking_window_max_days,
+            horizon_days=settings.booking_horizon_days,
+        )
+        # Provider ids come only from the scoped retrieval's provider chunks, whether or not it abstained.
+        candidates = provider_candidates(documents, settings.booking_max_providers)
+        listings = await _read_all(state.get("reader"), candidates, window)
+        failed = len(candidates) - len(listings)
+
+        if not candidates:
+            reason: str | None = "no_provider"
+        elif not listings:
+            reason = "live_unavailable"
+        elif failed:
+            reason = "live_partial"
+        else:
+            reason = None
+        for line in render_availability(window, listings, failed=failed):
+            writer({"event": "token", "data": {"text": line}})
+        if intent.guidance:
+            writer({"event": "token", "data": {"text": "\n"}})  # a blank line before the cited answer
+        booking = {
+            "checked": True,
+            "as_of": _wire_instant(now),
+            "window": {"start": _wire_instant(window[0]), "end": _wire_instant(window[1])},
+            "live": bool(listings),
+            "reason": reason,
+            "options": [
+                {
+                    "provider_id": listing.candidate.provider_id,
+                    "name": listing.candidate.name,
+                    "slots": [
+                        {"slot_id": slot.slot_id, "start": _wire_instant(slot.start), "end": _wire_instant(slot.end)}
+                        for slot in listing.slots
+                    ],
+                    "document": listing.candidate.document,
+                }
+                for listing in listings
+            ],
+        }
+        return {
+            "route": "retrieve" if intent.guidance else "booking_steps",
+            "booking": booking,
+            "stats": stats_payload(retrieved=len(documents)),
+        }
+
+    async def booking_steps(state: AssistantState) -> dict[str, Any]:
+        """The fixed booking steps, always the last text of booking guidance (BOOK-01)."""
+        intent = state.get("intent")
+        availability_only = bool(intent and intent.availability and not intent.guidance)
+        writer = get_stream_writer()
+        writer({"event": "token", "data": {"text": "\n" if availability_only else "\n\n"}})
+        writer({"event": "token", "data": {"text": BOOKING_STEPS_TEXT}})
+        if state.get("booking"):
+            return {}
+        return {
+            "booking": {
+                "checked": False,
+                "as_of": _wire_instant(_now(state)),
+                "window": None,
+                "live": None,
+                "reason": None,
+                "options": [],
+            }
+        }
 
     def fixed_text(text: str, kind: str, reason: str | None) -> Any:
         async def node(state: AssistantState) -> dict[str, Any]:
@@ -261,24 +427,53 @@ def build_graph(deps: GraphDeps) -> Any:
             "stats": stats,
         }
 
+    def _booking_wire(state: AssistantState, citations: list[dict[str, Any]]) -> dict[str, Any]:
+        """`final.booking`, and the provider citations appended to `citations` (OD-11-12 numbering).
+
+        Provider entries are numbered after the preparation prompt's markers (k = chunks included in
+        the prompt, 0 without a model call), so they never collide with a `[n]` marker in the stream.
+        """
+        booking = state["booking"]
+        included = int((state.get("stats") or {}).get("included", 0))
+        options: list[dict[str, Any]] = []
+        for offset, option in enumerate(booking["options"], start=1):
+            n = included + offset
+            citations.append(citation_of(n, option["document"]))
+            options.append(
+                {
+                    "provider_id": option["provider_id"],
+                    "name": option["name"],
+                    "slots": option["slots"],
+                    "citation": n,
+                }
+            )
+        return {
+            "as_of": booking["as_of"],
+            "window": booking["window"],
+            "live": booking["live"],
+            "options": options,
+            "next_step": next_step_payload(),
+        }
+
     async def finalize(state: AssistantState) -> dict[str, Any]:
         usage = state.get("usage")
-        get_stream_writer()(
-            {
-                "event": "final",
-                "data": {
-                    "kind": state.get("kind", "answer"),
-                    "reason": state.get("reason"),
-                    "citations": state.get("citations", []),
-                    "usage": {
-                        "input_tokens": usage.input_tokens if usage else 0,
-                        "output_tokens": usage.output_tokens if usage else 0,
-                    },
-                    "disclaimer": DISCLAIMER,
-                },
-                "stats": state.get("stats") or stats_payload(),
-            }
-        )
+        data: dict[str, Any] = {
+            "kind": state.get("kind", "answer"),
+            "reason": state.get("reason"),
+            "citations": list(state.get("citations", [])),
+            "usage": {
+                "input_tokens": usage.input_tokens if usage else 0,
+                "output_tokens": usage.output_tokens if usage else 0,
+            },
+            "disclaimer": DISCLAIMER,
+        }
+        booking = state.get("booking")
+        if booking:
+            data["booking"] = _booking_wire(state, data["citations"])
+            if booking["checked"]:
+                data["kind"] = "booking"
+                data["reason"] = booking["reason"]
+        get_stream_writer()({"event": "final", "data": data, "stats": state.get("stats") or stats_payload()})
         return {}
 
     async def fail(state: AssistantState) -> dict[str, Any]:
@@ -295,6 +490,12 @@ def build_graph(deps: GraphDeps) -> Any:
     def route_by_state(state: AssistantState) -> str:
         return state.get("route", "fail")
 
+    def after_answer(state: AssistantState) -> str:
+        """After a cited answer or the unanswerable refusal: the booking steps when a booking intent is set."""
+        if state.get("route") == "fail":
+            return "fail"
+        return "booking_steps" if state.get("intent") else "finalize"
+
     graph = StateGraph(AssistantState)
     graph.add_node("guard", guard)
     graph.add_node("refuse_emergency", fixed_text(REFUSAL_EMERGENCY, "refusal", "emergency"))
@@ -303,6 +504,8 @@ def build_graph(deps: GraphDeps) -> Any:
     graph.add_node("retrieve", retrieve)
     graph.add_node("refuse_unanswerable", fixed_text(REFUSAL_UNANSWERABLE, "refusal", "unanswerable"))
     graph.add_node("generate", generate)
+    graph.add_node("availability", availability)
+    graph.add_node("booking_steps", booking_steps)
     graph.add_node("finalize", finalize)
     graph.add_node("fail", fail)
 
@@ -314,9 +517,15 @@ def build_graph(deps: GraphDeps) -> Any:
             "refuse_emergency": "refuse_emergency",
             "refuse_medical": "refuse_medical",
             "clarify": "clarify",
+            "availability": "availability",
             "retrieve": "retrieve",
             "fail": "fail",
         },
+    )
+    graph.add_conditional_edges(
+        "availability",
+        route_by_state,
+        {"retrieve": "retrieve", "booking_steps": "booking_steps", "fail": "fail"},
     )
     graph.add_conditional_edges(
         "retrieve",
@@ -328,10 +537,11 @@ def build_graph(deps: GraphDeps) -> Any:
             "fail": "fail",
         },
     )
-    graph.add_conditional_edges(
-        "generate", route_by_state, {"finalize": "finalize", "fail": "fail"}
-    )
-    for node in ("refuse_emergency", "refuse_medical", "clarify", "refuse_unanswerable"):
+    answer_targets = {"finalize": "finalize", "booking_steps": "booking_steps", "fail": "fail"}
+    graph.add_conditional_edges("generate", after_answer, answer_targets)
+    graph.add_conditional_edges("refuse_unanswerable", after_answer, answer_targets)
+    graph.add_edge("booking_steps", "finalize")
+    for node in ("refuse_emergency", "refuse_medical", "clarify"):
         graph.add_edge(node, "finalize")
     graph.add_edge("finalize", END)
     graph.add_edge("fail", END)
