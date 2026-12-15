@@ -144,13 +144,16 @@ def test_resolve_upstream_matches_on_segment_boundary(path: str, expected: str |
         assert base_url == getattr(GatewaySettings(_env_file=None), f"{expected}_service_url")
 
 
-def test_only_the_assistant_chat_post_is_a_streaming_route() -> None:
-    assert STREAMING_ROUTES == {("POST", "/api/assistant/chat")}
-    assert is_streaming_route("POST", "/api/assistant/chat")
-    assert is_streaming_route("post", "/api/assistant/chat")
-    assert not is_streaming_route("GET", "/api/assistant/chat")
+def test_only_the_assistant_stream_posts_are_streaming_routes() -> None:
+    routes = ("/api/assistant/chat", "/api/assistant/drafts", "/api/assistant/reports")
+    assert STREAMING_ROUTES == {("POST", path) for path in routes}
+    for path in routes:
+        assert is_streaming_route("POST", path)
+        assert is_streaming_route("post", path)
+        assert not is_streaming_route("GET", path)
+        assert not is_streaming_route("PUT", path)
+        assert not is_streaming_route("POST", path + "/")
     assert not is_streaming_route("POST", "/api/assistant/other")
-    assert not is_streaming_route("POST", "/api/assistant/chat/")
     assert not is_streaming_route("POST", "/api/assistant")
     for prefix, _ in ROUTE_TABLE:
         for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):

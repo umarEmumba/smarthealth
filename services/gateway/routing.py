@@ -8,8 +8,8 @@ T-01.1-11). Scheduling's public prefixes (plan 02-04) are `/api/slots`,
 `/api/appointments` and `/api/waitlist`; Billing's (plan 02-05) is the read-only
 `/api/billing`; Visit's (plan 02-10) is `/api/visits`; Analytics' (plan 03-13) is the
 read-only `/api/analytics`; Knowledge's (plan 04-06) is `/api/knowledge`; the Assistant's
-(plan 10-02) is `/api/assistant`, of which exactly `POST /api/assistant/chat` is relayed as
-a stream (`STREAMING_ROUTES`). Like every other service,
+(plan 10-02) is `/api/assistant`, of which exactly `POST /api/assistant/chat`, `/drafts` and
+`/reports` are relayed as streams (`STREAMING_ROUTES`). Like every other service,
 their `/internal` routes (e.g. Scheduling's `/internal/appointments`) are never
 in this table.
 
@@ -45,9 +45,16 @@ ROUTE_TABLE: tuple[tuple[str, str], ...] = (
     ("/api/assistant", "assistant"),
 )
 
-# Exact (METHOD, path) pairs the gateway relays as a stream instead of buffering whole
-# (OD-10-7). Everything else keeps the buffered one-shot forward.
-STREAMING_ROUTES: frozenset[tuple[str, str]] = frozenset({("POST", "/api/assistant/chat")})
+# Exact (METHOD, path) pairs the gateway relays as a stream instead of buffering whole: the
+# assistant's chat (OD-10-7) and, from Phase 11, its communication drafts and analytics reports
+# (OD-11-4). Everything else keeps the buffered one-shot forward.
+STREAMING_ROUTES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("POST", "/api/assistant/chat"),
+        ("POST", "/api/assistant/drafts"),
+        ("POST", "/api/assistant/reports"),
+    }
+)
 
 _FORBIDDEN_RAW_SEQUENCES: tuple[bytes, ...] = (b"%2e", b"%2f", b"%5c", b"%00")
 

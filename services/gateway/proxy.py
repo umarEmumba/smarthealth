@@ -14,8 +14,8 @@ Guarantees (D-07, STRIDE T-01.1-12/13):
     for any method (a retried POST could double-apply a write). Upstream
     failure maps to 503 (unreachable) / 504 (timed out), never a hang or a 500.
 
-  * The one streaming route (`POST /api/assistant/chat`, `routing.STREAMING_ROUTES`) is
-    relayed frame by frame by `forward_stream` instead of being buffered whole. Its single
+  * The assistant streaming routes (the exact set in `routing.STREAMING_ROUTES`) are
+    relayed frame by frame by `forward_stream` instead of being buffered whole. Their single
     exception to "returned unchanged" is ONE fixed error frame the gateway appends when a
     relayed stream would otherwise end without a terminal event (upstream broke, went silent
     beyond the idle bound, outlived the maximum, or ended without a `final` or `error`
