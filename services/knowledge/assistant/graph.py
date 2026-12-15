@@ -104,25 +104,26 @@ def tracing_is_on() -> bool:
     return False
 
 
-def _error(code: str, retryable: bool) -> dict[str, Any]:
+# Public helpers (11-01): the Phase 11 graphs import these instead of copying them.
+def error_payload(code: str, retryable: bool) -> dict[str, Any]:
     return {"code": code, "retryable": retryable}
 
 
-def _stats(**counts: int) -> dict[str, int]:
+def stats_payload(**counts: int) -> dict[str, int]:
     return {key: int(counts.get(key, 0)) for key in STAT_KEYS}
 
 
-def _retrieval_error(exc: BaseException) -> dict[str, Any]:
+def retrieval_error(exc: BaseException) -> dict[str, Any]:
     if isinstance(exc, ScopeDenied):
-        return _error("scope_denied", False)
+        return error_payload("scope_denied", False)
     if isinstance(exc, SearchUnavailable):
-        return _error("retrieval_unavailable", True)
+        return error_payload("retrieval_unavailable", True)
     if isinstance(exc, QueryTooLong | ValueError):
-        return _error("query_rejected", False)
-    return _error("internal", False)
+        return error_payload("query_rejected", False)
+    return error_payload("internal", False)
 
 
-def _citation(n: int, document: Any) -> dict[str, Any]:
+def citation_of(n: int, document: Any) -> dict[str, Any]:
     metadata = document.metadata
     return {
         "n": n,
@@ -134,7 +135,7 @@ def _citation(n: int, document: Any) -> dict[str, Any]:
     }
 
 
-def _context_chunk(n: int, document: Any) -> ContextChunk:
+def context_chunk_of(n: int, document: Any) -> ContextChunk:
     metadata = document.metadata
     return ContextChunk(
         n=n,
@@ -149,7 +150,7 @@ def build_graph(deps: GraphDeps) -> Any:
 
     async def guard(state: AssistantState) -> dict[str, Any]:
         if tracing_is_on():
-            return {"route": "fail", "error": _error("internal", False)}
+            return {"route": "fail", "error": error_payload("internal", False)}
         history = state.get("history", ())
         assessment = assess(state["message"], history)
         query = retrieval_query(state["message"], history, settings.search_query_max_chars)
@@ -174,7 +175,7 @@ def build_graph(deps: GraphDeps) -> Any:
             documents = await retriever.ainvoke(state["query"], config={"callbacks": []})
         except Exception as exc:  # noqa: BLE001 - mapped to a fixed code; only the class name is logged
             log.warning("assistant.retrieval.failed", error=type(exc).__name__)
-            return {"route": "fail", "error": _retrieval_error(exc)}
+            return {"route": "fail", "error": retrieval_error(exc)}
         abstain = not documents or bool(documents[0].metadata.get("abstain", True))
         if abstain:
             if should_clarify_after_abstain(state["message"], state.get("history", ())):
@@ -190,7 +191,7 @@ def build_graph(deps: GraphDeps) -> Any:
                 "reason": reason if reason is not None else state.get("reason"),
                 "citations": [],
                 "usage": None,
-                "stats": _stats(retrieved=len(state.get("documents") or [])),
+                "stats": stats_payload(retrieved=len(state.get("documents") or [])),
             }
 
         return node
@@ -198,7 +199,7 @@ def build_graph(deps: GraphDeps) -> Any:
     async def generate(state: AssistantState) -> dict[str, Any]:
         writer = get_stream_writer()
         documents = state.get("documents", [])
-        chunks = [_context_chunk(n, document) for n, document in enumerate(documents, start=1)]
+        chunks = [context_chunk_of(n, document) for n, document in enumerate(documents, start=1)]
         request, included = build_request(
             chunks,
             state.get("history", ()),
@@ -221,15 +222,15 @@ def build_graph(deps: GraphDeps) -> Any:
                         stop_reason = item.stop_reason
         except ProviderError as exc:
             log.warning("assistant.generate.failed", code=exc.code)
-            return {"route": "fail", "error": _error(exc.code, exc.retryable)}
+            return {"route": "fail", "error": error_payload(exc.code, exc.retryable)}
         except Exception as exc:  # noqa: BLE001 - an unexpected failure is reported as a fixed code
             log.warning("assistant.generate.failed", error=type(exc).__name__)
-            return {"route": "fail", "error": _error("internal", False)}
+            return {"route": "fail", "error": error_payload("internal", False)}
 
         tail, report = gate.finish()
         for segment in tail:
             writer({"event": "token", "data": {"text": segment}})
-        stats = _stats(
+        stats = stats_payload(
             retrieved=len(documents),
             included=len(included),
             released=report.released,
@@ -250,7 +251,7 @@ def build_graph(deps: GraphDeps) -> Any:
                 "stats": stats,
             }
         # Markers are numbered 1..k over the included chunks, which are a prefix of the documents.
-        citations = [_citation(n, documents[n - 1]) for n in report.cited]
+        citations = [citation_of(n, documents[n - 1]) for n in report.cited]
         return {
             "route": "finalize",
             "kind": "answer",
@@ -275,18 +276,18 @@ def build_graph(deps: GraphDeps) -> Any:
                     },
                     "disclaimer": DISCLAIMER,
                 },
-                "stats": state.get("stats") or _stats(),
+                "stats": state.get("stats") or stats_payload(),
             }
         )
         return {}
 
     async def fail(state: AssistantState) -> dict[str, Any]:
-        error = state.get("error") or _error("internal", False)
+        error = state.get("error") or error_payload("internal", False)
         get_stream_writer()(
             {
                 "event": "error",
                 "data": {"code": error["code"], "retryable": bool(error["retryable"])},
-                "stats": _stats(retrieved=len(state.get("documents") or [])),
+                "stats": stats_payload(retrieved=len(state.get("documents") or [])),
             }
         )
         return {}
@@ -337,4 +338,15 @@ def build_graph(deps: GraphDeps) -> Any:
     return graph.compile()
 
 
-__all__ = ["STAT_KEYS", "AssistantState", "GraphDeps", "build_graph", "tracing_is_on"]
+__all__ = [
+    "STAT_KEYS",
+    "AssistantState",
+    "GraphDeps",
+    "build_graph",
+    "citation_of",
+    "context_chunk_of",
+    "error_payload",
+    "retrieval_error",
+    "stats_payload",
+    "tracing_is_on",
+]

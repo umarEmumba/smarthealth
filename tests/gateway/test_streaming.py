@@ -534,3 +534,34 @@ def test_the_assistant_bounds_sit_under_the_gateway_bounds() -> None:
     assert assistant.stream_total_timeout_seconds < gateway.gateway_stream_max_seconds
     assert gateway.gateway_stream_idle_timeout_seconds < gateway.gateway_stream_max_seconds
 
+
+
+def test_the_live_read_bounds_keep_every_assistant_stream_under_the_gateway_bounds() -> None:
+    """Phase 11 (11-01): a live Part A read adds `live_read_total_seconds` before the first answer text."""
+    assistant = AssistantSettings(_env_file=None)
+    gateway = GatewaySettings(_env_file=None)
+    database_seconds = 3.0  # the retrieval database bound (plan 10-02, A-10-6)
+    retrieval = assistant.search_embed_timeout_seconds + database_seconds
+    provider_gap = (
+        assistant.max_attempts * assistant.first_token_timeout_seconds
+        + (assistant.max_attempts - 1) * assistant.retry_backoff_seconds
+    )
+
+    # First byte after a live read: embed + database + live reads.
+    first_byte_gap = retrieval + assistant.live_read_total_seconds
+    assert first_byte_gap < gateway.gateway_stream_idle_timeout_seconds
+
+    # The silent gap after rendered live text (draft and report routes stream the live lines first).
+    assert provider_gap < gateway.gateway_stream_idle_timeout_seconds
+
+    # Worst total: retrieval, live reads, then the full provider budget.
+    worst_total = retrieval + assistant.live_read_total_seconds + assistant.total_timeout_seconds
+    assert worst_total <= assistant.stream_total_timeout_seconds
+    assert assistant.stream_total_timeout_seconds < gateway.gateway_stream_max_seconds
+
+    # Availability plus preparation: the second, normal retrieval runs after the live lines are streamed.
+    gap_after_live_tokens = retrieval + provider_gap
+    assert gap_after_live_tokens < gateway.gateway_stream_idle_timeout_seconds
+    combined_total = 2 * retrieval + assistant.live_read_total_seconds + assistant.total_timeout_seconds
+    assert combined_total <= assistant.stream_total_timeout_seconds
+    assert combined_total == pytest.approx(76.0)
