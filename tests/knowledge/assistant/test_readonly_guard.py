@@ -16,6 +16,10 @@ lands. Four scans, each with positive controls so a broken scan cannot pass vacu
    file's allow-list (`PATH_TOKENS_BY_FILE`, the one table later plans amend in the same commit);
 4. URLs: a literal `http://` or `https://` appears only in config.py, only as the two service defaults.
 
+The behavioural half (Phase 11, 11-05) is at the end of this module: for every role and every assistant
+flow on one recording transport, each request the assistant sends to Part A is a GET to an allow-listed
+path on its own service's base, and the refused roles of the OD-11-4 table send nothing.
+
 Out of BOOK-02's scope and not scanned as such: the embedder POST inside the knowledge search service
 and the provider SDK's POST. Neither is a scheduling, patient or visit route, and neither is an
 import of this package (they live behind `services.knowledge.search` and the provider SDK).
@@ -24,12 +28,34 @@ import of this package (they live behind `services.knowledge.search` and the pro
 from __future__ import annotations
 
 import ast
+import json
 import re
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any, TypedDict
 
+import httpx
+import pytest
+from langgraph.graph import END, START, StateGraph
+from pydantic import SecretStr
+
+from libs.auth.roles import Role
 from services.knowledge.assistant import app as app_module
-from services.knowledge.assistant.live_reads import ALLOWED_PATHS
+from services.knowledge.assistant.config import settings
+from services.knowledge.assistant.live_reads import ALLOWED_PATHS, LiveReader, ReadOnlyViolation
+from services.knowledge.assistant.providers import FakeProvider
+from tests.asgi_stream import parse_sse
+from tests.knowledge.assistant.conftest import (
+    RecordingTransport,
+    StubSearchService,
+    make_hit,
+    make_provider_hit,
+    make_slot,
+    make_user,
+)
+from tests.knowledge.assistant.test_drafts_api import build_draft_app
+from tests.knowledge.assistant.test_reports_api import build_report_app
 
 PACKAGE = Path(app_module.__file__).parent
 LIVE_READS = "live_reads.py"
@@ -304,3 +330,215 @@ def test_the_url_scan_flags_an_unknown_url_and_allows_the_two_defaults() -> None
     assert url_violations("X = 'http://scheduling:8000'", "config.py") == []
     assert url_violations("X = 'http://analytics:8000'", "config.py") == []
     assert url_violations('"""see http://example.com"""\nX = 1\n', "graph.py") == []
+
+
+# --- the behavioural half: every route, every role, one recording transport (11-05) -------------------------------
+
+CLINIC_A = "2f6c1c2e-3b9a-4d51-9d3e-0a1b2c3d4e5f"
+P1 = "6d4f1b52-7a3e-4c80-9f21-5b8e0c7d9a11"
+SLOTS = "/api/slots"
+SUMMARY = "/api/analytics/summary"
+SERIES = "/api/analytics/timeseries"
+# Literal, not derived from the code under test: which host serves which path.
+EXPECTED_BASE = {SLOTS: "scheduling", SUMMARY: "analytics", SERIES: "analytics"}
+DRAFT_KINDS = ("reminder", "confirmation", "follow_up", "faq_response", "service_recommendation")
+DRAFT_ROLES = frozenset({Role.PROVIDER, Role.FRONT_DESK, Role.ADMIN})
+REPORT_ROLES = frozenset({Role.FRONT_DESK, Role.ADMIN})
+UTILISATION_PATHS = sorted([SUMMARY, SERIES, SERIES])
+SERIES_ROWS = {
+    "appointments_booked": [{"day": "2026-12-08", "value": 18}],
+    "completed_visits": [{"day": "2026-12-08", "value": 15}],
+}
+
+
+def request_violations(requests: list[httpx.Request], token: str) -> list[str]:
+    """Everything wrong with the recorded requests: not a GET, off-list path, wrong host, token misplaced, a body."""
+    bases = {
+        "scheduling": httpx.URL(settings.scheduling_service_url),
+        "analytics": httpx.URL(settings.analytics_service_url),
+    }
+    problems: list[str] = []
+    for request in requests:
+        where = f"{request.method} {request.url.path}"
+        if request.method != "GET":
+            problems.append(f"{where}: not a GET")
+        owner = EXPECTED_BASE.get(request.url.path)
+        if owner is None:
+            problems.append(f"{where}: path is not on the allow-list")
+            continue
+        base = bases[owner]
+        if (request.url.scheme, request.url.host, request.url.port) != (base.scheme, base.host, base.port):
+            problems.append(f"{where}: sent to {request.url.host} instead of the {owner} base")
+        if token in str(request.url):
+            problems.append(f"{where}: the token is in the URL")
+        if request.headers.get("authorization") != f"Bearer {token}":
+            problems.append(f"{where}: the authorization header is not the caller's bearer token")
+        for name, value in request.headers.items():
+            if name.lower() != "authorization" and token in value:
+                problems.append(f"{where}: the token is in the {name} header")
+        if request.content:
+            problems.append(f"{where}: a read carries a body")
+    return problems
+
+
+def _in_days(days: int, hour: int) -> datetime:
+    base = datetime.now(UTC) + timedelta(days=days)
+    return base.replace(hour=hour, minute=0, second=0, microsecond=0)
+
+
+def _every_flow_app(role: Role, token: str) -> tuple[Any, RecordingTransport]:
+    """One app holding the chat, draft and report graphs over one recording transport."""
+    recording = RecordingTransport(
+        slots={P1: [make_slot(P1, _in_days(1, 9)), make_slot(P1, _in_days(2, 14))]}, series=SERIES_ROWS
+    )
+    search = StubSearchService([make_provider_hit(P1, "Dr Ada Example"), make_hit()])
+    user = make_user(role, None if role is Role.ADMIN else CLINIC_A, raw_token=token)
+    provider = FakeProvider()
+    app = build_draft_app(provider, user=user, search_service=search, http_client=recording.client())
+    app.state.report_graph = build_report_app(provider, user=None).state.report_graph
+    return app, recording
+
+
+async def _call(app: Any, path: str, body: dict[str, Any]) -> tuple[int, list[tuple[str, dict[str, Any]]]]:
+    headers = {"content-type": "application/json", "authorization": "Bearer ignored-by-override"}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://assistant") as client:
+        response = await client.post(path, headers=headers, content=json.dumps(body).encode())
+    streamed = response.headers.get("content-type", "").startswith("text/event-stream")
+    return response.status_code, parse_sse(response.content) if streamed else []
+
+
+def _flows() -> list[tuple[str, str, dict[str, Any]]]:
+    flows: list[tuple[str, str, dict[str, Any]]] = [
+        ("availability", "/api/assistant/chat", {"message": "show available appointments this week"}),
+        ("preparation", "/api/assistant/chat", {"message": "what preparation do I need"}),
+    ]
+    for kind in DRAFT_KINDS:
+        body: dict[str, Any] = {"kind": kind}
+        if kind in ("faq_response", "service_recommendation"):
+            body["topic"] = "parking and arrival time"
+        flows.append((kind, "/api/assistant/drafts", body))
+    flows.append(("daily_summary", "/api/assistant/reports", {"kind": "daily_summary", "day": "2026-12-14"}))
+    flows.append(("utilisation", "/api/assistant/reports", {"kind": "utilisation", "start": "2026-12-08", "end": "2026-12-14"}))
+    return flows
+
+
+def expected_for(role: Role, flow: str) -> tuple[int, list[str]]:
+    """(HTTP status, sorted Part A paths) the OD-11-4 table and BOOK-02 give for one role and flow."""
+    if flow == "availability":
+        return 200, [SLOTS]
+    if flow == "preparation":
+        return 200, []
+    if flow in DRAFT_KINDS:
+        return (200 if role in DRAFT_ROLES else 403), []
+    allowed = role in REPORT_ROLES
+    paths = [SUMMARY] if flow == "daily_summary" else UTILISATION_PATHS
+    return (200, paths) if allowed else (403, [])
+
+
+@pytest.mark.parametrize("role", list(Role))
+async def test_every_flow_sends_only_allow_listed_gets_and_the_refused_roles_send_nothing(role: Role) -> None:
+    token = f"bearer-canary-{role.value}"
+    app, recording = _every_flow_app(role, token)
+
+    for flow, path, body in _flows():
+        before = len(recording.requests)
+        status, events = await _call(app, path, body)
+        sent = sorted(request.url.path for request in recording.requests[before:])
+
+        expected_status, expected_paths = expected_for(role, flow)
+        assert (status, sent) == (expected_status, expected_paths), (role.value, flow)
+        if status == 200:
+            names = [name for name, _ in events]
+            assert names and names[-1] in ("final", "error") and sum(n in ("final", "error") for n in names) == 1
+            assert events[-1][0] == "final", (role.value, flow, events[-1])
+
+    assert recording.requests, "the matrix must reach Part A at least once per role"
+    assert request_violations(recording.requests, token) == []
+    assert {request.method for request in recording.requests} == {"GET"}
+
+
+async def test_the_role_by_route_request_matrix_has_the_documented_shape() -> None:
+    matrix = {
+        role: {flow: expected_for(role, flow) for flow in ("availability", "reminder", "daily_summary", "utilisation")}
+        for role in Role
+    }
+    assert matrix[Role.PATIENT] == {
+        "availability": (200, [SLOTS]),
+        "reminder": (403, []),
+        "daily_summary": (403, []),
+        "utilisation": (403, []),
+    }
+    assert matrix[Role.PROVIDER]["reminder"] == (200, []) and matrix[Role.PROVIDER]["daily_summary"] == (403, [])
+    for role in (Role.FRONT_DESK, Role.ADMIN):
+        assert matrix[role]["reminder"] == (200, [])
+        assert matrix[role]["daily_summary"] == (200, [SUMMARY])
+        assert matrix[role]["utilisation"] == (200, UTILISATION_PATHS)
+
+
+# --- positive controls: the request check and the reader can fail -----------------------------------------------
+
+
+async def test_the_request_check_flags_a_post_an_off_list_get_a_wrong_host_and_a_misplaced_token() -> None:
+    recording = RecordingTransport()
+    client = recording.client()
+    auth = {"authorization": "Bearer t0k"}
+    await client.post("http://scheduling:8000/api/slots", json={"slot_id": "x"}, headers=auth)
+    await client.get("http://scheduling:8000/api/appointments", headers=auth)
+    await client.get("http://analytics:8000/api/slots", headers=auth)
+    await client.get("http://scheduling:8000/api/slots", headers={**auth, "x-forwarded": "Bearer t0k"})
+    await client.get("http://scheduling:8000/api/slots?token=t0k", headers=auth)
+    await client.get("http://scheduling:8000/api/slots", headers={"authorization": "Bearer other"})
+
+    problems = request_violations(recording.requests, "t0k")
+
+    text = "\n".join(problems)
+    for expected in (
+        "POST /api/slots: not a GET",
+        "/api/appointments: path is not on the allow-list",
+        "sent to analytics instead of the scheduling base",
+        "the token is in the x-forwarded header",
+        "the token is in the URL",
+        "the authorization header is not the caller's bearer token",
+        "a read carries a body",
+    ):
+        assert expected in text, expected
+
+
+async def test_the_request_check_passes_a_clean_get_on_each_base() -> None:
+    recording = RecordingTransport(series=SERIES_ROWS)
+    client = recording.client()
+    headers = {"authorization": "Bearer t0k"}
+    await client.get("http://scheduling:8000/api/slots", headers=headers, params={"provider_id": P1})
+    await client.get("http://analytics:8000/api/analytics/summary", headers=headers)
+    await client.get("http://analytics:8000/api/analytics/timeseries", headers=headers)
+    assert request_violations(recording.requests, "t0k") == []
+
+
+class _NodeState(TypedDict):
+    done: bool
+
+
+async def test_a_graph_node_that_reads_a_booking_route_ends_with_no_request_because_the_reader_refuses() -> None:
+    recording = RecordingTransport()
+    reader = LiveReader(
+        client=recording.client(),
+        scheduling_url=settings.scheduling_service_url,
+        analytics_url=settings.analytics_service_url,
+        timeout_seconds=settings.live_read_timeout_seconds,
+        max_bytes=settings.live_read_max_bytes,
+        token=SecretStr("t0k"),
+    )
+
+    async def reads_a_booking_route(state: _NodeState) -> _NodeState:
+        await reader.get_json("/api/appointments", {})
+        return {"done": True}
+
+    graph = StateGraph(_NodeState)
+    graph.add_node("read", reads_a_booking_route)
+    graph.add_edge(START, "read")
+    graph.add_edge("read", END)
+
+    with pytest.raises(ReadOnlyViolation):
+        await graph.compile().ainvoke({"done": False})
+
+    assert recording.requests == []
