@@ -1,0 +1,29 @@
+# Phase 11 regression baseline (C-4), fixed at planning time on 2026-12-15, before any Phase 11 code.
+# Read by scripts/compare_test_outcomes.py (format: plan 04-01). Sources, in order:
+#   1. .planning/phases/07-index-freshness/07-TEST-FINAL.txt, section non-e2e (the last stored full run, 15 failures,
+#      all trace-context tests that fail because OTEL_SDK_DISABLED=true removes the active span).
+#   2. tests/docs/test_part_b_traceability.py, 3 failures, re-run 2026-12-15 at commit 9221cd4 (pre-existing since the
+#      Week 5 requirements were added to REQUIREMENTS.md; reported in 10-VERIFICATION.md).
+# Any FAILED or ERROR line in 11-TEST-FINAL.txt that is not listed here is a regression, unless 11-05 Task 3 proves it
+# also fails at the phase-start commit (procedure in 11-VALIDATION.md, "Regression baseline"); a proven one is appended
+# below under a "# confirmed pre-existing at <commit>" comment and listed in 11-05-SUMMARY.md.
+# section non-e2e: OTEL_SDK_DISABLED=true .venv/bin/python -m pytest tests/ -m "not e2e and not integration" -q -rfE -p no:cacheprovider --deselect tests/provider/test_provider_tracer.py::test_admin_registers_provider_through_gateway
+FAILED tests/e2e/test_trace_propagation.py::test_gateway_request_is_one_connected_trace
+FAILED tests/e2e/test_trace_propagation.py::test_provider_create_is_one_connected_trace_across_three_services
+FAILED tests/e2e/test_trace_propagation.py::test_audit_trace_id_matches_connected_trace
+FAILED tests/e2e/test_trace_propagation.py::test_outgoing_headers_inject_w3c_context_and_never_mutate_input
+FAILED tests/events/test_consumer_base.py::test_envelope_equals_record_and_offset_is_committed
+FAILED tests/events/test_consumer_base.py::test_missing_traceparent_header_is_processed_as_root_span
+FAILED tests/events/test_outbox_roundtrip.py::test_traceparent_is_the_active_span
+FAILED tests/events/test_trace_chain.py::test_producer_outbox_consumer_celery_form_one_parent_chain
+FAILED tests/libs/test_internal_client.py::test_post_returns_parsed_body_with_auth_idempotency_and_trace_headers
+FAILED tests/libs/test_observability.py::test_celery_send_logs_json_with_the_task_span_trace_id
+FAILED tests/libs/test_observability.py::test_consumer_processing_logs_json_inside_the_consumer_span
+FAILED tests/libs/test_service_client.py::test_request_inside_an_active_span_carries_traceparent
+FAILED tests/notification/test_tasks.py::test_send_is_delivered_once_and_recorded_in_one_trace
+FAILED tests/scheduling/test_outbox.py::test_outbox_row_carries_the_active_spans_traceparent
+FAILED tests/workflows/test_trace.py::test_booking_request_workflow_and_activities_share_one_trace
+FAILED tests/docs/test_part_b_traceability.py::test_the_v2_id_parser_returns_26_ids_and_excludes_the_future_ones
+FAILED tests/docs/test_part_b_traceability.py::test_the_prd_table_has_the_exact_header_and_exactly_the_v2_ids
+FAILED tests/docs/test_part_b_traceability.py::test_every_part_b_phase_is_in_the_milestones_table_with_the_roadmap_date
+SUMMARY non-e2e: enumerated baseline, 18 known failures (15 from 07-TEST-FINAL.txt plus 3 Part B traceability)

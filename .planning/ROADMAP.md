@@ -317,13 +317,18 @@ Plans:
 
 ### Phase 11: Booking Guidance and Communication Generation
 
-**Goal:** The assistant can guide a patient toward a booking (providers, specialties, available slots) using read-only data, and can draft reminders, confirmations and follow-ups. It never writes scheduling state: booking stays in the Part A saga. Drafts are templated, PHI-minimised and guardrailed.
+**Goal:** The assistant can guide a patient toward a booking (providers, specialties, available slots) using read-only data, and can draft reminders, confirmations and follow-ups. It never makes a non-GET call and never creates booking, hold or appointment state: booking stays in the Part A saga (Part A's idempotent on-demand slot generation behind `GET /api/slots` is accepted, owner decision 2026-12-15). Drafts are templated, PHI-minimised and guardrailed.
 **Requirements**: BOOK-01, BOOK-02, COMM-01, COMM-02, COMM-03
 **Depends on:** Phase 10
-**Plans:** 0 plans
+**Plans:** 6 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 11 to break down)
+- [ ] 11-01-PLAN.md — GET-only live-read module with the caller's token, all Phase 11 settings, chat-route reader plumbing, static BOOK-02 guard, live-read time bounds (wave 1)
+- [ ] 11-02-PLAN.md — Booking guidance: intent, live slots for in-scope providers, cited preparation answers, fixed booking steps naming POST /api/appointments, degraded paths (wave 2)
+- [ ] 11-03-PLAN.md — Drafts route: five templated kinds, public-audience facts through the citation gate, closed schema, PHI and link filters, output PHI canary, never sent (wave 2)
+- [ ] 11-04-PLAN.md — Reports route: daily summary and clinic utilisation from analytics aggregates, code-rendered figures, numerically grounded narrative (wave 3)
+- [ ] 11-05-PLAN.md — Gateway streaming for drafts and reports, cross-route BOOK-02 recording test, per-feature role gates, multi-sink and token canaries, seeded draft audience canary (wave 4)
+- [ ] 11-06-PLAN.md — Phase gate: integration canaries, full regression against the stored baseline, Semgrep, gsd-code-review with a disposition ledger, one bounded fix round in owning modules (wave 5)
 
 ### Phase 12: AI Monitoring, Docs and Final E2E
 
