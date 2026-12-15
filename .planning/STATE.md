@@ -2,19 +2,19 @@
 gsd_state_version: "1.0"
 milestone: v2.0
 milestone_name: Part B GenAI Layer
-current_phase: 10
-current_phase_name: Assistant Core and Streaming
-status: verifying
-stopped_at: Completed 10-06-PLAN.md
-last_updated: "2026-12-14T17:26:37.776Z"
-last_activity: 2026-12-14
-last_activity_desc: Phase 10 execution started
-state_head: 83568dff136bc8f5d685d13a1bd40152c848474b
+current_phase: 11
+current_phase_name: Booking Guidance and Communication Generation
+status: executing
+stopped_at: Completed 11-01-PLAN.md
+last_updated: "2026-12-15T07:19:13.518Z"
+last_activity: 2026-12-15
+last_activity_desc: Phase 11 execution started
+state_head: 8b1af856034b330b0d7d7143fbcec03d57a49f0b
 progress:
   total_phases: 9
   completed_phases: 6
-  total_plans: 63
-  completed_plans: 63
+  total_plans: 69
+  completed_plans: 64
   percent: 67
 ---
 
@@ -25,14 +25,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-06)
 
 **Core value:** Booking, updating, and completing an appointment is reliable and consistent under load — partial failures never corrupt scheduling state, and every operational data model stays accurate, durable, and queryable. For v2.0: the retrieval layer must never weaken that, and must never leak PHI or cross-clinic data.
-**Current focus:** Phase 10 — Assistant Core and Streaming
+**Current focus:** Phase 11 — Booking Guidance and Communication Generation
 
 ## Current Position
 
-Phase: 10 (Assistant Core and Streaming) — EXECUTING
-Plan: 6 of 6
-Status: Phase complete — ready for verification
-Last activity: 2026-12-14 — Phase 10 execution started
+Phase: 11 (Booking Guidance and Communication Generation) — EXECUTING
+Plan: 2 of 6
+Status: Ready to execute
+Last activity: 2026-12-15 — Phase 11 execution started
 
 Progress: [███████░░░] 67%
 
@@ -128,6 +128,7 @@ Progress: [███████░░░] 67%
 | Phase 10 P04 | 6min | 3 tasks | 7 files |
 | Phase 10 P05 | 15min | 3 tasks | 12 files |
 | Phase 10 P06 | 55 min | 3 tasks | 10 files |
+| Phase 11 P01 | 35min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -233,6 +234,9 @@ Recent decisions affecting current work:
 - [Phase 10]: OD-10-2: stateless client-held history bounded server-side (12 messages, 1500 chars each, 4000 total), nothing stored; Redis and Mongo rejected. Pending owner acceptance.
 - [Phase 10]: OD-10-3 (graph) and OD-10-7 (outcome): deterministic gates plus one model call, no tools or checkpointer; one assistant.chat log event and span per stream with counts and labels only. Pending owner acceptance.
 - [Phase 10]: 10-06: the route refuses all four tracing variables before starting the graph, and the graph runs in its own task behind a one-slot queue so a disconnect fully unwinds the provider stream.
+- [Phase 11]: OD-11-2: live reads use the caller's own token against direct internal URLs, never the gateway or /internal routes
+- [Phase 11]: OD-11-3: Part A on-demand slot generation behind GET /api/slots accepted; BOOK-02 guard is no non-GET call and no booking, hold or appointment state
+- [Phase 11]: 11-01: live_reads.py is the only assistant module allowed an HTTP client; static guard scans every assistant module
 
 ### Pending Todos
 
@@ -302,8 +306,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-14T17:26:37.655Z
-Stopped at: Completed 10-06-PLAN.md
+Last session: 2026-12-15T07:19:13.410Z
+Stopped at: Completed 11-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
