@@ -1,6 +1,7 @@
-"""Assistant settings: the knowledge settings plus every knob of Phase 10 (10-01, OD-10-8).
+"""Assistant settings: the knowledge settings plus every knob of Phases 10 and 11 (10-01, 11-01, OD-10-8).
 
-All knobs of the phase are declared here, with bounds, so no later plan edits this file. Every
+All knobs of each phase are declared here, with bounds, so no later plan of Phase 11 edits this
+file (the Phase 11 knobs, live reads, booking, drafts and reports, all arrive with plan 11-01). Every
 field binds to an `ASSISTANT_*` environment variable except the provider key, which binds to
 `ANTHROPIC_API_KEY` only: it is a `SecretStr` (never in repr or str), has no default, and is NEVER
 read from the `.env` file by this code (the dotenv source drops it), so a committed or copied
@@ -62,6 +63,46 @@ class AssistantSettings(KnowledgeSettings):
         default=16384, ge=2048, le=65536, validation_alias="ASSISTANT_CHAT_MAX_BODY_BYTES"
     )
 
+    # --- Phase 11: live read-only Part A reads (11-01, OD-11-2) ---
+    # Direct internal URLs, never through the gateway (one per-IP budget) and never an /internal route.
+    scheduling_service_url: str = "http://scheduling:8000"
+    analytics_service_url: str = "http://analytics:8000"
+    live_read_timeout_seconds: float = Field(
+        default=4.0, ge=0.5, le=10, validation_alias="ASSISTANT_LIVE_READ_TIMEOUT_SECONDS"
+    )
+    live_read_total_seconds: float = Field(
+        default=6.0, ge=1, le=15, validation_alias="ASSISTANT_LIVE_READ_TOTAL_SECONDS"
+    )
+    live_read_max_bytes: int = Field(
+        default=262144, ge=4096, le=1048576, validation_alias="ASSISTANT_LIVE_READ_MAX_BYTES"
+    )
+
+    # --- Phase 11: booking guidance ---
+    booking_retrieval_k: int = Field(default=10, ge=1, le=50, validation_alias="ASSISTANT_BOOKING_RETRIEVAL_K")
+    booking_max_providers: int = Field(default=3, ge=1, le=5, validation_alias="ASSISTANT_BOOKING_MAX_PROVIDERS")
+    booking_slots_per_provider: int = Field(
+        default=5, ge=1, le=10, validation_alias="ASSISTANT_BOOKING_SLOTS_PER_PROVIDER"
+    )
+    booking_window_max_days: int = Field(default=7, ge=1, le=7, validation_alias="ASSISTANT_BOOKING_WINDOW_MAX_DAYS")
+    # Below Part A's default 28-day slot horizon.
+    booking_horizon_days: int = Field(default=14, ge=1, le=28, validation_alias="ASSISTANT_BOOKING_HORIZON_DAYS")
+
+    # --- Phase 11: communication drafts ---
+    draft_max_facts: int = Field(default=4, ge=1, le=8, validation_alias="ASSISTANT_DRAFT_MAX_FACTS")
+    draft_max_output_tokens: int = Field(
+        default=400, ge=64, le=1000, validation_alias="ASSISTANT_DRAFT_MAX_OUTPUT_TOKENS"
+    )
+    draft_topic_max_chars: int = Field(default=200, ge=20, le=500, validation_alias="ASSISTANT_DRAFT_TOPIC_MAX_CHARS")
+
+    # --- Phase 11: analytics reports ---
+    report_window_max_days: int = Field(default=31, ge=1, le=31, validation_alias="ASSISTANT_REPORT_WINDOW_MAX_DAYS")
+    report_default_window_days: int = Field(
+        default=7, ge=1, le=31, validation_alias="ASSISTANT_REPORT_DEFAULT_WINDOW_DAYS"
+    )
+    report_max_output_tokens: int = Field(
+        default=300, ge=64, le=800, validation_alias="ASSISTANT_REPORT_MAX_OUTPUT_TOKENS"
+    )
+
     @classmethod
     def settings_customise_sources(
         cls,
@@ -87,6 +128,30 @@ class AssistantSettings(KnowledgeSettings):
     def _first_token_within_total(self) -> "AssistantSettings":
         if self.first_token_timeout_seconds > self.total_timeout_seconds:
             raise ValueError("first_token_timeout_seconds must not exceed total_timeout_seconds")
+        return self
+
+    @model_validator(mode="after")
+    def _live_timeout_within_total(self) -> "AssistantSettings":
+        if self.live_read_timeout_seconds > self.live_read_total_seconds:
+            raise ValueError("live_read_timeout_seconds must not exceed live_read_total_seconds")
+        return self
+
+    @model_validator(mode="after")
+    def _booking_retrieval_within_search_bound(self) -> "AssistantSettings":
+        if self.booking_retrieval_k > self.search_k_max:
+            raise ValueError("booking_retrieval_k must not exceed search_k_max")
+        return self
+
+    @model_validator(mode="after")
+    def _booking_window_within_horizon(self) -> "AssistantSettings":
+        if self.booking_window_max_days > self.booking_horizon_days:
+            raise ValueError("booking_window_max_days must not exceed booking_horizon_days")
+        return self
+
+    @model_validator(mode="after")
+    def _report_default_within_max(self) -> "AssistantSettings":
+        if self.report_default_window_days > self.report_window_max_days:
+            raise ValueError("report_default_window_days must not exceed report_window_max_days")
         return self
 
     @model_validator(mode="after")

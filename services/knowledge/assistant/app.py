@@ -51,6 +51,7 @@ from libs.observability.otel import setup_tracing
 from services.knowledge.assistant.config import settings
 from services.knowledge.assistant.graph import STAT_KEYS, GraphDeps, build_graph, tracing_is_on
 from services.knowledge.assistant.guards import normalize_history
+from services.knowledge.assistant.live_reads import reader_for
 from services.knowledge.assistant.resilience import Ticket, build_runtime
 from services.knowledge.scope import Principal, ScopeDenied, resolve_scope
 from services.knowledge.search.service import SearchService, build_search_service
@@ -221,7 +222,9 @@ async def _stop_graph(events: Any, pump: "asyncio.Future[None] | None") -> None:
                 log.warning("assistant.chat.close_failed", error=type(exc).__name__)
 
 
-async def _event_stream(app: FastAPI, state: dict[str, Any], ticket: Ticket, role: str) -> AsyncIterator[str]:
+async def _event_stream(
+    app: FastAPI, graph: Any, state: dict[str, Any], ticket: Ticket, role: str
+) -> AsyncIterator[str]:
     started = time.monotonic()
     span = app.state.tracer.start_span("assistant.chat")
     outcome = _Outcome(role)
@@ -234,7 +237,7 @@ async def _event_stream(app: FastAPI, state: dict[str, Any], ticket: Ticket, rol
             # LangGraph would hand the run, question included, to a tracer before any node ran.
             failure_code = "internal"
         else:
-            events = app.state.assistant_graph.astream(state, stream_mode="custom")
+            events = graph.astream(state, stream_mode="custom")
             queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue(maxsize=1)
             pump = asyncio.ensure_future(_pump(events, queue))
             loop = asyncio.get_running_loop()
@@ -296,6 +299,25 @@ class _ChatResponse(StreamingResponse):
             self._ticket.release()
 
 
+async def _stream(
+    request: Request, user: AuthenticatedUser, graph: Any, state: dict[str, Any]
+) -> StreamingResponse | JSONResponse:
+    """Admission, then the SSE stream of `graph` over `state`: shared by every assistant route (11-01).
+
+    Admission (the bulkhead ticket and its 503) stays after validation and before the graph, as in
+    Phase 10; the carried-over review items about this order (WR-01, IN-01) are deliberately untouched.
+    """
+    ticket = request.app.state.bulkhead.admit(user.sub)
+    if ticket is None:
+        return JSONResponse(status_code=503, content=_BUSY_BODY, headers=_RETRY_AFTER)
+    return _ChatResponse(
+        _event_stream(request.app, graph, state, ticket, user.role.value),
+        ticket=ticket,
+        media_type=SSE_MEDIA_TYPE,
+        headers=SSE_HEADERS,
+    )
+
+
 @router.post("/chat", response_model=None)
 async def chat(
     body: ChatRequest,
@@ -315,23 +337,16 @@ async def chat(
         max_chars=settings.history_max_chars,
         item_max_chars=settings.history_item_max_chars,
     )
-    ticket = request.app.state.bulkhead.admit(user.sub)
-    if ticket is None:
-        return JSONResponse(status_code=503, content=_BUSY_BODY, headers=_RETRY_AFTER)
-
     state = {
         "message": body.message,
         "history": history,
         "principal": principal,
         "clinic_id": body.clinic_id,
         "search_service": search_service,
+        # Live Part A reads run with the caller's own verified token, never one from the body (11-01).
+        "reader": await reader_for(request, user.raw_token, settings),
     }
-    return _ChatResponse(
-        _event_stream(request.app, state, ticket, user.role.value),
-        ticket=ticket,
-        media_type=SSE_MEDIA_TYPE,
-        headers=SSE_HEADERS,
-    )
+    return await _stream(request, user, request.app.state.assistant_graph, state)
 
 
 async def _close_quietly(resource: Any, name: str) -> None:

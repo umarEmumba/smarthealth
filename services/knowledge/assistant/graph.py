@@ -76,6 +76,7 @@ class AssistantState(TypedDict, total=False):
     principal: Principal
     clinic_id: Any
     search_service: Any
+    reader: Any  # the caller-bound LiveReader (11-01); None where a route has no live read
     # derived
     query: str
     route: str

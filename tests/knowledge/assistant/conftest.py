@@ -7,9 +7,14 @@ happen inside the helper bodies so this module imports before the package exists
 
 from __future__ import annotations
 
+import asyncio
 import re
 import uuid
+from collections.abc import Mapping
+from datetime import UTC, datetime, timedelta
 from typing import Any
+
+import httpx
 
 from libs.auth.current_user import AuthenticatedUser
 from libs.auth.roles import Role
@@ -56,14 +61,122 @@ class StubSearchService(SearchService):
         return SearchResponse(results=list(self.hits), abstain=self.abstain)
 
 
-def make_user(role: Role | str = Role.PATIENT, clinic_id: str | None = None) -> AuthenticatedUser:
+def make_user(
+    role: Role | str = Role.PATIENT,
+    clinic_id: str | None = None,
+    raw_token: str = "test-token-not-a-real-jwt",
+) -> AuthenticatedUser:
     return AuthenticatedUser(
         sub=str(uuid.uuid4()),
         role=Role(role),
         clinic_id=clinic_id,
         jti=str(uuid.uuid4()),
-        raw_token="test-token-not-a-real-jwt",
+        raw_token=raw_token,
     )
+
+
+# --- live reads (Phase 11, 11-01): a recording stand-in for Part A's read routes -----------------------------
+
+CANNED_SUMMARY: dict[str, Any] = {
+    "clinic_id": None,
+    "from": "2026-12-08",
+    "to": "2026-12-14",
+    "total_patients": 120,
+    "appointments_booked": 48,
+    "completed_visits": 40,
+    "cancellation_rate": 0.125,
+    "average_wait_seconds": 540.0,
+}
+
+
+def make_slot(provider_id: str, start: datetime, minutes: int = 30, status: str = "available") -> dict[str, Any]:
+    """A `SlotOut`-shaped dict with ISO UTC instants."""
+    start_utc = start if start.tzinfo else start.replace(tzinfo=UTC)
+    end_utc = start_utc + timedelta(minutes=minutes)
+    return {
+        "id": str(uuid.uuid4()),
+        "provider_id": provider_id,
+        "clinic_id": str(uuid.uuid4()),
+        "department_id": str(uuid.uuid4()),
+        "start_time": start_utc.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "end_time": end_utc.astimezone(UTC).isoformat().replace("+00:00", "Z"),
+        "status": status,
+    }
+
+
+def make_provider_hit(
+    provider_id: str,
+    name: str,
+    clinic: str = "Clinic A",
+    score: float = 0.8,
+) -> SearchHit:
+    """A catalog provider chunk as retrieval returns it (section "provider", title the name)."""
+    return make_hit(
+        text=f"Provider: {name}, Cardiology department, {clinic}.",
+        document_id=provider_id,
+        ordinal="provider-001",
+        title=name,
+        page=None,
+        section="provider",
+        score=score,
+    )
+
+
+class RecordingTransport:
+    """A stand-in for Part A's read routes that records every request it receives.
+
+    `/api/slots` is answered from `slots` (provider-id keyed, filtered by the `provider_id` query value),
+    `/api/analytics/summary` from `summary`, `/api/analytics/timeseries` from `series` (metric keyed).
+    Any other path answers 404 and is recorded too. `status`, `raises` and `delay` are per-path knobs;
+    `body` replaces a path's response content with raw bytes.
+    """
+
+    def __init__(
+        self,
+        *,
+        slots: Mapping[str, list[dict[str, Any]]] | None = None,
+        summary: dict[str, Any] | None = None,
+        series: Mapping[str, list[dict[str, Any]]] | None = None,
+    ) -> None:
+        self.slots = dict(slots or {})
+        self.summary = dict(summary if summary is not None else CANNED_SUMMARY)
+        self.series = dict(series or {})
+        self.requests: list[httpx.Request] = []
+        self.status: dict[str, int] = {}
+        self.raises: dict[str, BaseException] = {}
+        self.delay: dict[str, float] = {}
+        self.body: dict[str, bytes] = {}
+        self.headers: dict[str, dict[str, str]] = {}
+        self.timeouts: list[dict[str, Any]] = []
+
+    async def _handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        self.timeouts.append(dict(request.extensions.get("timeout") or {}))
+        path = request.url.path
+        if path in self.delay:
+            await asyncio.sleep(self.delay[path])
+        if path in self.raises:
+            raise self.raises[path]
+        if path == "/api/slots":
+            provider = request.url.params.get("provider_id", "")
+            content: Any = self.slots.get(provider, [])
+        elif path == "/api/analytics/summary":
+            content = self.summary
+        elif path == "/api/analytics/timeseries":
+            content = self.series.get(request.url.params.get("metric", ""), [])
+        else:
+            return httpx.Response(404, json={"detail": "not found"})
+        status = self.status.get(path, 200)
+        headers = self.headers.get(path, {})
+        if path in self.body:
+            return httpx.Response(status, content=self.body[path], headers=headers)
+        return httpx.Response(status, json=content, headers=headers)
+
+    def client(self) -> httpx.AsyncClient:
+        return httpx.AsyncClient(transport=httpx.MockTransport(self._handle))
+
+    def paths(self) -> list[str]:
+        return [request.url.path for request in self.requests]
 
 
 def make_hit(
@@ -121,8 +234,11 @@ def build_test_app(
     search_service: SearchService | None = None,
     settings: Any = None,
     bulkhead: Any = None,
+    http_client: Any = None,
 ) -> Any:
     """`create_app()` with auth and search overridden and the graph rebuilt over `provider`.
+
+    `http_client` is installed as `app.state.internal_http_client`, the seam the live reader uses.
 
     `user=None` leaves `get_current_user` alone so the real 401 path runs. `bulkhead` replaces the
     admission bulkhead (the provider here is NOT wrapped by it, so only admission is exercised).
@@ -140,6 +256,8 @@ def build_test_app(
         app.dependency_overrides[get_search_service] = lambda: search_service
         app.state.search_service = search_service
     app.state.llm_provider = provider
+    if http_client is not None:
+        app.state.internal_http_client = http_client
     if bulkhead is not None:
         app.state.bulkhead = bulkhead
     app.state.assistant_graph = build_graph(GraphDeps(provider=provider, settings=cfg))
