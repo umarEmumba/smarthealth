@@ -300,6 +300,8 @@ AI_ROOTS = ("langgraph", "langchain_core", "anthropic")
 ASSISTANT_ALLOWED: dict[str, set[str]] = {
     "graph.py": {"langgraph.graph", "langgraph.config", "langchain_core.documents"},
     "providers_anthropic.py": {"anthropic"},
+    # The communication-draft graph (11-03) is the second langgraph importer; it takes no langchain_core.
+    "comm_graph.py": {"langgraph.graph", "langgraph.config"},
 }
 
 

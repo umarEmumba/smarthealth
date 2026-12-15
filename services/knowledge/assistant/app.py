@@ -1,4 +1,4 @@
-"""Assistant app factory: `POST /api/assistant/chat` as a Server-Sent Events stream (Phase 10, 10-01, 10-06).
+"""Assistant app factory: `POST /api/assistant/chat` and `/drafts` as Server-Sent Events streams (Phase 10, 10-01, 10-06; Phase 11, 11-03).
 
 Mirrors services/knowledge/app.py (health, a 422 handler that never echoes input, a body cap,
 tracing, HTTP metrics). Every bearer token is verified LOCALLY with the shared `JwksClient`; the
@@ -17,6 +17,12 @@ the graph, closes the provider stream and frees the admission ticket.
 
 Conversation context is stateless and client-held (OD-10-2): the request carries `history`, the
 server bounds it and stores nothing.
+
+`POST /api/assistant/drafts` (11-03, COMM-01, COMM-02) shares the stream machinery: role-gated to provider,
+front_desk and admin, a closed request schema (no patient field exists), scope pre-check with the
+caller's real principal, then a graph that retrieves public facts with a patient-shaped principal and
+returns a draft that is never sent. Admission still precedes the graph (WR-01) and the span is still created
+inside `_event_stream` (IN-01): both carried over, not fixed here.
 
 Hygiene (C-2): one `assistant.chat` log event and one `assistant.chat` span per stream, both with
 role, kind or error code, reason, counts, token counts and duration only, never the message, history,
@@ -39,15 +45,26 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from opentelemetry import trace
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from libs.auth.current_user import AuthenticatedUser, get_current_user
 from libs.auth.jwks_client import JwksClient
+from libs.auth.rbac import require_role
+from libs.auth.roles import Role
 from libs.body_limit import BodyLimitMiddleware
 from libs.health import build_health_router
 from libs.observability.http_metrics import instrument_http
 from libs.observability.logging import configure_logging, get_logger
 from libs.observability.otel import setup_tracing
+from services.knowledge.assistant.comm_graph import build_draft_graph
+from services.knowledge.assistant.comms import (
+    REFERENCE_PATTERN,
+    TEMPLATES,
+    TOPIC_REQUIRED_MESSAGE,
+    DraftKind,
+    draft_principal,
+    validate_topic,
+)
 from services.knowledge.assistant.config import settings
 from services.knowledge.assistant.graph import STAT_KEYS, GraphDeps, build_graph, tracing_is_on
 from services.knowledge.assistant.guards import normalize_history
@@ -106,6 +123,44 @@ class ChatRequest(BaseModel):
             except ValueError:
                 pass
         raise ValueError("clinic_id is malformed")
+
+
+class DraftRequest(BaseModel):
+    """A closed request: no name, contact, date or patient field exists, so none can be accepted (T-11-13).
+
+    The only identifier is an opaque `reference`, validated here and never sent to the model. Every
+    validation message is fixed text; none quotes the input.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: DraftKind
+    topic: str | None = Field(default=None, max_length=settings.draft_topic_max_chars)
+    reference: str | None = Field(default=None, pattern=REFERENCE_PATTERN)
+    clinic_id: uuid.UUID | None = None
+
+    @field_validator("topic")
+    @classmethod
+    def _topic_is_safe(cls, value: str | None) -> str | None:
+        return None if value is None else validate_topic(value)
+
+    @field_validator("clinic_id", mode="before")
+    @classmethod
+    def _clinic_is_a_uuid(cls, value: Any) -> Any:
+        if value is None or isinstance(value, uuid.UUID):
+            return value
+        if isinstance(value, str):
+            try:
+                return uuid.UUID(value)
+            except ValueError:
+                pass
+        raise ValueError("clinic_id is malformed")
+
+    @model_validator(mode="after")
+    def _topic_is_present_where_required(self) -> "DraftRequest":
+        if TEMPLATES[self.kind].topic_required and self.topic is None:
+            raise ValueError(TOPIC_REQUIRED_MESSAGE)
+        return self
 
 
 def encode_sse(event: str, data: dict[str, Any]) -> str:
@@ -349,6 +404,38 @@ async def chat(
     return await _stream(request, user, request.app.state.assistant_graph, state)
 
 
+@router.post("/drafts", response_model=None)
+async def drafts(
+    body: DraftRequest,
+    request: Request,
+    user: AuthenticatedUser = Depends(require_role(Role.PROVIDER, Role.FRONT_DESK, Role.ADMIN)),
+    search_service: SearchService = Depends(get_search_service),
+) -> StreamingResponse | JSONResponse:
+    """Streamed communication draft for staff; never sent (COMM-01, COMM-02, OD-11-4).
+
+    The role gate runs before anything else (a patient gets 403, no token gets 401), then the scope
+    pre-check with the caller's real principal (403, the chat route's fixed body). Facts are retrieved
+    with the patient-shaped principal `draft_principal` derives, so staff-only text cannot reach a
+    patient-facing draft (OD-11-7).
+    """
+    real = Principal(role=user.role, clinic_id=user.clinic_id)
+    try:
+        resolve_scope(real, body.clinic_id)
+    except ScopeDenied:
+        return JSONResponse(status_code=403, content=_SCOPE_BODY)
+
+    principal, requested_clinic = draft_principal(real, body.clinic_id)
+    state = {
+        "kind": body.kind,
+        "topic": body.topic,
+        "reference": body.reference,
+        "principal": principal,
+        "clinic_id": requested_clinic,
+        "search_service": search_service,
+    }
+    return await _stream(request, user, request.app.state.draft_graph, state)
+
+
 async def _close_quietly(resource: Any, name: str) -> None:
     """Await `resource.aclose()`; a failing closer is logged by class name only and never raised (WR-04)."""
     if resource is None:
@@ -394,6 +481,7 @@ def create_app() -> FastAPI:
     app.state.llm_provider = runtime.provider
     app.state.bulkhead = runtime.bulkhead
     app.state.assistant_graph = build_graph(GraphDeps(provider=runtime.provider, settings=settings))
+    app.state.draft_graph = build_draft_graph(GraphDeps(provider=runtime.provider, settings=settings))
     # A seam so the hygiene tests can substitute an in-memory tracer.
     app.state.tracer = trace.get_tracer("services.knowledge.assistant")
 
