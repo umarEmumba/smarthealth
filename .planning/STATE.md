@@ -5,16 +5,16 @@ milestone_name: Part B GenAI Layer
 current_phase: 11
 current_phase_name: Booking Guidance and Communication Generation
 status: executing
-stopped_at: Completed 11-02-PLAN.md
-last_updated: "2026-12-15T07:28:46.489Z"
+stopped_at: Completed 11-03-PLAN.md
+last_updated: "2026-12-15T07:40:25.671Z"
 last_activity: 2026-12-15
 last_activity_desc: Phase 11 execution started
-state_head: aa9337f143b7f9ebbd21aad94ffc23bcf51afedf
+state_head: 1844b29e2f78d6f1bfcade489283c2c4ef4ea1fc
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 69
-  completed_plans: 65
+  completed_plans: 66
   percent: 67
 ---
 
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-12-06)
 ## Current Position
 
 Phase: 11 (Booking Guidance and Communication Generation) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 Last activity: 2026-12-15 — Phase 11 execution started
 
@@ -130,6 +130,7 @@ Progress: [███████░░░] 67%
 | Phase 10 P06 | 55 min | 3 tasks | 10 files |
 | Phase 11 P01 | 35min | 3 tasks | 8 files |
 | Phase 11 P02 | 6min | 3 tasks | 6 files |
+| Phase 11 P03 | 25min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -240,6 +241,9 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-01: live_reads.py is the only assistant module allowed an HTTP client; static guard scans every assistant module
 - [Phase 11]: 11-02: provider display name must be a plain safe name; unsafe titles (for example the seeded 'Catalog: providers') show as 'Provider' (A-11-8, owner may revisit)
 - [Phase 11]: 11-02: provider citations numbered after the preparation prompt markers (k+1..k+P); OD-11-5, OD-11-10, OD-11-12 implemented as proposed defaults
+- [Phase 11]: OD-11-4 drafts applied: provider, front_desk and admin; patient 403 before any work
+- [Phase 11]: OD-11-7, OD-11-8, OD-11-13 implemented as proposed defaults (patient-shaped public retrieval, bare template on no facts, closed placeholders and string.Template)
+- [Phase 11]: A model that writes nothing usable gives the bare template with reason no_facts; admin or claimless staff retrieve public text across clinics (open point for owner)
 
 ### Pending Todos
 
@@ -309,8 +313,8 @@ Full v1.0 known gaps: `.planning/MILESTONES.md` and `.planning/v1.0-DEFERRED-ITE
 
 ## Session Continuity
 
-Last session: 2026-12-15T07:28:46.366Z
-Stopped at: Completed 11-02-PLAN.md
+Last session: 2026-12-15T07:40:25.543Z
+Stopped at: Completed 11-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
